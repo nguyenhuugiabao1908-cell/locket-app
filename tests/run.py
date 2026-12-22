@@ -7,6 +7,9 @@ def make_images():
     im=Image.new('RGB',(1600,1200),'#2b6f8f'); d=ImageDraw.Draw(im)
     d.ellipse((500,250,1100,850),fill='#f4c95d'); d.rectangle((0,850,1600,1200),fill='#1f4d3a'); d.rectangle((0,0,200,1200),fill='#d1495b')
     im.save('/tmp/wide.jpg',quality=92)
+    im=Image.new('RGB',(900,1600)); d=ImageDraw.Draw(im)
+    for y in range(1600): d.line((0,y,900,y),fill=(int(250-y*.11),int(140-y*.05),int(90+y*.06)))
+    d.ellipse((500,300,760,560),fill='#ffe9b0'); d.polygon([(0,1600),(0,1100),(300,850),(560,1150),(900,900),(900,1600)],fill='#1c2a44'); im.save('/tmp/theme.jpg',quality=90)
     for i,c in enumerate(['#d1495b','#00798c','#edae49','#66a182']):
         im=Image.new('RGB',(900,900),c); d=ImageDraw.Draw(im); d.ellipse((250,200,650,600),fill='white'); im.save(f'/tmp/p{i}.png')
 
@@ -53,11 +56,20 @@ async def main():
         await page.click('#backdrop',position={'x':5,'y':5})
         await page.click('[data-menu=qr]') if False else None
         await page.click('#menuOpen'); await page.click('[data-menu=qr]'); await shot('qr'); await page.click('#backdrop',position={'x':5,'y':5})
+        # theme
+        accent="getComputedStyle(document.documentElement).getPropertyValue('--a').trim()"
+        await page.click('#themeOpen'); before=await m(accent); await page.click('#themePresets [data-theme=bien]'); check(await m(accent)=='#4a7dff','đổi bộ màu'); await shot('theme-preset')
+        await page.set_input_files('#themeInput','/tmp/theme.jpg'); await page.wait_for_selector('#wall.photo'); await page.wait_for_timeout(300)
+        got=await m(accent); check(got not in(before,'#4a7dff'),f'màu nút lấy từ ảnh {got}')
+        check(await m('localStorage.getItem("theme.photo").length')>5000,'ảnh theme lưu trên máy')
+        await page.eval_on_selector('#themeDim','e=>{e.value=60;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change"))}'); await shot('theme-photo')
+        check('"dim":60' in await m('localStorage.getItem("theme.v1")'),'lưu độ tối')
+        await page.click('#themeDone'); await shot('home-theme')
         # chụp
         await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-capture')
         await page.click('#editorClose'); await page.wait_for_selector('#home:not([hidden])')
         # chọn ảnh
-        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-text'); check(await inside(),'khung chỉnh ảnh nằm gọn trong màn hình')
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#polaroid.develop'); await page.wait_for_timeout(350); await page.screenshot(path='/tmp/shot-develop.png'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-text'); check(await inside(),'khung chỉnh ảnh nằm gọn trong màn hình')
         await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#emojiQuick button:has-text("🌸")')
         await page.click('#emojiOpen'); await shot('emoji'); await page.click('#emojiCategories button:has-text("Du lịch")'); await page.click('#emojiGrid button:has-text("🏖️")'); await page.click('#emojiDone')
         check(await page.text_content('#pillText')=='🏖️ Đi chơi cuối tuần','caption + emoji hiện trên ảnh')
@@ -74,9 +86,9 @@ async def main():
         await page.click('#zoomIn'); check(await page.text_content('#zoomValue')=='210%','nút + phóng thêm'); await page.click('#zoomOut')
         px=await m('[...document.getElementById("stageCanvas").getContext("2d").getImageData(20,300,1,1).data]')
         check(px[0]>180 and px[2]<120,f'kéo hết sang phải thấy mép trái (đỏ) {px}')
-        await page.click('#send'); await wait_title('Xác nhận đăng bài'); await shot('confirm'); await press('Để mình xem lại')
+        await page.click('#send'); await wait_title('Xác nhận đăng bài 💗'); await shot('confirm'); await press('Để mình xem lại')
         check(not any('postMomentV2' in r['url'] for r in await m('__mock.log')),'hủy xác nhận thì không gửi')
-        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!'); await shot('success')
+        await page.click('#send'); await press('Đăng ngay'); await page.wait_for_selector('#modal[data-stage=flight]'); await page.wait_for_timeout(1100); await page.screenshot(path='/tmp/shot-flight.png'); await wait_title('Đăng thành công rồi nè! 💖'); await page.wait_for_timeout(250); await page.screenshot(path='/tmp/shot-success0.png'); await page.wait_for_timeout(500); await shot('success')
         log=await m('__mock.log')
         post=json.loads([r for r in log if 'postMomentV2' in r['url']][-1]['body'])['data']
         check(post['sent_to_self_only'] is True and post['sent_to_all'] is False,'mặc định chỉ mình tôi')
@@ -87,7 +99,7 @@ async def main():
         # hiệu ứng
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
         await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tuyết rơi")'); await page.wait_for_timeout(600); await shot('editor-motion')
-        await page.click('#targets button[data-target=friends]'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!')
+        await page.click('#targets button[data-target=friends]'); await page.click('#send'); await shot('confirm-motion'); await press('Đăng ngay'); await page.wait_for_timeout(1500); await page.screenshot(path='/tmp/shot-compose.png'); await wait_title('Đăng thành công rồi nè! 💖')
         w=await m('({f:__mock.lastWriter.frames,w:__mock.lastWriter.width,s:__mock.lastWriter.sample[45]})')
         check(w['f']==150 and w['w']==1080,'150 khung 1080')
         open('/tmp/motion-frame.jpg','wb').write(base64.b64decode(w['s']))
@@ -95,12 +107,12 @@ async def main():
         check(post['overlays']==[] and post['sent_to_all'] is True and 'video_url' in post and 'locket-video' in post['video_url'],'hiệu ứng gửi dạng video cho bạn bè, chữ nằm trong video')
         await press('Tuyệt vời')
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
-        check(await page.locator('#pillMotion').is_visible(),'giữ lựa chọn hiệu ứng cho bài sau')
+        check(await page.get_attribute('#effects button[data-effect=snow]','aria-pressed')=='true','giữ lựa chọn hiệu ứng cho bài sau')
         await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tắt")')
         # lỗi
-        await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa gửi được'); await shot('error'); await press('Đóng')
+        await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
         await m('__mock.flags.uploadFails=false; __mock.flags.postNoId=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); await press('Đã hiểu')
-        await m('__mock.flags.postNoId=false; __mock.flags.postRejects=400'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa gửi được'); await press('Đóng')
+        await m('__mock.flags.postNoId=false; __mock.flags.postRejects=400'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await press('Đóng')
         await m('__mock.flags.postRejects=502'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); check(True,'lỗi 5xx sau khi gửi thì báo chưa chắc'); await press('Đã hiểu')
         await m('__mock.flags.postRejects=false')
         await page.click('#editorClose')
@@ -118,7 +130,7 @@ async def main():
             await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700); await shot('editor-video')
             await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled(),'video không dùng hiệu ứng')
             await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
-            await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!')
+            await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
             crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')
             log=await m('__mock.log'); post=json.loads([r for r in log if 'postMomentV2' in r['url']][-1]['body'])['data']; check('video_url' in post and post['overlays'],'video kèm caption')
             check(await m('Object.keys(__mock.temps).length')==0,'dọn tệp tạm')
@@ -134,7 +146,7 @@ async def main():
         await page.click('#boothSave'); await page.wait_for_timeout(300); check(len(await m('__mock.shared'))==1,'lưu PNG')
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
-        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!'); await press('Tuyệt vời')
+        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); await press('Tuyệt vời')
         # lịch sử
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')
@@ -142,7 +154,8 @@ async def main():
         await page.click('#historyClear'); await press('Xóa'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử')
         await page.click('#backdrop',position={'x':5,'y':5})
         # mở lại app vẫn đăng nhập
-        await page.reload(); await safe(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại vẫn đăng nhập')
+        await page.reload(); await safe(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại vẫn đăng nhập'); check(await m('document.getElementById("wall").classList.contains("photo")'),'mở lại vẫn giữ theme ảnh')
+        await page.click('#themeOpen'); await page.click('#themeRemove'); check(not await m('document.getElementById("wall").classList.contains("photo")') and await m('localStorage.getItem("theme.photo")') is None,'bỏ ảnh theme'); await page.click('#themeDone')
         # cập nhật trong app
         async def update_menu():
             await page.click('#menuOpen'); await page.click('[data-menu=update]')

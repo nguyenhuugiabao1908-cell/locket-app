@@ -1,5 +1,7 @@
 import { Locket, LocketError } from './locket.js';
-import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst } from './ui.js';
+import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange } from './ui.js';
+import { flight } from './publish.js';
+import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
 import * as motion from './motion.js';
 import { history, OUTCOMES } from './store.js';
@@ -45,28 +47,44 @@ $('loginForm').onsubmit = async event => {
   }
 };
 
-/** Chuyển cảnh sau đăng nhập: thanh tiến trình, dấu tích, pháo tim. Chạm để bỏ qua. */
+/** Chuyển cảnh sau đăng nhập: vòng sáng, thanh tiến trình, logo xoay rồi hóa dấu tích. Chạm để bỏ qua. */
 function magicTransition() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  if (calm()) return Promise.resolve();
   return new Promise(resolve => {
     const overlay = $('magic');
     const started = performance.now();
-    let done = false, celebrated = false;
-    const finish = () => { if (done) return; done = true; overlay.hidden = true; resolve(); };
-    overlay.classList.remove('done');
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      overlay.classList.add('leave');
+      setTimeout(() => { overlay.hidden = true; }, 260);
+      resolve();
+    };
+    overlay.classList.remove('turn', 'done', 'leave');
+    $('magicStars').replaceChildren(...Array.from({ length: 26 }, () => {
+      const star = el('i', { textContent: '✦' });
+      star.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;font-size:${6 + Math.random() * 11}px;animation-delay:${-Math.random() * 3}s`;
+      return star;
+    }));
     overlay.hidden = false;
     overlay.onclick = finish;
+    $('magicStatus').textContent = 'Đang chuẩn bị không gian của bạn…';
     const step = now => {
       if (done) return;
-      const value = Math.min(1, Math.max(0, (now - started) / 1700));
+      const value = Math.min(1, Math.max(0, (now - started) / 1550));
       $('magicFill').style.width = `${value * 100}%`;
-      $('magicPercent').textContent = `${Math.round(value * 100)}%`;
-      $('magicStatus').textContent = value < 0.5 ? 'Đang chuẩn bị không gian của bạn…' : value < 1 ? 'Sắp xong rồi…' : 'Đăng nhập thành công!';
-      if (value === 1 && !celebrated) { celebrated = true; overlay.classList.add('done'); burst(); setTimeout(finish, 600); }
-      if (value < 1) requestAnimationFrame(step);
+      $('magicPercent').textContent = `${Math.floor(value * 100)}%`;
+      if (value < 1) return void requestAnimationFrame(step);
+      overlay.classList.add('turn');
+      setTimeout(() => {
+        overlay.classList.add('done');
+        $('magicStatus').textContent = 'Đăng nhập thành công!';
+        setTimeout(finish, 650);
+      }, 520);
     };
     requestAnimationFrame(step);
-    setTimeout(finish, 3200); // phòng khi máy tạm dừng hoạt ảnh
+    setTimeout(finish, 3600); // phòng khi máy tạm dừng hoạt ảnh
   });
 }
 
@@ -217,11 +235,14 @@ async function capture() {
   $('countdown').hidden = true;
   counting = false;
   if (request !== cameraRequest) return;
+  if (!calm()) { $('flash').hidden = false; setTimeout(() => { $('flash').hidden = true; }, 420); }
   const side = Math.min(video.videoWidth, video.videoHeight);
   const shot = canvasOf(Math.min(side, 1440), Math.min(side, 1440));
   const ctx = shot.getContext('2d');
   if (facing === 'user') { ctx.translate(shot.width, 0); ctx.scale(-1, 1); }
   ctx.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, shot.width, shot.height);
+  if (!calm()) await wait(160); // cho thấy nháy sáng
+  if (request !== cameraRequest) return;
   openEditor({ kind: 'image', media: { element: shot, width: shot.width, height: shot.height } });
 }
 
@@ -256,15 +277,26 @@ for (const [input, kind] of [['imageInput', 'image'], ['videoInput', 'video']]) 
     const blob = event.target.files[0];
     event.target.value = '';
     if (!blob) return;
-    modalState({ icon: '⏳', title: 'Đang đọc tệp…' });
+    $('polaroid').className = 'polaroid blank';
+    modalState({ stage: 'photo', tone: 'working', title: kind === 'image' ? 'Đang rửa ảnh cho bạn…' : 'Đang mở video…', text: 'Một chút thôi nhé ✨' });
     try {
-      const media = kind === 'image' ? await loadImage(blob) : await loadVideo(blob);
+      const [media] = await Promise.all([kind === 'image' ? loadImage(blob) : loadVideo(blob), wait(calm() ? 0 : 450)]);
+      if (!calm()) await develop(media);
       $('modal').hidden = true;
       openEditor({ kind, blob, media });
     } catch (error) {
-      await ask({ icon: '😵', title: 'Không dùng được tệp', text: error.message, actions: [['Đóng', true, 'primary']] });
+      await ask({ icon: '😵', tone: 'error', title: 'Không dùng được tệp', text: error.message, actions: [['Đóng', true, 'primary']] });
     }
   };
+}
+
+/** Ảnh hiện dần lên trên tấm polaroid. */
+async function develop(media) {
+  if (media.element.readyState !== undefined && media.element.readyState < 2) return; // video chưa có khung hình
+  const { sx, sy, side } = cropRect(media.width, media.height, { zoom: 1, x: 0.5, y: 0.5 });
+  $('modalPreview').getContext('2d').drawImage(media.element, sx, sy, side, side, 0, 0, 540, 540);
+  $('polaroid').className = 'polaroid develop';
+  await wait(800);
 }
 
 /* ---------- Trình chỉnh sửa ---------- */
@@ -293,7 +325,8 @@ function openEditor(next) {
   $('videoBar').hidden = !video;
   $('cropReset').hidden = booth;
   $('zoom').disabled = $('zoomOut').disabled = $('zoomIn').disabled = booth;
-  $('zoom').value = 1;
+  setRange($('zoom'), 1);
+  $('zoomValue').textContent = '100%';
   $('cropHint').textContent = booth
     ? 'Ảnh PhotoBooth giữ nguyên bố cục, không cắt thêm.'
     : 'Kéo khung để căn vị trí, chụm hai ngón để phóng. Phần đang thấy là phần được gửi.';
@@ -318,33 +351,47 @@ function drawStage() {
   ctx.drawImage(draft.media.element, sx, sy, side, side, 0, 0, 1080, 1080);
 }
 
-let lastPaint = 0;
-function loop(now = 0) {
-  if (!draft || $('editor').hidden) return;
-  if (now - lastPaint >= 33) {
-    lastPaint = now;
-    if (draft.kind === 'video') drawStage();
-    if (motionOn()) paintPillMotion(now / 1000);
-  }
-  frame = requestAnimationFrame(loop);
+let pill = null;        // viên caption đã vẽ sẵn
+let pillKey = '';
+
+function drawPill(time = 0) {
+  const ctx = $('pillCanvas').getContext('2d');
+  ctx.clearRect(0, 0, 1080, 1080);
+  pill?.draw(ctx, time, motionOn() ? effects : null);
 }
 
-function paintPillMotion(time) {
-  const canvas = $('pillMotion');
-  const ratio = Math.min(devicePixelRatio || 1, 2);
-  const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
-  if (!width || !height) return;
-  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-  const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, width, height);
-  motion.drawParticles(ctx, width, height, time, effects);
+/** Bốn thẻ chọn hiệu ứng, mỗi thẻ chạy thử hiệu ứng của nó. */
+function drawEffectCards(time) {
+  for (const card of $('effects').children) {
+    const canvas = card.firstElementChild;
+    const ctx = canvas.getContext('2d');
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, style.colorA);
+    gradient.addColorStop(1, style.colorB);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    motion.drawParticles(ctx, canvas.width, canvas.height, time, { ...effects, effect: card.dataset.effect });
+  }
+}
+
+let odd = false;
+function loop(now = 0) {
+  if (!draft || $('editor').hidden) return;
+  frame = requestAnimationFrame(loop);
+  if (!$('modal').hidden) return; // đang có hộp thoại che, khỏi vẽ
+  odd = !odd;
+  if (draft.kind === 'video' && odd) drawStage();
+  if (motionOn()) drawPill(now / 1000);
+  if (odd && !document.querySelector('[data-panel=motion]').hidden) drawEffectCards(motionAllowed() ? now / 1000 : 0);
 }
 
 function paintStyle() {
   const text = style.caption.trim() ? [style.icon.trim(), style.caption.trim()].filter(Boolean).join(' ') : '';
   $('pill').hidden = !text;
   $('pillText').textContent = text;
-  $('pill').style.background = `linear-gradient(110deg,${style.colorA},${style.colorB})`;
+  const key = JSON.stringify([style.caption, style.icon, style.colorA, style.colorB, style.textColor]);
+  if (key !== pillKey) { pillKey = key; pill = motion.createPill(style); }
+  drawPill(performance.now() / 1000);
   $('pill').style.color = style.textColor;
   $('caption').value = style.caption;
   $('captionCount').textContent = `${Array.from(style.caption).length}/300`;
@@ -356,7 +403,6 @@ function paintStyle() {
   for (const button of $('textColors').children) button.setAttribute('aria-pressed', String(button.dataset.color === style.textColor));
   for (const button of $('gradients').children) button.setAttribute('aria-pressed', String(button.dataset.a === style.colorA && button.dataset.b === style.colorB));
   for (const button of $('targets').children) button.setAttribute('aria-selected', String(button.dataset.target === style.target));
-  $('pillMotion').hidden = !motionOn();
   for (const button of $('effects').children) {
     button.setAttribute('aria-pressed', String(button.dataset.effect === (motionAllowed() ? effects.effect : '')));
     button.disabled = !motionAllowed();
@@ -372,7 +418,7 @@ function selectTab(name) {
   for (const button of $('tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
 }
-$('tabs').onclick = event => event.target.dataset.tab && selectTab(event.target.dataset.tab);
+$('tabs').onclick = event => { const tab = event.target.closest('[data-tab]'); if (tab) selectTab(tab.dataset.tab); };
 $('editorClose').onclick = () => { if (!busy) enterHome(false); };
 
 $('caption').oninput = () => {
@@ -442,7 +488,7 @@ function pickColor(color, sliders = true) {
   $('colorHex').value = color;
   $('colorPreview').style.background = color;
   $('colorApply').disabled = false;
-  if (sliders) hexHsl(color).forEach((value, i) => { $(['hue', 'saturation', 'lightness'][i]).value = value; });
+  if (sliders) hexHsl(color).forEach((value, i) => { setRange($(['hue', 'saturation', 'lightness'][i]), value); });
   for (const cell of $('colorGrid').children) cell.setAttribute('aria-pressed', String(cell.dataset.color === color));
   paintStyle();
 }
@@ -489,12 +535,13 @@ $('backdrop').onclick = () => { if (picking) closeColor(false); else closeSheets
 
 /* Hiệu ứng */
 $('effects').append(...motion.EFFECTS.map(([value, label]) => {
-  const button = el('button', { type: 'button', textContent: label, onclick: () => { effects.effect = value; paintStyle(); } });
+  const button = el('button', { type: 'button', onclick: () => { effects.effect = value; paintStyle(); } }, canvasOf(200, 92), el('span', { textContent: label }));
   button.dataset.effect = value;
   return button;
 }));
 $('motionSliders').append(...motion.SLIDERS.map(([key, label, min, max, initial]) => {
   const input = el('input', { type: 'range', min, max, value: initial, oninput: () => { effects[key] = Number(input.value); } });
+  setRange(input);
   return el('label', { className: 'slider' }, el('span', { textContent: label }), input);
 }));
 
@@ -508,7 +555,7 @@ function settleCrop() {
   const { cx, cy } = cropRect(draft.media.width, draft.media.height, draft.crop);
   draft.crop.x = cx;
   draft.crop.y = cy;
-  $('zoom').value = draft.crop.zoom;
+  setRange($('zoom'), draft.crop.zoom);
   $('zoomValue').textContent = `${Math.round(draft.crop.zoom * 100)}%`;
   drawStage();
 }
@@ -549,7 +596,7 @@ function paintVideoBar() {
   const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const duration = Number.isFinite(video.duration) ? video.duration : 0;
   $('videoPlay').textContent = video.paused ? 'Phát' : 'Tạm dừng';
-  $('videoSeek').value = duration ? Math.round(video.currentTime / duration * 1000) : 0;
+  setRange($('videoSeek'), duration ? Math.round(video.currentTime / duration * 1000) : 0);
   $('videoTime').textContent = `${clock(video.currentTime || 0)}/${clock(duration)}`;
   $('videoMute').textContent = video.muted ? 'Bật tiếng' : 'Tắt tiếng';
 }
@@ -568,24 +615,49 @@ async function webpFromJpeg(base64) {
   return encodeWebp(canvas);
 }
 
-const progress = (title, text, value, icon = '🚀') => modalState({ icon, title, text, progress: value, flying: true });
+const studio = (title, text, value) => modalState({ stage: 'photo', tone: 'working', pals: true, title, text, progress: value, step: 0 });
+const FLYING = { stage: 'flight', tone: 'working', pals: true, title: 'Đang gửi khoảnh khắc của bạn tới Locket…' };
+
+/** Vẽ bài sắp đăng lên tấm polaroid trong hộp thoại; có hiệu ứng thì chạy thử luôn. */
+let previewFrame = 0;
+function previewPost(job) {
+  cancelAnimationFrame(previewFrame);
+  $('polaroid').className = 'polaroid';
+  const background = job.kind === 'booth' ? job.media.element : cropToCanvas(job.media, job.crop, 720);
+  const scene = motion.compose(background, job.style, job.motion);
+  const target = $('modalPreview').getContext('2d');
+  target.imageSmoothingQuality = 'high';
+  const paint = () => target.drawImage(scene.canvas, 0, 0, 540, 540);
+  paint();
+  if (!job.motion) return;
+  const tick = now => {
+    scene.draw(now / 1000);
+    paint();
+    previewFrame = requestAnimationFrame(tick);
+  };
+  previewFrame = requestAnimationFrame(tick);
+}
 
 /** Chuẩn bị tệp gửi đi. Trả về { thumbnail, video, caption, icon }. */
 async function prepare(job, temps) {
   const { kind, media, blob, crop } = job;
   if (job.motion) {
-    progress('Đang tạo hiệu ứng…', 'Giữ app mở nhé.', 0, '🎞️');
+    const label = ['Đang ghép caption chuyển động…', 'Giữ app mở nhé, sắp có video 5 giây rồi 🎞️'];
+    studio(...label, 0);
     const background = cropToCanvas(media, crop, motion.SIDE);
     await document.fonts.ready;
     const { canvas, draw } = motion.compose(background, job.style, job.motion);
     const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps: motion.FPS });
     temps.push(id);
     const total = motion.FPS * motion.SECONDS;
+    const preview = $('modalPreview').getContext('2d');
     for (let i = 0; i < total; i++) {
       draw(i / motion.FPS);
+      if (i % 2 === 0) preview.drawImage(canvas, 0, 0, 540, 540); // xem video đang được dựng
       await call('writerFrame', { id, data: canvasBase64(canvas) });
-      if (i % 5 === 0) progress('Đang tạo hiệu ứng…', 'Giữ app mở nhé.', i / total, '🎞️');
+      if (i % 3 === 0) studio(...label, i / total);
     }
+    studio(...label, 1);
     const video = await call('writerFinish', { id });
     if (video.size > VIDEO_LIMIT) throw new Error('Video vượt giới hạn 6 MB. Hãy giảm mật độ hiệu ứng.');
     draw(1);
@@ -593,16 +665,17 @@ async function prepare(job, temps) {
   }
   const text = { caption: job.style.caption.trim(), icon: job.style.icon.trim() };
   if (kind === 'video') {
-    progress('Đang xử lý video…', 'Cắt khung vuông và nén. Video dài sẽ lâu hơn.', 0, '🎬');
-    const id = await toTempFile(blob, /quicktime/.test(blob.type) ? 'mov' : 'mp4', value => progress('Đang xử lý video…', 'Đang đọc video.', value * 0.4, '🎬'));
+    studio('Đang xử lý video…', 'Cắt khung vuông và nén. Video dài sẽ lâu hơn 🎬', 0);
+    const id = await toTempFile(blob, /quicktime/.test(blob.type) ? 'mov' : 'mp4', value => studio('Đang xử lý video…', 'Đang đọc video 🎬', value * 0.4));
     temps.push(id);
-    progress('Đang xử lý video…', 'Đang cắt và nén, giữ app mở nhé.', 0.6, '🎬');
+    studio('Đang xử lý video…', 'Đang cắt và nén, giữ app mở nhé 🎬', 0.6);
     const { cx, cy } = cropRect(media.width, media.height, crop);
     const video = await call('cropVideo', { id, zoom: crop.zoom, x: cx, y: cy, maxBytes: VIDEO_LIMIT });
     temps.push(video.id);
     return { thumbnail: await webpFromJpeg(video.thumbnail), video: { fileId: video.id, size: video.size }, ...text };
   }
-  progress('Đang chuẩn bị ảnh…', '', 0.1);
+  modalState({ ...FLYING, text: 'Đang gói ảnh thật xinh 💗', step: 0 });
+  flight.start();
   const canvas = kind === 'booth' ? media.element : cropToCanvas(media, crop);
   return { thumbnail: await encodeWebp(canvas), video: null, ...text };
 }
@@ -615,11 +688,14 @@ async function send() {
   };
   if (job.motion && !job.style.caption.trim()) return toast('Hãy nhập caption hoặc tắt hiệu ứng.');
   const onlyMe = job.style.target === 'self';
+  previewPost(job);
   const yes = await ask({
-    icon: '💗', title: 'Xác nhận đăng bài',
-    text: `Bạn sắp gửi khoảnh khắc thật lên Locket với chế độ ${onlyMe ? '"Chỉ mình tôi"' : '"Tất cả bạn bè"'}.`,
+    stage: 'photo', pals: true, title: 'Xác nhận đăng bài 💗',
+    chip: onlyMe ? '🔒 Chế độ: Chỉ mình tôi' : '👥 Chế độ: Tất cả bạn bè',
+    text: `Bạn sắp gửi khoảnh khắc thật lên Locket cho ${onlyMe ? 'chỉ mình bạn xem' : 'tất cả bạn bè'}. Sẵn sàng chưa?`,
     actions: [['Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
   });
+  cancelAnimationFrame(previewFrame);
   if (!yes || busy || !draft) return;
   busy = true;
   draft.media.element.pause?.();
@@ -634,8 +710,11 @@ async function send() {
     const id = await locket.post({
       ...files, colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, private: onlyMe,
     }, next => {
+      if ($('modal').dataset.stage !== 'flight') { modalState({ ...FLYING, step: 1 }); flight.start(); }
       stage = next;
-      progress(next === 'upload' ? 'Đang tải lên…' : 'Đang gửi tới Locket…', 'Đừng đóng app.', next === 'upload' ? 0.7 : 0.9);
+      const uploading = next === 'upload';
+      modalState({ ...FLYING, text: uploading ? 'Đang tải lên, đừng đóng app nhé 💗' : 'Sắp tới nơi rồi, đang gửi đi ✨', step: uploading ? 1 : 2 });
+      flight.to(uploading ? 0.6 : 0.9);
     });
     outcome = id ? 'confirmed' : 'unknown';
   } catch (error) {
@@ -644,6 +723,7 @@ async function send() {
       : error.kind === 'rejected' && !(error.status >= 500) ? 'rejected' : 'unknown';
   }
   history.finish(entry, outcome);
+  if (outcome === 'confirmed') { modalState({ ...FLYING, text: 'Tới nơi rồi!', step: 2 }); await flight.dock(); } else flight.stop();
   paintHistoryCount();
   await Promise.all(temps.map(id => call('tempRemove', { id }).catch(() => {})));
   busy = false;
@@ -651,14 +731,15 @@ async function send() {
 
   if (outcome === 'confirmed') {
     burst();
-    const again = await ask({ icon: '✅', title: 'Đã gửi!', text: 'Máy chủ Locket đã xác nhận. Mở Locket để xem bài.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Đăng lại kiểu khác', true]] });
+    const again = await ask({ stage: 'flight', tone: 'success', pals: true, title: 'Đăng thành công rồi nè! 💖', text: 'Khoảnh khắc của bạn đã tới Locket. Mở Locket để xem nhé! ✨', note: 'Máy chủ Locket đã xác nhận.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Đăng lại kiểu khác', true]] });
     if (!again) return enterHome(false);
   } else {
     const uncertain = outcome === 'unknown';
     const retry = await ask({
-      icon: uncertain ? '🤔' : '🥺',
-      title: uncertain ? 'Chưa chắc đã gửi' : 'Chưa gửi được',
-      text: uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : (failure?.message || 'Thử lại sau nhé.'),
+      icon: uncertain ? '🤔' : '🌧️', tone: uncertain ? 'unknown' : 'error', pals: true,
+      title: uncertain ? 'Chưa chắc đã gửi' : 'Ôi, chưa gửi được rồi!',
+      text: uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : 'Bài của bạn vẫn còn đây, thử lại nhé 💫',
+      note: uncertain ? '' : (failure?.message || 'Thử lại sau nhé.'),
       actions: uncertain ? [['Đã hiểu', false, 'primary'], ['Tôi đã kiểm tra, gửi lại', true]] : [['Thử lại', true, 'primary'], ['Đóng', false]],
     });
     if (retry) return send();
@@ -695,13 +776,15 @@ $('historyOpen').onclick = openHistory;
 $('historyMore').onclick = () => { historyShown += 20; paintHistory(); };
 $('historyClear').onclick = async () => {
   closeSheets();
-  const yes = await ask({ title: 'Xóa lịch sử?', text: 'Chỉ xóa danh sách trong app. Bài trên Locket không bị xóa.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
+  const yes = await ask({ icon: '🧹', title: 'Xóa lịch sử?', text: 'Chỉ xóa danh sách trong app. Bài trên Locket không bị xóa.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
   if (yes) history.clear(locket.session.uid);
   paintHistoryCount();
   openHistory();
 };
 
 /* ---------- Menu, bạn bè, QR ---------- */
+$('themeOpen').onclick = () => openSheet('themeSheet');
+$('themeDone').onclick = closeSheets;
 $('menuOpen').onclick = $('accountOpen').onclick = () => openSheet('menuSheet');
 $('friendsOpen').onclick = () => openSheet('friendsSheet');
 $('friendsReload').onclick = loadAccount;
@@ -709,6 +792,7 @@ $('menuSheet').onclick = async event => {
   const action = event.target.closest('[data-menu]')?.dataset.menu;
   if (!action) return;
   closeSheets();
+  if (action === 'theme') openSheet('themeSheet');
   if (action === 'booth') toBooth();
   if (action === 'history') openHistory();
   if (action === 'friends') openSheet('friendsSheet');
@@ -716,7 +800,7 @@ $('menuSheet').onclick = async event => {
   if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
   if (action === 'update') await checkUpdate();
   if (action === 'logout') {
-    const yes = await ask({ title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
+    const yes = await ask({ icon: '👋', title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
     if (yes) { await locket.logout(); toLogin(); }
   }
 };
@@ -725,19 +809,19 @@ $('menuSheet').onclick = async event => {
 async function checkUpdate() {
   if (busy) return;
   const close = [['Đóng', false, 'primary']];
-  modalState({ icon: '🔄', title: 'Đang kiểm tra…' });
+  modalState({ icon: '🔄', tone: 'working', title: 'Đang kiểm tra…' });
   try {
     const info = await call('updateCheck');
-    if (info.latest <= info.current) return void await ask({ icon: '✅', title: 'Đang là bản mới nhất', text: `Bản ${info.current}`, actions: close });
+    if (info.latest <= info.current) return void await ask({ icon: '✅', tone: 'success', title: 'Đang là bản mới nhất', text: `Bản ${info.current}`, actions: close });
     if (info.needsApp) return void await ask({ icon: '📦', title: 'Cần cài IPA mới', text: `Bản ${info.latest} có thay đổi phần iOS. Tải IPA mới rồi cài đè, không cần xóa app.`, actions: close });
     const size = info.size > 1048576 ? `${(info.size / 1048576).toFixed(1)} MB` : `${Math.ceil(info.size / 1024)} KB`;
     const yes = await ask({ icon: '✨', title: `Có bản mới (${info.latest})`, text: `${info.notes} · tối đa ${size}`, actions: [['Cập nhật', true, 'primary'], ['Để sau', false]] });
     if (!yes) return;
-    modalState({ icon: '⬇️', title: 'Đang tải bản mới…', text: 'Giữ app mở nhé.', flying: true });
+    modalState({ icon: '⬇️', title: 'Đang tải bản mới…', text: 'Giữ app mở nhé.', tone: 'working' });
     await call('updateApply');
-    modalState({ icon: '✨', title: 'Đang mở bản mới…' });
+    modalState({ icon: '✨', tone: 'working', title: 'Đang mở bản mới…' });
   } catch (error) {
-    await ask({ icon: '🥺', title: 'Chưa cập nhật được', text: error?.message || 'Thử lại sau.', actions: close });
+    await ask({ icon: '🥺', tone: 'error', title: 'Chưa cập nhật được', text: error?.message || 'Thử lại sau.', actions: close });
   }
 }
 
@@ -769,6 +853,7 @@ window.visualViewport?.addEventListener('resize', () => {
 });
 
 /* ---------- Khởi động ---------- */
+initTheme();
 (async () => {
   history.recover();
   let restored = false;

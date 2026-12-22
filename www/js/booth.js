@@ -1,5 +1,5 @@
 // PhotoBooth: ghép 1, 2 hoặc 4 ảnh vào khung (chuyển từ static/photobooth.js của bản web).
-import { $, el, show, ask, toast } from './ui.js';
+import { $, el, show, ask, toast, setRange } from './ui.js';
 import { canvasOf, loadImage } from './media.js';
 import { call, blobToBase64 } from './bridge.js';
 
@@ -127,7 +127,7 @@ function render() {
   $('boothUse').disabled = $('boothSave').disabled = filled !== draft.slots.length;
   $('boothDelete').disabled = $('boothZoom').disabled = !current.image;
   $('boothDeleteAll').disabled = !filled;
-  $('boothZoom').value = current.zoom;
+  setRange($('boothZoom'), current.zoom);
   $('boothZoomValue').textContent = `${Math.round(current.zoom * 100)}%`;
   $('boothSlots').replaceChildren(...draft.slots.map((slot, i) => {
     const button = el('button', { type: 'button', textContent: `Ô ${i + 1}${slot.image ? ' ✓' : ''}`, onclick: () => { draft.selected = i; render(); } });
@@ -181,7 +181,7 @@ export function initBooth(handlers) {
   $('boothZoom').oninput = () => { draft.slots[draft.selected].zoom = Number($('boothZoom').value); render(); };
   $('boothDelete').onclick = () => { Object.assign(draft.slots[draft.selected], { image: null, zoom: 1, x: 0, y: 0 }); render(); };
   $('boothDeleteAll').onclick = async () => {
-    const yes = await ask({ title: 'Xóa tất cả ảnh?', text: 'Các ảnh trong mẫu đang chọn sẽ được dọn sạch.', actions: [['Xóa tất cả ảnh', true, 'primary'], ['Hủy', false]] });
+    const yes = await ask({ icon: '🧹', title: 'Xóa tất cả ảnh?', text: 'Các ảnh trong mẫu đang chọn sẽ được dọn sạch.', actions: [['Xóa tất cả ảnh', true, 'primary'], ['Hủy', false]] });
     if (!yes || !draft) return;
     draft.slots.forEach(s => Object.assign(s, { image: null, zoom: 1, x: 0, y: 0 }));
     draft.selected = 0;

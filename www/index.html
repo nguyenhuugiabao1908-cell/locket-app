@@ -6,24 +6,35 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' capacitor:">
 <title>Khoảnh Khắc</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/effects.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
-  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.8c2.2.7 3.5 2.5 3.5 5.2"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/></symbol>
-  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="currentColor" fill-opacity=".22"/><path fill="currentColor" fill-opacity=".22" d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.8c2.2.7 3.5 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity=".22"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" fill-opacity=".22"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></symbol>
-  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="currentColor" fill-opacity=".22"/><path d="M12 13V9M9 2h6"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
-  <symbol id="i-booth" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16"/></symbol>
-  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
-  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" fill="currentColor" fill-opacity=".22"/></symbol>
+  <symbol id="i-booth" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="currentColor" fill-opacity=".22"/><path d="M4 9h16M4 15h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".22"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M18.5 3.5v4M20.5 5.5h-4M18.5 17v3M20 18.5h-3"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 3v14h14M3 7h14v14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="3" fill="currentColor" fill-opacity=".22"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-update" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 32 32"><path d="m7 16.5 6 6L25 10"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
+
+<div id="wall" aria-hidden="true"><div id="wallImage"></div></div>
 
 <div id="splash" class="screen center"><div class="logo big"></div></div>
 
@@ -43,7 +54,7 @@
     <label class="check"><input type="checkbox" id="remember" checked> Nhớ đăng nhập trên máy này</label>
     <p class="hint">Mật khẩu chỉ gửi tới dịch vụ đăng nhập của Locket và không được lưu. Phiên đăng nhập được cất trong Keychain.</p>
     <p class="error" id="loginError" role="alert" hidden></p>
-    <button class="primary" id="loginButton">Kết nối tài khoản</button>
+    <button class="primary big" id="loginButton">Kết nối tài khoản</button>
   </form>
   <p class="hint center-text">Ứng dụng cá nhân, không phải ứng dụng chính thức của Locket.</p>
 </section>
@@ -60,15 +71,19 @@
     <div class="camera-off" id="cameraOff" hidden><p id="cameraMessage"></p><button class="soft" id="cameraRetry">Thử lại</button></div>
     <button class="chip left" id="timerButton" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="timerLabel">Tắt</span></button>
     <div class="countdown" id="countdown" hidden></div>
+    <div class="flash" id="flash" hidden></div>
   </div>
   <div class="shutter-row">
-    <button class="side" id="pickImage" aria-label="Chọn ảnh"><svg><use href="#i-image"/></svg><small>Ảnh</small></button>
-    <button class="side" id="pickVideo" aria-label="Chọn hoặc quay video"><svg><use href="#i-video"/></svg><small>Video</small></button>
-    <button class="shutter" id="shutter" aria-label="Chụp"></button>
-    <button class="side" id="boothOpen" aria-label="PhotoBooth"><svg><use href="#i-booth"/></svg><small>Booth</small></button>
-    <button class="side" id="flip" aria-label="Đổi camera"><svg><use href="#i-flip"/></svg><small>Đổi</small></button>
+    <button class="side" id="pickImage" aria-label="Chọn ảnh"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Ảnh</small></button>
+    <button class="side" id="pickVideo" aria-label="Chọn hoặc quay video"><span class="tile"><svg><use href="#i-video"/></svg></span><small>Video</small></button>
+    <button class="shutter" id="shutter" aria-label="Chụp"><i></i></button>
+    <button class="side" id="boothOpen" aria-label="PhotoBooth"><span class="tile"><svg><use href="#i-booth"/></svg></span><small>Booth</small></button>
+    <button class="side" id="flip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
   </div>
-  <button class="history-btn" id="historyOpen"><span class="count" id="historyCount">0</span> Lịch sử <svg><use href="#i-down"/></svg></button>
+  <div class="dock">
+    <button class="glass-btn" id="historyOpen"><span class="count" id="historyCount">0</span> Lịch sử <svg><use href="#i-down"/></svg></button>
+    <button class="glass-btn" id="themeOpen"><svg><use href="#i-palette"/></svg> Theme</button>
+  </div>
   <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
   <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-m4v" hidden>
 </section>
@@ -82,13 +97,14 @@
   </header>
   <div class="viewfinder" id="stage">
     <canvas id="stageCanvas" width="1080" height="1080"></canvas>
-    <div class="caption-pill" id="pill"><canvas id="pillMotion" hidden></canvas><span id="pillText"></span></div>
+    <canvas id="pillCanvas" width="1080" height="1080" aria-hidden="true"></canvas>
+    <div class="reader-only" id="pill"><span id="pillText"></span></div>
     <div class="video-bar" id="videoBar" hidden>
       <button id="videoPlay">Tạm dừng</button><input type="range" id="videoSeek" min="0" max="1000" value="0" aria-label="Vị trí video"><output id="videoTime">0:00</output><button id="videoMute">Bật tiếng</button>
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="text" aria-selected="true">Chữ</button><button data-tab="color">Màu</button><button data-tab="motion">Hiệu ứng</button><button data-tab="crop">Cắt ảnh</button>
+    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt ảnh</button>
   </nav>
   <div class="panels">
     <div data-panel="text">
@@ -106,7 +122,7 @@
       </div>
     </div>
     <div data-panel="motion" hidden>
-      <div class="segments" id="effects"></div>
+      <div class="effect-cards" id="effects"></div>
       <div id="motionSliders"></div>
       <p class="hint" id="motionHint"></p>
     </div>
@@ -117,7 +133,7 @@
     </div>
   </div>
   <footer class="send-bar">
-    <div class="segments target" id="targets"><button data-target="self" aria-selected="true">🔒 Chỉ mình tôi</button><button data-target="friends" aria-selected="false">👥 Tất cả bạn bè</button></div>
+    <div class="segments target" id="targets"><button data-target="self" aria-selected="true"><svg><use href="#i-lock"/></svg>Chỉ mình tôi</button><button data-target="friends" aria-selected="false"><svg><use href="#i-friends"/></svg>Tất cả bạn bè</button></div>
     <button class="send" id="send" aria-label="Đăng lên Locket"><svg><use href="#i-send"/></svg></button>
   </footer>
 </section>
@@ -149,35 +165,57 @@
 <!-- Bảng trượt -->
 <div class="backdrop" id="backdrop" hidden></div>
 <aside class="sheet" id="menuSheet" hidden>
+  <i class="grabber"></i>
   <div class="account-card"><span class="account-avatar" id="menuAvatar">✦</span><div><strong id="accountName">Đang tải hồ sơ…</strong><small id="accountEmail"></small><small id="accountState"></small></div></div>
-  <button class="row" data-menu="booth"><svg><use href="#i-booth"/></svg>PhotoBooth</button>
-  <button class="row" data-menu="history"><svg><use href="#i-clock"/></svg>Lịch sử đăng</button>
-  <button class="row" data-menu="friends"><svg><use href="#i-friends"/></svg>Bạn bè</button>
-  <button class="row" data-menu="qr"><svg><use href="#i-qr"/></svg>Mã QR kết bạn</button>
-  <button class="row" data-menu="reload"><svg><use href="#i-flip"/></svg>Tải lại tài khoản</button>
-  <button class="row" data-menu="update"><svg><use href="#i-down"/></svg> Kiểm tra cập nhật <small class="version" id="versionLabel"></small></button>
-      <button class="row danger" data-menu="logout"><svg><use href="#i-logout"/></svg>Đăng xuất</button>
+  <div class="menu-grid">
+    <button class="menu-tile" data-menu="theme"><span class="bubble c1"><svg><use href="#i-palette"/></svg></span>Theme</button>
+    <button class="menu-tile" data-menu="booth"><span class="bubble c2"><svg><use href="#i-booth"/></svg></span>PhotoBooth</button>
+    <button class="menu-tile" data-menu="history"><span class="bubble c3"><svg><use href="#i-clock"/></svg></span>Lịch sử đăng</button>
+    <button class="menu-tile" data-menu="friends"><span class="bubble c4"><svg><use href="#i-friends"/></svg></span>Bạn bè</button>
+    <button class="menu-tile" data-menu="qr"><span class="bubble c5"><svg><use href="#i-qr"/></svg></span>Mã QR kết bạn</button>
+    <button class="menu-tile" data-menu="reload"><span class="bubble c6"><svg><use href="#i-flip"/></svg></span>Tải lại tài khoản</button>
+  </div>
+  <button class="row" data-menu="update"><span class="bubble"><svg><use href="#i-update"/></svg></span>Kiểm tra cập nhật<small class="version" id="versionLabel"></small></button>
+  <button class="row danger" data-menu="logout"><span class="bubble"><svg><use href="#i-logout"/></svg></span>Đăng xuất</button>
+</aside>
+<aside class="sheet" id="themeSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2>Theme</h2><button class="soft" id="themeDone">Xong</button></header>
+  <button class="theme-photo" id="themePhoto"><span class="theme-art" id="themePhotoArt"><svg><use href="#i-image"/></svg></span><span><strong id="themePhotoLabel">Chọn ảnh làm theme</strong><small id="themePhotoHint"></small></span></button>
+  <div class="grid2 tight"><button class="soft" id="themeChange" hidden>Đổi ảnh khác</button><button class="soft danger" id="themeRemove" hidden>Bỏ ảnh</button></div>
+  <div id="themeSliders" hidden>
+    <label class="slider line"><span>Làm mờ</span><input type="range" id="themeBlur" min="0" max="30"></label>
+    <label class="slider line"><span>Độ tối</span><input type="range" id="themeDim" min="25" max="80"></label>
+  </div>
+  <h4>Bộ màu có sẵn</h4>
+  <div class="theme-presets" id="themePresets"></div>
+  <input type="file" id="themeInput" accept="image/*" hidden>
 </aside>
 <aside class="sheet tall" id="friendsSheet" hidden>
+  <i class="grabber"></i>
   <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
   <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
 </aside>
 <aside class="sheet tall" id="historySheet" hidden>
+  <i class="grabber"></i>
   <header><h2>Lịch sử đăng</h2><button class="soft danger" id="historyClear">Xóa lịch sử</button></header>
   <p class="hint">Các lượt gửi từ app này của tài khoản đang đăng nhập. Không lưu ảnh, video hay caption.</p>
   <p class="hint" id="historyState"></p><div id="historyList"></div><button class="soft" id="historyMore" hidden>Xem thêm</button>
 </aside>
 <aside class="sheet tall" id="qrSheet" hidden>
+  <i class="grabber"></i>
   <header><h2>Mã QR kết bạn</h2></header>
   <img id="qrImage" src="img/qr.png" alt="Mã QR kết bạn">
   <p class="center-text">Quét QR để kết bạn với mình</p>
   <button class="soft wide" id="qrChange">Đổi ảnh QR</button><input type="file" id="qrInput" accept="image/*" hidden>
 </aside>
 <aside class="sheet tall" id="emojiSheet" hidden>
+  <i class="grabber"></i>
   <header><h2>Chọn biểu tượng</h2><button class="soft" id="emojiDone">Xong</button></header>
   <div class="chips" id="emojiCategories"></div><div class="emoji-grid" id="emojiGrid"></div>
 </aside>
 <aside class="sheet tall" id="colorSheet" hidden>
+  <i class="grabber"></i>
   <header><h2 id="colorTitle">Chọn màu</h2></header>
   <div class="segments" id="colorTabs"><button data-color-tab="grid" aria-selected="true">Lưới màu</button><button data-color-tab="sliders" aria-selected="false">Thanh trượt</button></div>
   <div id="colorGrid" class="color-grid"></div>
@@ -191,22 +229,70 @@
 </aside>
 
 <!-- Hộp thoại -->
-<div class="modal" id="modal" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="modal-icon" id="modalIcon"></div>
-    <h2 id="modalTitle"></h2><p id="modalText"></p>
-    <canvas id="modalPreview" width="1080" height="1080" hidden></canvas>
-    <div class="progress" id="modalProgress" hidden><i></i></div>
-    <div class="modal-actions" id="modalActions"></div>
+<div class="modal" id="modal" data-stage="icon" data-tone="info" hidden>
+  <div class="modal-shell">
+    <div class="aura"></div>
+    <div class="sparks" aria-hidden="true"><i style="--x:-4%;--y:20%;--size:15px;--dur:2.8s;--delay:-0.4s;--color:#ffb5e8">✦</i><i style="--x:52%;--y:-7%;--size:12px;--dur:2.3s;--delay:-1.1s;--color:#8ef7d0">✦</i><i style="--x:97%;--y:28%;--size:16px;--dur:3.1s;--delay:-0.8s;--color:#ffa8e4">★</i><i style="--x:-5%;--y:62%;--size:14px;--dur:2.6s;--delay:-1.7s;--color:#ffd67a">✨</i><i style="--x:97%;--y:72%;--size:13px;--dur:2.9s;--delay:-0.2s;--color:#d29eff">✦</i><i style="--x:30%;--y:102%;--size:13px;--dur:3.3s;--delay:-1.4s;--color:#ff9be2">♥</i></div>
+    <div class="pal cloud" aria-hidden="true"><svg viewBox="0 0 130 78">
+      <g class="sprout"><path d="M58 25c0-7 1-10 1-14" stroke="#4f9d6b" stroke-width="3.5" fill="none"/><path d="M59 13C52 13 47 9 46 3c8-1 13 3 13 10z" fill="#8fe3a8" stroke="#4f9d6b" stroke-width="2"/><path d="M59 13c6 1 11-2 13-8-7-2-12 2-13 8z" fill="#b9f3c6" stroke="#4f9d6b" stroke-width="2"/></g>
+      <path d="M26 74C10 74 4 63 8 54c3-7 10-9 15-8 1-13 12-22 26-21 9 0 17 5 21 12 12-5 25 1 28 12 12-2 23 5 23 14 0 7-6 11-14 11z" fill="#eee9ff" stroke="#6d5aa5" stroke-width="2.6"/>
+      <path d="M20 66c18 6 66 6 92-1" stroke="#cfc3f5" stroke-width="5" fill="none"/>
+      <ellipse cx="41" cy="60" rx="6" ry="3.6" fill="#ffb3d3"/><ellipse cx="82" cy="60" rx="6" ry="3.6" fill="#ffb3d3"/>
+      <g class="eyes-calm" stroke="#40306b" stroke-width="2.8" fill="none"><path d="M44 52q4 4 8 0M71 52q4 4 8 0"/></g>
+      <g class="eyes-open" fill="#40306b" stroke="none"><circle cx="48" cy="51" r="3.8"/><circle cx="75" cy="51" r="3.8"/><circle cx="49.3" cy="49.6" r="1.3" fill="#fff"/><circle cx="76.3" cy="49.6" r="1.3" fill="#fff"/></g>
+      <path class="mouth-happy" d="M57 58q4.5 5 9 0" stroke="#40306b" stroke-width="2.6" fill="none"/><path class="mouth-sad" d="M57 62q4.5-5 9 0" stroke="#40306b" stroke-width="2.6" fill="none"/>
+    </svg></div>
+    <div class="pal axo" aria-hidden="true"><svg viewBox="0 0 130 92">
+      <g class="gills" fill="none" stroke="#f0659f" stroke-width="7"><path d="M33 44C22 42 15 34 14 26M30 54C19 55 11 51 6 45M32 64C23 68 15 68 9 66"/><path d="M97 44c11-2 18-10 19-18M100 54c11 1 19-3 24-9M98 64c9 4 17 4 23 2"/></g>
+      <path d="M65 24c25 0 38 14 38 33 0 17-12 28-38 28S27 74 27 57c0-19 13-33 38-33z" fill="#ffd0e2" stroke="#8a3f66" stroke-width="2.6"/>
+      <path d="M46 32c10-5 26-6 37-1" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none"/>
+      <ellipse cx="42" cy="63" rx="6.5" ry="4" fill="#ff9cc4"/><ellipse cx="88" cy="63" rx="6.5" ry="4" fill="#ff9cc4"/>
+      <g class="blink" fill="#4a2038" stroke="none"><circle cx="48" cy="52" r="4.6"/><circle cx="82" cy="52" r="4.6"/><circle cx="49.7" cy="50.2" r="1.6" fill="#fff"/><circle cx="83.7" cy="50.2" r="1.6" fill="#fff"/></g>
+      <path class="mouth-happy" d="M55 61q5 6 10 0q5 6 10 0" stroke="#4a2038" stroke-width="2.6" fill="none"/><path class="mouth-sad" d="M58 67q7-6 14 0" stroke="#4a2038" stroke-width="2.6" fill="none"/>
+      <ellipse cx="44" cy="84" rx="10" ry="6.5" fill="#ffc0d8" stroke="#8a3f66" stroke-width="2.6"/><ellipse class="wave" cx="87" cy="84" rx="10" ry="6.5" fill="#ffc0d8" stroke="#8a3f66" stroke-width="2.6"/>
+    </svg></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="stage stage-icon"><span class="orbit"></span><span class="core" id="modalIcon"></span></div>
+      <div class="stage stage-photo"><span class="orbit"></span><div class="polaroid" id="polaroid"><canvas id="modalPreview" width="540" height="540"></canvas><i class="sheen"></i></div></div>
+      <div class="stage stage-flight" aria-hidden="true">
+        <div class="sky"><i style="left:10%;top:24%;--sd:1.5s"></i><i style="left:26%;top:80%;--sd:2.1s"></i><i style="left:44%;top:16%;--sd:1.7s"></i><i style="left:63%;top:84%;--sd:2.3s"></i><i style="left:90%;top:20%;--sd:1.9s"></i><i style="left:74%;top:30%;--sd:1.4s"></i><i style="left:7%;top:60%;--sd:2.5s"></i></div>
+        <svg class="route" viewBox="0 0 320 150"><defs>
+          <linearGradient id="gTrail" gradientUnits="userSpaceOnUse" x1="40" y1="112" x2="258" y2="70"><stop offset="0" stop-color="#a762f5" stop-opacity=".1"/><stop offset=".5" stop-color="#ff7ec8" stop-opacity=".9"/><stop offset="1" stop-color="#7ef5c4"/></linearGradient>
+          <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d8ff"/><stop offset=".45" stop-color="#c97eff"/><stop offset="1" stop-color="#ff6ec4"/></linearGradient>
+          <linearGradient id="gFin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff73be"/><stop offset="1" stop-color="#8b46e5"/></linearGradient>
+          <linearGradient id="gFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ef5c4"/><stop offset=".5" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff66b5"/></linearGradient></defs>
+          <path class="ahead" d="M40 112Q150 8 258 70"/>
+          <path class="glow" id="trailGlow" pathLength="1" d="M40 112Q150 8 258 70"/><path class="core-line" id="trailCore" pathLength="1" d="M40 112Q150 8 258 70"/>
+          <g id="rocket"><g class="rumble"><g transform="translate(-34 -36) scale(.94)" stroke="none">
+            <path class="flame" d="M30 50C28 60 33 67 36 72c3-5 8-12 6-22z" fill="url(#gFlame)"/>
+            <path d="M24 38c-9 4-10 12-2 13l5-5zM48 38c9 4 10 12 2 13l-5-5z" fill="url(#gFin)"/>
+            <path d="M36 8C25 18 23 35 26 49h20c3-14 1-31-10-41z" fill="url(#gBody)" stroke="#fff" stroke-width="1.5"/>
+            <path d="M36 8c-5 5-7 10-8 14h16c-1-4-3-9-8-14z" fill="#ff5ca8"/>
+            <circle cx="36" cy="33" r="7.5" fill="#2c194d" stroke="#9cf7d6" stroke-width="2"/><path d="M36 36.8l-3.4-3.4c-1.4-1.6.6-3.8 3.4-1.6 2.8-2.2 4.8 0 3.4 1.6z" fill="#ff8fd2"/>
+          </g></g></g>
+        </svg>
+        <div class="dust-box" id="dust"></div>
+        <div class="hub"><span class="ripple"></span><span class="ripple"></span><span class="ripple"></span><span class="logo"></span><span class="tick"><svg><use href="#i-check"/></svg></span><div class="confetti"><i style="--tx:-108px;--ty:-58px;--rot:-140deg;color:#ff85c8;font-size:16px;animation-delay:0s">💖</i><i style="--tx:110px;--ty:-54px;--rot:135deg;color:#7ef5c4;font-size:15px;animation-delay:0.04s">✦</i><i style="--tx:-126px;--ty:8px;--rot:-95deg;color:#c98bff;font-size:14px;animation-delay:0.08s">★</i><i style="--tx:128px;--ty:12px;--rot:110deg;color:#ff9ee2;font-size:16px;animation-delay:0.05s">💗</i><i style="--tx:-86px;--ty:56px;--rot:-65deg;color:#83f7bb;font-size:14px;animation-delay:0.1s">✨</i><i style="--tx:90px;--ty:54px;--rot:85deg;color:#ffd67a;font-size:15px;animation-delay:0.07s">★</i><i style="--tx:-38px;--ty:-70px;--rot:-45deg;color:#9df7d6;font-size:13px;animation-delay:0.03s">✦</i><i style="--tx:42px;--ty:-70px;--rot:50deg;color:#d69eff;font-size:15px;animation-delay:0.06s">💖</i></div></div>
+      </div>
+      <span class="chip-line" id="modalChip" hidden></span>
+      <h2 id="modalTitle"></h2><p id="modalText"></p>
+      <p class="note" id="modalNote" hidden></p>
+      <div class="progress" id="modalProgress" hidden><i></i></div><output id="modalPercent" hidden></output>
+      <ol class="steps" id="modalSteps" hidden><li>Chuẩn bị</li><li>Tải lên</li><li>Gửi đi</li></ol>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="magic" id="magic" hidden>
-  <div class="magic-emblem"><span class="magic-ring"></span><span class="logo big"></span><b class="magic-check">✓</b></div>
-  <p id="magicStatus" role="status"></p>
-  <div class="progress"><i id="magicFill"></i></div>
-  <output id="magicPercent">0%</output>
-  <small>Chạm để bỏ qua</small>
+  <div class="magic-stars" id="magicStars" aria-hidden="true"></div>
+  <div class="magic-card">
+    <div class="magic-emblem"><span class="magic-ring"></span><span class="logo big"></span><b class="magic-check"><svg><use href="#i-check"/></svg></b><div class="magic-burst"><i style="--angle:0deg"></i><i style="--angle:30deg"></i><i style="--angle:60deg"></i><i style="--angle:90deg"></i><i style="--angle:120deg"></i><i style="--angle:150deg"></i><i style="--angle:180deg"></i><i style="--angle:210deg"></i><i style="--angle:240deg"></i><i style="--angle:270deg"></i><i style="--angle:300deg"></i><i style="--angle:330deg"></i></div></div>
+    <p id="magicStatus" role="status"></p>
+    <div class="progress"><i id="magicFill"></i></div>
+    <output id="magicPercent">0%</output>
+    <small>Chạm để bỏ qua</small>
+  </div>
 </div>
 <script type="module" src="js/app.js"></script>
 </body>

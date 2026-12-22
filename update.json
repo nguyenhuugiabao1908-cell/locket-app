@@ -1,7 +1,7 @@
 {
- "build": 1,
+ "build": 2,
  "minNative": 1,
- "notes": "Bản đầu tiên có cập nhật trong app",
+ "notes": "Caption động giống web, màn đăng bài mới, theme bằng ảnh, giao diện mới",
  "files": [
   {
    "path": "booth/hoa-1.png",
@@ -50,8 +50,13 @@
   },
   {
    "path": "css/app.css",
-   "size": 14679,
-   "sha256": "dd20bf818519d26647cf3607ca2faf4bf75e1fd74dec57a0c0355508f4d6de66"
+   "size": 21781,
+   "sha256": "9475fbc3b93793a3487a24ad565085531dd9ca1c6e65b3d15a0fd00e67997599"
+  },
+  {
+   "path": "css/effects.css",
+   "size": 15927,
+   "sha256": "aad07cdf93f972c377492f9d585c04356f91e422ee41f2903a753cb0b5baa1bc"
   },
   {
    "path": "img/login.jpg",
@@ -65,18 +70,18 @@
   },
   {
    "path": "index.html",
-   "size": 15208,
-   "sha256": "9f5c5467827ba3ba8ec4b9a488496eedab3fef631a09831ea99a64617e7aa786"
+   "size": 26652,
+   "sha256": "60de5b4a76ab495b7621704bf235e2dacbfe967bd5d75082eb3a257cd89cdd81"
   },
   {
    "path": "js/app.js",
-   "size": 36502,
-   "sha256": "5e1e3b129b10542fdd76136f55f1692134daa86137ac614f09f1a5e19ababf70"
+   "size": 40863,
+   "sha256": "53caf73c2c5e1a9dc79b2c42f9312ae117d7652bb161c14fb23df265af000974"
   },
   {
    "path": "js/booth.js",
-   "size": 10667,
-   "sha256": "63d477d058c7dd016f82b3d364c69cd72635615f2f5329e3cc4af763310d2805"
+   "size": 10694,
+   "sha256": "74af0c144602699a9da09801394a9dcb0edd3e94127df65048fb808db850a93a"
   },
   {
    "path": "js/bridge.js",
@@ -95,8 +100,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 5080,
-   "sha256": "68c39bb9c133a325dd6031360ebfe8e1e943bd01674bc0795af7f59ba7301a8a"
+   "size": 6657,
+   "sha256": "ef41f3724d5b54af69c1aa6756273bbe9659b429e2c44bb027ace773a8da7755"
   },
   {
    "path": "js/presets.js",
@@ -104,14 +109,24 @@
    "sha256": "4863ddade65e6ec936f1627b19e3f7a07401bb91d294c7c375022b5a5beb6492"
   },
   {
+   "path": "js/publish.js",
+   "size": 3381,
+   "sha256": "e09f3e4b1c7c165c5fd5647b6f2eb63550cf33a216c6678e996f50033ba80e01"
+  },
+  {
    "path": "js/store.js",
    "size": 1409,
    "sha256": "4899a662cb22f2c66c1a6236bd0a3378fd7f2a88e03b3dbb90e93bb3d9e87faa"
   },
   {
+   "path": "js/theme.js",
+   "size": 7909,
+   "sha256": "82e1e150c2361d2d1b313c043fe4af4b4cbbffb4a0e7eda1de686eed0d9a2d06"
+  },
+  {
    "path": "js/ui.js",
-   "size": 2460,
-   "sha256": "8732a62ec258fb907faae891afc384be19136da6e54d2b190e3d58e05f73c533"
+   "size": 4005,
+   "sha256": "15fa531bc2335cdaa1bf4dfc5295dee23edded03256aabdff8fecc8d93a85b0d"
   },
   {
    "path": "vendor/LICENSE-webp.txt",
@@ -131,7 +146,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "59e8937fd590eb1fa3c4afb64e78d21707354372f88286931b445279d91058ae"
+   "sha256": "9fd40538b3389221134373232ba392a6c83b48484c89eb547ffb8084e0f88676"
   }
  ]
 }

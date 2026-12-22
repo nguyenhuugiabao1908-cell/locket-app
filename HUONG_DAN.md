@@ -53,6 +53,7 @@ Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Lịch sử đăng, xem thêm, xóa | Nút Lịch sử |
 | Cập nhật trong app | Menu |
+| Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
 
 ## Không có trong app
 
