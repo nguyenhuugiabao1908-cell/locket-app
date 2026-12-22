@@ -714,11 +714,32 @@ $('menuSheet').onclick = async event => {
   if (action === 'friends') openSheet('friendsSheet');
   if (action === 'qr') openSheet('qrSheet');
   if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
+  if (action === 'update') await checkUpdate();
   if (action === 'logout') {
     const yes = await ask({ title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
     if (yes) { await locket.logout(); toLogin(); }
   }
 };
+
+/* ---------- Cập nhật trong app ---------- */
+async function checkUpdate() {
+  if (busy) return;
+  const close = [['Đóng', false, 'primary']];
+  modalState({ icon: '🔄', title: 'Đang kiểm tra…' });
+  try {
+    const info = await call('updateCheck');
+    if (info.latest <= info.current) return void await ask({ icon: '✅', title: 'Đang là bản mới nhất', text: `Bản ${info.current}`, actions: close });
+    if (info.needsApp) return void await ask({ icon: '📦', title: 'Cần cài IPA mới', text: `Bản ${info.latest} có thay đổi phần iOS. Tải IPA mới rồi cài đè, không cần xóa app.`, actions: close });
+    const size = info.size > 1048576 ? `${(info.size / 1048576).toFixed(1)} MB` : `${Math.ceil(info.size / 1024)} KB`;
+    const yes = await ask({ icon: '✨', title: `Có bản mới (${info.latest})`, text: `${info.notes} · tối đa ${size}`, actions: [['Cập nhật', true, 'primary'], ['Để sau', false]] });
+    if (!yes) return;
+    modalState({ icon: '⬇️', title: 'Đang tải bản mới…', text: 'Giữ app mở nhé.', flying: true });
+    await call('updateApply');
+    modalState({ icon: '✨', title: 'Đang mở bản mới…' });
+  } catch (error) {
+    await ask({ icon: '🥺', title: 'Chưa cập nhật được', text: error?.message || 'Thử lại sau.', actions: close });
+  }
+}
 
 const savedQr = (() => { try { return localStorage.getItem('qr'); } catch (_) { return null; } })();
 if (savedQr) $('qrImage').src = savedQr;
@@ -753,5 +774,7 @@ window.visualViewport?.addEventListener('resize', () => {
   let restored = false;
   try { restored = await locket.restore(); } catch (_) { /* coi như chưa đăng nhập */ }
   if (restored) enterHome(); else show('login');
+  // Báo cho phần iOS biết bản này chạy được, để nó xóa bản cũ. Không báo thì nó tự quay lại.
+  try { $('versionLabel').textContent = `Bản ${(await call('updateReady')).build}`; } catch (_) { /* không có phần iOS */ }
 })();
 

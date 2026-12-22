@@ -1,0 +1,137 @@
+{
+ "build": 1,
+ "minNative": 1,
+ "notes": "Bản đầu tiên có cập nhật trong app",
+ "files": [
+  {
+   "path": "booth/hoa-1.png",
+   "size": 53113,
+   "sha256": "f738f2e088c22bbb0cdf43858c3b0aa8feb0f5059fc5d044a238f30f98752b5f"
+  },
+  {
+   "path": "booth/hoa-2.png",
+   "size": 46269,
+   "sha256": "45e538d414432176e15671f3147e564e44de26ef3f5964a1955cefea6f9c476a"
+  },
+  {
+   "path": "booth/hoa-4.png",
+   "size": 56077,
+   "sha256": "30b7162f387a6562ef57458cda60b6b2e4ec23230c616c63068ca705a8ea477e"
+  },
+  {
+   "path": "booth/sao-1.png",
+   "size": 42922,
+   "sha256": "908208acea696e9c9e295fde7929f338b78411dec481455c5ccd813899928f78"
+  },
+  {
+   "path": "booth/sao-2.png",
+   "size": 41076,
+   "sha256": "1ab6be5698953df7abcb8592eedddf2817a062e4c9eb46124d9b553f75e432c8"
+  },
+  {
+   "path": "booth/sao-4.png",
+   "size": 40110,
+   "sha256": "4c71945e527314edddb2b87c1a40803f1f25380d845a67ed13954d9ae466009c"
+  },
+  {
+   "path": "booth/tim-1.png",
+   "size": 40249,
+   "sha256": "866e05a9e0fe27f397f73e2b9535d354d273bc5033d3d7ca2a981430b2cab4ba"
+  },
+  {
+   "path": "booth/tim-2.png",
+   "size": 37877,
+   "sha256": "6b5263204983d04a9f1467e46903e1fbb097d0fe31f3d19442439bfe2142d461"
+  },
+  {
+   "path": "booth/tim-4.png",
+   "size": 39438,
+   "sha256": "06f168054beb2b080e18407fb6d4e3ab707c868143c7a4ac565848104e2fcc7d"
+  },
+  {
+   "path": "css/app.css",
+   "size": 14679,
+   "sha256": "dd20bf818519d26647cf3607ca2faf4bf75e1fd74dec57a0c0355508f4d6de66"
+  },
+  {
+   "path": "img/login.jpg",
+   "size": 134682,
+   "sha256": "52e9fe71cea34e71c7f5245e2fb3d34f438789fa8fdbdfccb4d35ed1823b39cf"
+  },
+  {
+   "path": "img/qr.png",
+   "size": 698410,
+   "sha256": "2269ac40790ce294bda54b0f8df13355c8c969e0d8ac9ddd856ddfd1faf52b11"
+  },
+  {
+   "path": "index.html",
+   "size": 15208,
+   "sha256": "9f5c5467827ba3ba8ec4b9a488496eedab3fef631a09831ea99a64617e7aa786"
+  },
+  {
+   "path": "js/app.js",
+   "size": 36502,
+   "sha256": "5e1e3b129b10542fdd76136f55f1692134daa86137ac614f09f1a5e19ababf70"
+  },
+  {
+   "path": "js/booth.js",
+   "size": 10667,
+   "sha256": "63d477d058c7dd016f82b3d364c69cd72635615f2f5329e3cc4af763310d2805"
+  },
+  {
+   "path": "js/bridge.js",
+   "size": 1241,
+   "sha256": "d32c575e74bb99b86bf035db8978ad52e37b826b034312c5837b887ff6d7de12"
+  },
+  {
+   "path": "js/locket.js",
+   "size": 14338,
+   "sha256": "9f7285e69c746367e728a1114f5f3683f24522e734540072f053b046bd1fe561"
+  },
+  {
+   "path": "js/media.js",
+   "size": 4147,
+   "sha256": "098ea7363cab6421e7e2049215193303ceecfe1efe6e1398927e67194b333440"
+  },
+  {
+   "path": "js/motion.js",
+   "size": 5080,
+   "sha256": "68c39bb9c133a325dd6031360ebfe8e1e943bd01674bc0795af7f59ba7301a8a"
+  },
+  {
+   "path": "js/presets.js",
+   "size": 2916,
+   "sha256": "4863ddade65e6ec936f1627b19e3f7a07401bb91d294c7c375022b5a5beb6492"
+  },
+  {
+   "path": "js/store.js",
+   "size": 1409,
+   "sha256": "4899a662cb22f2c66c1a6236bd0a3378fd7f2a88e03b3dbb90e93bb3d9e87faa"
+  },
+  {
+   "path": "js/ui.js",
+   "size": 2460,
+   "sha256": "8732a62ec258fb907faae891afc384be19136da6e54d2b190e3d58e05f73c533"
+  },
+  {
+   "path": "vendor/LICENSE-webp.txt",
+   "size": 11343,
+   "sha256": "8c3690b09c168f196446cf5904332023bbc15eb92b6a7cee470ac829e6a65d20"
+  },
+  {
+   "path": "vendor/webp_enc.js",
+   "size": 38665,
+   "sha256": "5fd62301662e37785aec38e38807926f72933d4c8b919018a43faf1b1ca760f6"
+  },
+  {
+   "path": "vendor/webp_enc.wasm",
+   "size": 281261,
+   "sha256": "b6085bb6702f144e9dc6016d58d230b34a84976bf0d080b7390b4b4b137d6ab7"
+  },
+  {
+   "path": "version.json",
+   "size": 12,
+   "sha256": "59e8937fd590eb1fa3c4afb64e78d21707354372f88286931b445279d91058ae"
+  }
+ ]
+}

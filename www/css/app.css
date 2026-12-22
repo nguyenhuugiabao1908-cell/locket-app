@@ -116,6 +116,7 @@ input[type=range]{padding:6px 0;background:none;border:0;accent-color:var(--a)}
 .sheet>header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .row{display:flex;gap:14px;align-items:center;width:100%;padding:14px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:16px}
+.row .version{margin-left:auto;color:var(--muted);font-size:12px}
 .account-card{display:flex;gap:14px;align-items:center;margin-bottom:8px}
 .account-card small{display:block;color:var(--muted)}
 .account-avatar{width:60px;height:60px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;overflow:hidden;flex:none;font-size:24px}

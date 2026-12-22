@@ -5,8 +5,26 @@ import UIKit
 
 /// Màn hình gốc: đăng ký plugin riêng của app.
 class MainViewController: CAPBridgeViewController {
+    /// Nạp bản giao diện đã tải trong app, nếu có.
+    override open func instanceDescriptor() -> InstanceDescriptor {
+        let descriptor = super.instanceDescriptor()
+        if let folder = WebUpdate.app().startup() { descriptor.appLocation = folder }
+        return descriptor
+    }
+
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativePlugin())
+    }
+}
+
+extension WebUpdate {
+    static func app(fetch: @escaping (URL) throws -> Data = { _ in throw UpdateError("Không có mạng") }) -> WebUpdate {
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return WebUpdate(
+            bundled: Bundle.main.resourceURL!.appendingPathComponent("public", isDirectory: true),
+            root: support.appendingPathComponent("web", isDirectory: true),
+            source: URL(string: "https://raw.githubusercontent.com/nguyenhuugiabao1908-cell/locket-app/main/")!,
+            defaults: .standard, fetch: fetch)
     }
 }
 
@@ -38,7 +56,8 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     public let jsName = "Native"
     public let pluginMethods: [CAPPluginMethod] = [
         "request", "secureGet", "secureSet", "secureRemove", "tempCreate", "tempAppend",
-        "tempRemove", "cropVideo", "writerStart", "writerFrame", "writerFinish", "share"
+        "tempRemove", "cropVideo", "writerStart", "writerFrame", "writerFinish", "share",
+        "updateCheck", "updateApply", "updateReady"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private static let allowedHosts: Set<String> = [
@@ -118,6 +137,76 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
             request.httpBody = Data(body.utf8)
         }
         session.dataTask(with: request, completionHandler: completion).resume()
+    }
+
+    // MARK: - Cập nhật trong app
+
+    private lazy var updater = WebUpdate.app { [weak self] url in
+        guard let self = self else { throw UpdateError("Đã đóng") }
+        return try self.download(url)
+    }
+
+    private func download(_ url: URL) throws -> Data {
+        let done = DispatchSemaphore(value: 0)
+        var result: Result<Data, Error> = .failure(UpdateError("Không có phản hồi"))
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        session.dataTask(with: request) { data, response, error in
+            if let data = data, (response as? HTTPURLResponse)?.statusCode == 200 {
+                result = .success(data)
+            } else {
+                result = .failure(UpdateError(error?.localizedDescription ?? "Máy chủ cập nhật báo lỗi"))
+            }
+            done.signal()
+        }.resume()
+        done.wait()
+        return try result.get()
+    }
+
+    @objc func updateCheck(_ call: CAPPluginCall) {
+        let updater = self.updater
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let manifest = try updater.check()
+                call.resolve([
+                    "current": updater.currentBuild, "latest": manifest.build, "notes": manifest.notes,
+                    "size": manifest.files.reduce(0) { $0 + $1.size },
+                    "needsApp": manifest.minNative > WebUpdate.nativeVersion
+                ])
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    @objc func updateApply(_ call: CAPPluginCall) {
+        let updater = self.updater
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let manifest = try updater.check()
+                let folder = try updater.install(manifest)
+                call.resolve(["build": manifest.build])
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.load(folder: folder) }
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Chuyển sang bản mới. Sau 15 giây mà nó chưa báo chạy được thì quay về bản trước.
+    private func load(folder: URL) {
+        guard let controller = bridge?.viewController as? CAPBridgeViewController else { return }
+        controller.setServerBasePath(path: folder.path)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+            guard self.updater.isPending else { return }
+            self.updater.rollback()
+            controller.setServerBasePath(path: self.updater.currentFolder.path)
+        }
+    }
+
+    @objc func updateReady(_ call: CAPPluginCall) {
+        updater.confirm()
+        call.resolve(["build": updater.currentBuild])
     }
 
     // MARK: - Keychain

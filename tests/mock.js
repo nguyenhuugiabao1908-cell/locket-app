@@ -55,6 +55,9 @@
     async writerStart(a) { const id = 'w' + (++counter); writers[id] = { ...a, frames: 0, sample: {} }; return { id }; },
     async writerFrame({ id, data }) { const w = writers[id]; if ([0, 45, 149].includes(w.frames)) w.sample[w.frames] = data; w.frames++; },
     async writerFinish({ id }) { window.__mock.lastWriter = writers[id]; return { id, size: flags.bigMotion ? 7e6 : 900000 }; },
+    async updateReady() { window.__mock.ready = (window.__mock.ready || 0) + 1; return { build: 1 }; },
+    async updateCheck() { if (flags.updateOffline) throw new Error('Máy chủ cập nhật báo lỗi'); return { current: 1, latest: flags.latest || 1, notes: 'Sửa lỗi nhỏ', size: 250000, needsApp: Boolean(flags.needsApp) }; },
+    async updateApply() { window.__mock.applied = true; return { build: flags.latest }; },
     async share(a) { shared.push({ filename: a.filename, size: atob(a.data).length }); },
   };
 })();

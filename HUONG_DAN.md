@@ -27,6 +27,13 @@ Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai
 3. **Đăng thử một ảnh ở chế độ "Chỉ mình tôi"** (mặc định), rồi mở Locket xem bài có lên đúng không.
 4. Thử lần lượt: video, hiệu ứng mưa/tuyết/nắng, PhotoBooth.
 
+## Cập nhật
+
+- **Ngay trong app:** Menu → **Kiểm tra cập nhật**. App tải những file giao diện đã đổi từ repo này, chạy thử, được thì xóa bản cũ, lỗi thì quay về bản trước.
+- **Cài đè IPA:** khi phần iOS (Swift) thay đổi, app sẽ báo "Cần cài IPA mới". Cứ cài đè bằng cùng chứng chỉ và cùng mã app, **không cần xóa app**, đăng nhập và lịch sử vẫn còn.
+- Ai ghi được vào repo này thì đưa được code vào app. **Bật xác thực 2 bước cho GitHub.**
+- Người sửa code: sửa trong `www/`, chạy `node tools/release.mjs "ghi chú"` rồi đẩy lên.
+
 ## Chức năng và chỗ tìm
 
 | Chức năng | Ở đâu trong app |
@@ -45,6 +52,7 @@ Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Lịch sử đăng, xem thêm, xóa | Nút Lịch sử |
+| Cập nhật trong app | Menu |
 
 ## Không có trong app
 

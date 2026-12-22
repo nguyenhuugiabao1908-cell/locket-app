@@ -17,12 +17,17 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx cap sync ios
+      - name: Kiểm thử phần cập nhật trong app
+        run: |
+          swiftc ios/App/App/WebUpdate.swift tests/update-test.swift -o /tmp/update-test
+          /tmp/update-test
       - name: Build
         run: |
           set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build \
             | tee build.log | grep -E "error:|BUILD " || { tail -80 build.log; exit 1; }
       - name: Đóng gói
         run: |

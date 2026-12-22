@@ -143,6 +143,21 @@ async def main():
         await page.click('#backdrop',position={'x':5,'y':5})
         # mở lại app vẫn đăng nhập
         await page.reload(); await safe(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại vẫn đăng nhập')
+        # cập nhật trong app
+        async def update_menu():
+            await page.click('#menuOpen'); await page.click('[data-menu=update]')
+        check(await m('__mock.ready')==1 and (await page.text_content('#versionLabel'))=='Bản 1','báo khởi động xong và hiện số bản')
+        await update_menu(); await wait_title('Đang là bản mới nhất'); await press('Đóng')
+        await m('__mock.flags.latest=2; __mock.flags.needsApp=true'); await update_menu(); await wait_title('Cần cài IPA mới'); await press('Đóng')
+        await m('__mock.flags.needsApp=false'); await update_menu(); await wait_title('Có bản mới (2)'); await shot('update'); await press('Để sau')
+        check(not await m('!!__mock.applied'),'để sau thì không tải')
+        await update_menu(); await press('Cập nhật'); await wait_title('Đang mở bản mới…'); check(await m('__mock.applied'),'bấm cập nhật thì tải bản mới')
+        await m('document.getElementById("modal").hidden=true')
+        await m('__mock.flags.updateOffline=true'); await update_menu(); await wait_title('Chưa cập nhật được'); await press('Đóng')
+        import hashlib
+        manifest=json.loads((ROOT/'update.json').read_text(encoding='utf-8'))
+        real=sorted(f.relative_to(ROOT/'www').as_posix() for f in (ROOT/'www').rglob('*') if f.is_file())
+        check([f['path'] for f in manifest['files']]==real and all(hashlib.sha256((ROOT/'www'/f['path']).read_bytes()).hexdigest()==f['sha256'] for f in manifest['files']),'update.json khớp với thư mục www')
         # đăng xuất
         await page.click('#menuOpen'); await page.click('[data-menu=logout]'); await press('Đăng xuất'); await page.wait_for_selector('#login:not([hidden])')
         check(await m('!localStorage.getItem("kc.session")'),'đăng xuất xóa phiên')
