@@ -5,6 +5,7 @@ import { flight } from './publish.js';
 import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
 import * as motion from './motion.js';
+import { FONTS } from './fonts.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
 import { initChat, startChat, resetChat, openChats, openChat, friendsChanged } from './chat.js';
@@ -15,7 +16,7 @@ const locket = new Locket();
 const VIDEO_LIMIT = 6291455;       // trần dung lượng video của Locket
 const HEX = /^#[0-9a-f]{6}$/i;
 
-const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', target: 'self' };
+const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', font: '', target: 'self' };
 let effects = motion.defaults();
 let draft = null;        // { kind: 'image' | 'video' | 'booth', blob, media, crop }
 let busy = false;
@@ -317,6 +318,10 @@ function openEditor(next) {
 const motionAllowed = () => draft?.kind === 'image';
 const motionOn = () => motionAllowed() && effects.effect !== '';
 
+// Video do phần iOS nén, không in chữ lên được nên vẫn để Locket hiện caption.
+const fontAllowed = () => draft?.kind !== 'video';
+const drawnStyle = () => ({ ...style, font: fontAllowed() ? style.font : '' });
+
 function drawStage() {
   if (!draft) return;
   const ctx = $('stageCanvas').getContext('2d');
@@ -331,12 +336,14 @@ let pillKey = '';
 function drawPill(time = 0) {
   const ctx = $('pillCanvas').getContext('2d');
   ctx.clearRect(0, 0, 1080, 1080);
-  pill?.draw(ctx, time, motionOn() ? effects : null);
+  motion.paintOverlay(ctx, pill, time, motionOn() ? effects : null);
 }
 
-/** Bốn thẻ chọn hiệu ứng, mỗi thẻ chạy thử hiệu ứng của nó. */
+/** Mỗi thẻ hiệu ứng chạy thử hiệu ứng của nó; chỉ vẽ những thẻ đang thấy. */
 function drawEffectCards(time) {
+  const { scrollLeft, clientWidth } = $('effects');
   for (const card of $('effects').children) {
+    if (card.offsetLeft + card.offsetWidth < scrollLeft || card.offsetLeft > scrollLeft + clientWidth) continue;
     const canvas = card.firstElementChild;
     const ctx = canvas.getContext('2d');
     const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -363,8 +370,14 @@ function paintStyle() {
   const text = style.caption.trim() ? [style.icon.trim(), style.caption.trim()].filter(Boolean).join(' ') : '';
   $('pill').hidden = !text;
   $('pillText').textContent = text;
-  const key = JSON.stringify([style.caption, style.icon, style.colorA, style.colorB, style.textColor]);
-  if (key !== pillKey) { pillKey = key; pill = motion.createPill(style); }
+  const drawn = drawnStyle();
+  const key = JSON.stringify([style.caption, style.icon, style.colorA, style.colorB, style.textColor, drawn.font]);
+  if (key !== pillKey) {
+    pillKey = key;
+    pill = motion.createPill(drawn);
+    // Phông vừa chọn có thể chưa tải xong: vẽ lại khi có.
+    if (drawn.font) motion.ready(drawn).then(() => { if (pillKey === key) { pill = motion.createPill(drawn); drawPill(performance.now() / 1000); } });
+  }
   drawPill(performance.now() / 1000);
   $('pill').style.color = style.textColor;
   $('caption').value = style.caption;
@@ -381,10 +394,16 @@ function paintStyle() {
     button.setAttribute('aria-pressed', String(button.dataset.effect === (motionAllowed() ? effects.effect : '')));
     button.disabled = !motionAllowed();
   }
-  $('motionSliders').hidden = !motionOn();
+  for (const button of $('fonts').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.font === drawn.font));
+    button.disabled = !fontAllowed();
+  }
+  $('fontHint').textContent = !fontAllowed() ? 'Video dùng phông của Locket.' : drawn.font ? 'Phông này được in thẳng lên ảnh.' : '';
+  for (const button of $('effectArea').children) button.setAttribute('aria-selected', String(button.dataset.area === effects.area));
+  $('effectArea').hidden = $('motionSliders').hidden = !motionOn();
   $('motionHint').textContent = !motionAllowed()
     ? 'Hiệu ứng chỉ dùng cho ảnh chụp hoặc ảnh chọn từ máy (không dùng cho video, PhotoBooth).'
-    : motionOn() ? 'Ảnh và caption sẽ được gửi dưới dạng video 5 giây.' : '';
+    : motionOn() ? 'Ảnh và hiệu ứng sẽ được gửi dưới dạng video 5 giây.' : '';
   drawStage();
 }
 
@@ -513,6 +532,13 @@ $('effects').append(...motion.EFFECTS.map(([value, label]) => {
   button.dataset.effect = value;
   return button;
 }));
+$('effectArea').onclick = event => { const area = event.target.closest('button')?.dataset.area; if (area) { effects.area = area; paintStyle(); } };
+$('fonts').append(...FONTS.map(font => {
+  const button = el('button', { type: 'button', textContent: font.label, onclick: () => { style.font = font.id; paintStyle(); } });
+  button.dataset.font = font.id;
+  if (font.family) { button.style.fontFamily = `"${font.family}", system-ui`; button.style.fontWeight = font.weight; button.style.fontSize = `${Math.round(17 * font.scale)}px`; }
+  return button;
+}));
 $('motionSliders').append(...motion.SLIDERS.map(([key, label, min, max, initial]) => {
   const input = el('input', { type: 'range', min, max, value: initial, oninput: () => { effects[key] = Number(input.value); } });
   setRange(input);
@@ -616,10 +642,10 @@ function previewPost(job) {
 async function prepare(job, temps) {
   const { kind, media, blob, crop } = job;
   if (job.motion) {
-    const label = ['Đang ghép caption chuyển động…', 'Giữ app mở nhé, sắp có video 5 giây rồi 🎞️'];
+    const label = ['Đang ghép hiệu ứng…', 'Giữ app mở nhé, sắp có video 5 giây rồi 🎞️'];
     studio(...label, 0);
     const background = cropToCanvas(media, crop, motion.SIDE);
-    await document.fonts.ready;
+    await motion.ready(job.style, job.motion);
     const { canvas, draw } = motion.compose(background, job.style, job.motion);
     const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps: motion.FPS });
     temps.push(id);
@@ -650,6 +676,12 @@ async function prepare(job, temps) {
   }
   modalState({ ...FLYING, text: 'Đang gói ảnh thật xinh 💗', step: 0 });
   flight.start();
+  if (job.style.font && text.caption) {
+    // Phông riêng: in caption thẳng lên ảnh, không gửi chữ cho Locket nữa để khỏi hiện hai lần.
+    await motion.ready(job.style);
+    const { canvas } = motion.compose(kind === 'booth' ? media.element : cropToCanvas(media, crop, motion.SIDE), job.style, null);
+    return { thumbnail: await encodeWebp(canvas), video: null, caption: '', icon: '' };
+  }
   const canvas = kind === 'booth' ? media.element : cropToCanvas(media, crop);
   return { thumbnail: await encodeWebp(canvas), video: null, ...text };
 }
@@ -658,10 +690,12 @@ async function send() {
   if (busy || !draft) return;
   const job = {
     kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop },
-    style: { ...style }, motion: motionOn() ? { ...effects } : null,
+    style: drawnStyle(), motion: motionOn() ? { ...effects } : null,
   };
-  if (job.motion && !job.style.caption.trim()) return toast('Hãy nhập caption hoặc tắt hiệu ứng.');
+  if (job.motion && job.motion.area !== 'full' && !job.style.caption.trim()) return toast('Hãy nhập caption, hoặc cho hiệu ứng rơi trên cả ảnh.');
   const onlyMe = job.style.target === 'self';
+  await motion.ready(job.style, job.motion);
+  if (busy || !draft || !$('modal').hidden) return; // bấm hai lần liền nhau
   previewPost(job);
   const yes = await ask({
     stage: 'photo', pals: true, title: 'Xác nhận đăng bài 💗',

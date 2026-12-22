@@ -7,6 +7,7 @@
 <title>Khoảnh Khắc</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/effects.css">
+<link rel="stylesheet" href="css/fonts.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -114,6 +115,8 @@
       <div class="caption-input"><textarea id="caption" maxlength="300" rows="2" placeholder="Một chút dễ thương hôm nay..."></textarea><small id="captionCount"></small></div>
       <div class="input-row"><input id="icon" maxlength="16" placeholder="Emoji"><button type="button" class="soft" id="emojiOpen">☺ Chọn emoji</button><button type="button" class="soft" id="emojiClear" aria-label="Xóa emoji">×</button></div>
       <div class="emoji-quick" id="emojiQuick"></div>
+      <div class="font-row" id="fonts" role="group" aria-label="Phông chữ"></div>
+      <p class="hint" id="fontHint"></p>
     </div>
     <div data-panel="color" hidden>
       <h4>Nền</h4><div class="dots" id="backgroundColors"></div>
@@ -126,6 +129,7 @@
     </div>
     <div data-panel="motion" hidden>
       <div class="effect-cards" id="effects"></div>
+      <div class="segments" id="effectArea" hidden><button type="button" data-area="caption">Trong caption</button><button type="button" data-area="full">Rơi cả ảnh</button></div>
       <div id="motionSliders"></div>
       <p class="hint" id="motionHint"></p>
     </div>

@@ -65,6 +65,8 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, hoặc chạm tên trong Bạn bè |
 | Khung tin nhắn, màu, cỡ chữ, hình nền từng người | Tin nhắn → mở cuộc trò chuyện → nút bảng màu |
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
+| 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
+| 14 hiệu ứng rơi (lì xì, cây thông, hoa mai…), trong caption hoặc cả ảnh | Tab Hiệu ứng |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
 

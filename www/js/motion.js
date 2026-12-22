@@ -1,21 +1,35 @@
 // Nền caption chuyển động: mưa, tuyết, nắng (chuyển từ caption_motion.js của bản web).
 import { canvasOf } from './media.js';
+import { cssFont, fontById } from './fonts.js';
 
-export const EFFECTS = [['', 'Tắt'], ['rain', 'Mưa rơi'], ['snow', 'Tuyết rơi'], ['sun', 'Nắng rơi']];
+export const EFFECTS = [
+  ['', 'Tắt'], ['rain', 'Mưa rơi'], ['snow', 'Tuyết rơi'], ['sun', 'Nắng rơi'],
+  ['lixi', 'Lì xì'], ['tet', 'Ngày Tết'], ['mai', 'Hoa mai'], ['dao', 'Hoa đào'], ['thong', 'Cây thông'], ['noel', 'Giáng sinh'],
+  ['tim', 'Tim rơi'], ['sao', 'Sao rơi'], ['dau', 'Dâu tây'], ['cung', 'Thú cưng'], ['long', 'Khủng long'],
+];
+/** Hiệu ứng rơi bằng nhãn dán: tên -> các hình trong img/nd. */
+const PACKS = {
+  lixi: ['lixi'], tet: ['lixi', 'mai', 'vang', 'dao', 'chung'], mai: ['mai'], dao: ['dao'], thong: ['thong'],
+  noel: ['noel', 'thong', 'qua', 'tuanloc', 'keo', 'gung'], tim: ['tim'], sao: ['sao'], dau: ['dau'],
+  cung: ['meo', 'chan', 'shiba', 'xuong'], long: ['long', 'trung'],
+};
 export const SLIDERS = [
   ['speed', 'Tốc độ', 50, 200, 100], ['density', 'Mật độ', 8, 56, 26], ['size', 'Kích thước', 50, 200, 100],
   ['opacity', 'Độ trong suốt', 10, 100, 62], ['light', 'Độ sáng', 30, 100, 90],
 ];
-export const defaults = () => ({ effect: '', ...Object.fromEntries(SLIDERS.map(s => [s[0], s[4]])) });
+export const defaults = () => ({ effect: '', area: 'caption', ...Object.fromEntries(SLIDERS.map(s => [s[0], s[4]])) });
 export const SIDE = 1080;
 export const FPS = 30;
 export const SECONDS = 5;
 
-const rates = { rain: 1.35, snow: 0.29, sun: 0.42 };
+const rates = { rain: 1.35, snow: 0.29, sun: 0.42, ...Object.fromEntries(Object.keys(PACKS).map(name => [name, 0.3])) };
 const random = seed => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
 const particles = Array.from({ length: 56 }, (_, i) => ({
   x: random(i * 4 + 1), phase: random(i * 4 + 2), size: 0.45 + random(i * 4 + 3) * 0.85, speed: 0.55 + random(i * 4 + 4) * 0.9,
 }));
+
+// Rải đều, không dồn cụm: dùng cho nhãn dán và khi rơi trên cả ảnh.
+const even = particles.map((p, i) => ({ ...p, x: (i * 0.618034 + 0.09 + p.x * 0.05) % 1, phase: (i * 0.754878 + p.phase * 0.06) % 1, speed: 0.8 + p.speed * 0.25 }));
 
 /* Bông tuyết và mặt trời được vẽ sẵn một lần rồi xoay, thu phóng khi rơi. */
 const SPRITE = 160;
@@ -71,6 +85,28 @@ function sun(ctx, light) {
   ctx.fill();
 }
 
+/* Nhãn dán được tải một lần; chưa tải xong thì tạm thời không vẽ. */
+const stickers = new Map();
+function sticker(name) {
+  if (!stickers.has(name)) {
+    const entry = { image: null, ready: null };
+    const image = new Image();
+    image.src = `img/nd/${name}.webp`;
+    entry.ready = image.decode().then(() => { entry.image = image; }, () => { stickers.delete(name); });
+    stickers.set(name, entry);
+  }
+  return stickers.get(name);
+}
+
+/** Chờ phông và nhãn dán sẵn sàng, để hình đầu tiên đã đúng. */
+export function ready(style, config) {
+  const font = fontById(style.font);
+  return Promise.all([
+    font.family ? document.fonts.load(cssFont(font, FONT), style.caption || 'a').catch(() => {}) : null,
+    ...(PACKS[config?.effect] || []).map(name => sticker(name).ready),
+  ]);
+}
+
 function sprite(effect, light) {
   const key = `${effect}-${Math.round(light * 20)}`;
   if (!sprites.has(key)) {
@@ -84,13 +120,15 @@ function sprite(effect, light) {
   return sprites.get(key);
 }
 
-export function drawParticles(ctx, width, height, time, config) {
+/** full: rơi trên cả ảnh thay vì trong viên caption. */
+export function drawParticles(ctx, width, height, time, config, full = false) {
   if (!rates[config.effect]) return;
+  const pack = PACKS[config.effect];
   const rain = config.effect === 'rain';
   const speed = config.speed / 100, scale = config.size / 100, opacity = config.opacity / 100, light = config.light / 100;
-  const fall = time * speed * rates[config.effect];
-  const unit = Math.max(4, Math.min(height, width * 0.3));
-  const image = rain ? null : sprite(config.effect, light);
+  const fall = time * speed * rates[config.effect] * (full ? 0.5 : 1);
+  const unit = full ? (rain ? 150 : 250) : Math.max(4, Math.min(height, width * 0.3));
+  const image = rain || pack ? null : sprite(config.effect, light);
   ctx.save();
   ctx.imageSmoothingQuality = 'high';
   if (config.effect === 'sun') {
@@ -104,7 +142,7 @@ export function drawParticles(ctx, width, height, time, config) {
     ctx.globalCompositeOperation = 'source-over';
   }
   for (let i = 0; i < config.density; i++) {
-    const p = particles[i];
+    const p = pack || full ? even[i] : particles[i];
     const phase = p.phase + fall * p.speed;
     const y = (phase % 1) * (height + 2 * unit) - unit;
     const x = p.x * width + (rain ? -y * 0.16 : Math.sin(phase * 4 + i) * unit * 0.24);
@@ -118,6 +156,16 @@ export function drawParticles(ctx, width, height, time, config) {
       ctx.moveTo(x, y);
       ctx.lineTo(x - radius, y + radius * 4.4);
       ctx.stroke();
+    } else if (pack) {
+      const picture = sticker(pack[i % pack.length]).image;
+      if (!picture) continue;
+      const side = unit * (0.27 + p.size * 0.16) * scale;
+      ctx.globalAlpha = Math.min(1, opacity * 1.65);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.sin(time * speed * 1.7 + i * 2.1) * 0.42); // đung đưa khi rơi, không xoay ngược đầu
+      ctx.drawImage(picture, -side / 2, -side / 2, side, side);
+      ctx.restore();
     } else {
       const side = unit * (0.13 + p.size * 0.2) * scale * (config.effect === 'sun' ? 1.34 : 1);
       ctx.globalAlpha = Math.min(1, opacity * (1.05 + p.size * 0.35));
@@ -152,7 +200,6 @@ function wrap(ctx, text, maxWidth) {
 /* Cỡ chữ trên khung 1080px, bằng cỡ bản web dùng khi ghép video. */
 const FONT = 44;
 const MIN_FONT = 28;
-const fontOf = size => `700 ${size}px system-ui, -apple-system, "Apple Color Emoji", sans-serif`;
 
 function pillPath(x, y, width, height) {
   const r = Math.min(height / 2, 76);
@@ -166,12 +213,20 @@ function pillPath(x, y, width, height) {
   return path;
 }
 
+/** Bề rộng nét thật: phông bay bướm có nét thò ra ngoài bề rộng chữ. */
+function inkWidth(ctx, line) {
+  const box = ctx.measureText(line);
+  return Math.max(box.width, (box.actualBoundingBoxLeft || 0) + (box.actualBoundingBoxRight || 0));
+}
+
 /**
  * Viên caption vẽ sẵn thành hai lớp (nền và chữ), hạt chuyển động nằm giữa.
  * Khung xem trước và video gửi đi dùng chung hàm này nên luôn giống nhau.
  */
-export function createPill({ caption, icon, colorA, colorB, textColor }) {
+export function createPill({ caption, icon, colorA, colorB, textColor, font: fontId }) {
   if (!caption.trim()) return null;
+  const font = fontById(fontId);
+  const fontOf = size => cssFont(font, size);
   const text = [icon.trim(), caption.trim()].filter(Boolean).join(' ');
   const measure = canvasOf(1, 1).getContext('2d');
   let size = FONT, lines;
@@ -181,7 +236,7 @@ export function createPill({ caption, icon, colorA, colorB, textColor }) {
     if (lines.length <= 4 || size - 4 < MIN_FONT) break;
   }
   const lineHeight = Math.round(size * 1.4);
-  const width = Math.min(SIDE - 60, Math.ceil(Math.max(...lines.map(line => measure.measureText(line).width)) + size * 2.3));
+  const width = Math.min(SIDE - 60, Math.ceil(Math.max(...lines.map(line => inkWidth(measure, line))) + size * 2.3));
   const height = lines.length * lineHeight + Math.round(size * 1.26);
   const left = Math.round((SIDE - width) / 2);
   const top = SIDE - height - 80;
@@ -207,12 +262,31 @@ export function createPill({ caption, icon, colorA, colorB, textColor }) {
   ctx = front.getContext('2d');
   ctx.font = fontOf(size);
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  // Mỗi phông có chân chữ cao thấp khác nhau, nên canh giữa theo chiều cao chữ hoa và chữ thường thật.
+  const rise = font.family ? (ctx.measureText('H').actualBoundingBoxAscent + ctx.measureText('x').actualBoundingBoxAscent) / 4 : 0;
+  ctx.textBaseline = font.family ? 'alphabetic' : 'middle';
   ctx.fillStyle = textColor;
   ctx.shadowColor = '#211328aa';
   ctx.shadowBlur = 3;
   const first = (height - lines.length * lineHeight) / 2;
-  lines.forEach((line, i) => ctx.fillText(line, width / 2, first + (i + 0.5) * lineHeight));
+  if (font.bold) {
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = size * font.scale * font.bold;
+    ctx.lineJoin = 'round';
+    lines.forEach((line, i) => ctx.strokeText(line, width / 2, first + (i + 0.5) * lineHeight + rise));
+  }
+  lines.forEach((line, i) => ctx.fillText(line, width / 2, first + (i + 0.5) * lineHeight + rise));
+
+  // Quầng sau chữ, để nhãn dán bay qua vẫn đọc được. Chữ tối thì quầng sáng và ngược lại.
+  let halo = null;
+  const makeHalo = () => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(textColor.slice(i, i + 2), 16));
+    halo = canvasOf(width, height);
+    const glow = halo.getContext('2d');
+    glow.shadowColor = r * 0.3 + g * 0.59 + b * 0.11 > 130 ? 'rgba(40,14,52,.85)' : 'rgba(255,255,255,.9)';
+    for (const blur of [14, 6]) { glow.shadowBlur = blur; glow.drawImage(front, 0, 0); }
+    return halo;
+  };
 
   const clip = pillPath(left, top, width, height);
   return {
@@ -227,9 +301,16 @@ export function createPill({ caption, icon, colorA, colorB, textColor }) {
         drawParticles(target, width, height, time, config);
         target.restore();
       }
-      target.drawImage(front, left, top);
+      target.drawImage(PACKS[config?.effect] ? halo || makeHalo() : front, left, top);
     },
   };
+}
+
+/** Vẽ hiệu ứng và viên caption lên khung 1080. Cả ảnh: hạt rơi trước ảnh, caption nằm trên cùng cho dễ đọc. */
+export function paintOverlay(ctx, pill, time, config) {
+  const full = config?.effect && config.area === 'full';
+  if (full) drawParticles(ctx, SIDE, SIDE, time, config, true);
+  pill?.draw(ctx, time, full ? null : config);
 }
 
 /** Ảnh nền + viên caption: { canvas, draw(time) }. Dùng cho xem trước khi đăng và cho video 5 giây. */
@@ -240,7 +321,7 @@ export function compose(background, style, config) {
   const pill = createPill(style);
   const draw = time => {
     ctx.drawImage(background, 0, 0, SIDE, SIDE);
-    pill?.draw(ctx, time, config);
+    paintOverlay(ctx, pill, time, config);
   };
   draw(0);
   return { canvas, draw };

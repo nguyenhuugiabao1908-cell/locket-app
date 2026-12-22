@@ -1,7 +1,7 @@
 {
- "build": 9,
+ "build": 10,
  "minNative": 2,
- "notes": "Gỡ gửi ảnh trong tin nhắn, vì Locket buộc ảnh phải là bài đăng",
+ "notes": "14 phông chữ mới, hiệu ứng lì xì, cây thông, hoa mai, Giáng sinh… rơi trong caption hoặc cả ảnh",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,13 +125,163 @@
   },
   {
    "path": "css/app.css",
-   "size": 33727,
-   "sha256": "d478028494a81d77b44ab868bcb704aad0f3dd2db4b510b478a0c37c4397a859"
+   "size": 34404,
+   "sha256": "9e0dd2a1ba7a940a7af68ee272d7a1ce91e79108eb8ba0718c752a7f259e8b3a"
   },
   {
    "path": "css/effects.css",
    "size": 15927,
    "sha256": "aad07cdf93f972c377492f9d585c04356f91e422ee41f2903a753cb0b5baa1bc"
+  },
+  {
+   "path": "css/fonts.css",
+   "size": 6106,
+   "sha256": "f4538be2534887ba2d96c36195e8315ca909d4f51d051880923d6fd4e59ba460"
+  },
+  {
+   "path": "fonts/OFL.txt",
+   "size": 5767,
+   "sha256": "80efa99a2253868d4e1caaf06fe66eb18cc2f9440983efbd25b8cb2f98227471"
+  },
+  {
+   "path": "fonts/baybuom-la.woff2",
+   "size": 25444,
+   "sha256": "06b326d772e3a68977c10711110f5f38255a007f3775795efbcd3862313b2d22"
+  },
+  {
+   "path": "fonts/baybuom-vn.woff2",
+   "size": 4972,
+   "sha256": "3605b5c766f543f8c1b75a9e0484072f6e5265da3a8cc62eca187895901c5f3d"
+  },
+  {
+   "path": "fonts/codien-la.woff2",
+   "size": 33844,
+   "sha256": "aed68c73817364906ff95d97be87246d106bd38d5e4397e4866ec831ee22f7ba"
+  },
+  {
+   "path": "fonts/codien-vn.woff2",
+   "size": 13888,
+   "sha256": "9b4b385ea8ee77abf578dfe473f8df500e1f7fddfbd862c78cf43d187718d8f9"
+  },
+  {
+   "path": "fonts/coveo-la.woff2",
+   "size": 32280,
+   "sha256": "99ec044ad9040a708e38f90ebd5984ca03fc46afeee26d5c77c4769c66ed89e2"
+  },
+  {
+   "path": "fonts/coveo-vn.woff2",
+   "size": 11332,
+   "sha256": "c05ff40a5d70ce95d67985911a5d551d41ea9394082ab8682a0bac7881533b85"
+  },
+  {
+   "path": "fonts/dam-la.woff2",
+   "size": 13804,
+   "sha256": "00ffa61fea9edb126e8e4fd3cf2b46e96ad158a0c1078b3cd22a3f6964993a88"
+  },
+  {
+   "path": "fonts/dam-vn.woff2",
+   "size": 4748,
+   "sha256": "f46f11fda167b7638aea1e29d4163e58f27490527af0c75be3b42126d0d5b8d4"
+  },
+  {
+   "path": "fonts/keo-la.woff2",
+   "size": 15576,
+   "sha256": "a6fab68158d9c4f93f9ec3ff82b455732ce07c96b0e5939d506f9e2ca4a9dda4"
+  },
+  {
+   "path": "fonts/keo-vn.woff2",
+   "size": 5836,
+   "sha256": "2686548047f1b51c970ef9747462eae26c359e1f7dfbf1bda9f481e5e6e854db"
+  },
+  {
+   "path": "fonts/khoi-la.woff2",
+   "size": 14344,
+   "sha256": "126eec706b7931682dbcf6c6efc274132c603f181fbf912678e6cfeb341e721b"
+  },
+  {
+   "path": "fonts/khoi-vn.woff2",
+   "size": 4120,
+   "sha256": "73d615497987a45a1bc0c1a835326906c168be6f46eb690d118fa204477a1e09"
+  },
+  {
+   "path": "fonts/netbut-la.woff2",
+   "size": 18024,
+   "sha256": "dd64ef687a2b4b05a5d62563bb6c62656563ad443e9d25d51a0440d3714a7eb3"
+  },
+  {
+   "path": "fonts/netbut-vn.woff2",
+   "size": 5260,
+   "sha256": "8fd3787e0f83f0958e1d368ac9798f613643f73a6b1277e631e9a6c722f52536"
+  },
+  {
+   "path": "fonts/nghieng-la.woff2",
+   "size": 39512,
+   "sha256": "dd66cc98657b4048be3950edac49aea725b2a9db5db6cea36b639160a88d7691"
+  },
+  {
+   "path": "fonts/nghieng-vn.woff2",
+   "size": 13544,
+   "sha256": "9b3aeadf4cafb10be9fc7009f79006aed5271057ce0fe1ec961ea760c46e3a2e"
+  },
+  {
+   "path": "fonts/tapchi-la.woff2",
+   "size": 23272,
+   "sha256": "576ff9c33a472cc36e3975f24811db2234b0a10872939b04c0ba9b915e9c2b3f"
+  },
+  {
+   "path": "fonts/tapchi-vn.woff2",
+   "size": 5688,
+   "sha256": "02b169e7c5478b2d1836c7f6c5f09e15e6ab5ab06c7a9b805b19d0e3b4ab4506"
+  },
+  {
+   "path": "fonts/thuphap-la.woff2",
+   "size": 42800,
+   "sha256": "c59dc73d29daf142ef2431f455d21464172374aa750d793a79d608735db2d856"
+  },
+  {
+   "path": "fonts/thuphap-vn.woff2",
+   "size": 11640,
+   "sha256": "9b624180d019ee43faf972e083bf81dfafabf43234ac9e80ba2d93013f25a3d0"
+  },
+  {
+   "path": "fonts/tron-la.woff2",
+   "size": 18632,
+   "sha256": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7"
+  },
+  {
+   "path": "fonts/tron-vn.woff2",
+   "size": 4796,
+   "sha256": "0f2643dd6a34fcdcf98cc339757dd3e8c801129aef82da7d7513d59fbf35cf40"
+  },
+  {
+   "path": "fonts/truyen-la.woff2",
+   "size": 23528,
+   "sha256": "04f54ff42ea2b8fc50b4259c29c60b1e05e606b769c2fb541c98624346c9767c"
+  },
+  {
+   "path": "fonts/truyen-vn.woff2",
+   "size": 8104,
+   "sha256": "3275f18f3783930981517dd969e75911b9a5c774ac602299f635a083702e81b6"
+  },
+  {
+   "path": "fonts/viettay-la.woff2",
+   "size": 23944,
+   "sha256": "ac5bc9033b2572bf84d39f7150c1634e37ed16e8dbee632d6d0bceac0bbf0199"
+  },
+  {
+   "path": "fonts/viettay-vn.woff2",
+   "size": 11572,
+   "sha256": "7813e19e2d80efee8ace1de69517c99a0eb3059917336c4c8fccddbd8c838a9e"
+  },
+  {
+   "path": "fonts/vuinhon-la.woff2",
+   "size": 45872,
+   "sha256": "f68ac68170fcac7a79e702b1177c5844ab060187fdf8a6ee2918a1c24c565ca2"
+  },
+  {
+   "path": "fonts/vuinhon-vn.woff2",
+   "size": 6660,
+   "sha256": "accb1e4c0f19ef418dfaea5be90f24cd667ec299164b3ce68a5b3fd884cbe82f"
   },
   {
    "path": "img/login.jpg",
@@ -144,6 +294,21 @@
    "sha256": "ad1e9f14b83166b811f7ffc56dc63a049090a30a7dfea5381404bdd181bfd56b"
   },
   {
+   "path": "img/nd/chan.webp",
+   "size": 4470,
+   "sha256": "76bb752a9bb7a3d3522e76eac8d9fb233819bfc8f9305785221ec3b59891e1e9"
+  },
+  {
+   "path": "img/nd/chung.webp",
+   "size": 4938,
+   "sha256": "dc464fb78c245b37b4421eb9c6f234aed1c3543d6004a345ca658555a83abe54"
+  },
+  {
+   "path": "img/nd/dao.webp",
+   "size": 3820,
+   "sha256": "9bb231e57ffdf6452c623b0af7bc7a43a9599c1ea7dceef747a6d6326930c878"
+  },
+  {
    "path": "img/nd/dau.webp",
    "size": 4596,
    "sha256": "50e33ccc7dc9e5b95f53aa588349e8b49e8e5cd94664b9efca2618c36d1ad2fc"
@@ -154,9 +319,29 @@
    "sha256": "dc1411a13e66b88018e8eb7fe4869f8ff864dddc0cf4b2f957ec3b8dee3e3573"
   },
   {
+   "path": "img/nd/gung.webp",
+   "size": 5946,
+   "sha256": "5ab297e3df7a25cda26598d133eed6da8c8e4705d38e73afa22a239c8abb0550"
+  },
+  {
+   "path": "img/nd/keo.webp",
+   "size": 5378,
+   "sha256": "9244bf2f9f6ef5e89d6201dd7337aad61a5f291a1db94a854048a5f2e5f951d0"
+  },
+  {
+   "path": "img/nd/lixi.webp",
+   "size": 3594,
+   "sha256": "9cffb2bfd014bd8d2cbe3ead9ea41ec3f75b399a08f0a64499755e53ae7b5449"
+  },
+  {
    "path": "img/nd/long.webp",
    "size": 5294,
    "sha256": "d20c441fc351f98a1d61b255352d714c92acd5b49ab061036d554a5b00c3b3ef"
+  },
+  {
+   "path": "img/nd/mai.webp",
+   "size": 3934,
+   "sha256": "9d1aa7708f15ada5a6470b87567eaabf35fd655ac7300665c36ba533ff53e094"
   },
   {
    "path": "img/nd/may.webp",
@@ -179,14 +364,29 @@
    "sha256": "40ff5ffd9ba1ddc7c10fe22054553cf4f3b5ea15ea281d82c9925baa40a224f9"
   },
   {
+   "path": "img/nd/qua.webp",
+   "size": 4128,
+   "sha256": "5c9c5a14d13a29d663c98be05f08d17c92117b0e99f264476687aa1ed97249ac"
+  },
+  {
    "path": "img/nd/sao.webp",
    "size": 4660,
    "sha256": "86afcc3a8986a2109fb51cebcd42329b14a95f9d76754a4174ef8e24d14572d6"
   },
   {
+   "path": "img/nd/shiba.webp",
+   "size": 5556,
+   "sha256": "9eb5dff6f05650df899bf71080ba2c73679e8a67289005068ba5884ce3925eca"
+  },
+  {
    "path": "img/nd/tet.webp",
    "size": 7180,
    "sha256": "cd20c65afdba0ad14d76b66f6756b6aec2f1639c9d180e397ee9ef4e590a27e2"
+  },
+  {
+   "path": "img/nd/thong.webp",
+   "size": 6070,
+   "sha256": "b238b8c3f529671152b0c7a7e3c276f62b4a570ff5261be40238e3467305a57a"
   },
   {
    "path": "img/nd/tim.webp",
@@ -199,19 +399,39 @@
    "sha256": "c9f538ca8263d827a7c25c81340f8f2d263c10990d7c55f65c8787c988ea5758"
   },
   {
+   "path": "img/nd/trung.webp",
+   "size": 3700,
+   "sha256": "01ec4b83748bbc2cdee4156068f07e0c712f125caa94c982cccc04190e4a84be"
+  },
+  {
+   "path": "img/nd/tuanloc.webp",
+   "size": 9958,
+   "sha256": "39775fcb061e2f34d07ff67f52d3f1f9b66c8b3d1bd0453c9ecee9cb850f2e8f"
+  },
+  {
+   "path": "img/nd/vang.webp",
+   "size": 3902,
+   "sha256": "086daace298742e182a4fb8f5a45c34e7038c5539f9ddf08c3fba2bfdfe27ee2"
+  },
+  {
+   "path": "img/nd/xuong.webp",
+   "size": 2616,
+   "sha256": "e37ed75aff764b913ac00b64ac0f27182d5721318bf846c0916b82dfa0ad4de0"
+  },
+  {
    "path": "img/qr.png",
    "size": 698410,
    "sha256": "2269ac40790ce294bda54b0f8df13355c8c969e0d8ac9ddd856ddfd1faf52b11"
   },
   {
    "path": "index.html",
-   "size": 32303,
-   "sha256": "63d9bf00e384a4b651b3e0d8870fa7fa24ad789175db74881d360901d63800ba"
+   "size": 32659,
+   "sha256": "6ad82b96d93f44ffe2de5526e16f5792a31605378649b3bd9dc114fbde444e9f"
   },
   {
    "path": "js/app.js",
-   "size": 40191,
-   "sha256": "0624dacd014625ed752600d2823e9042bf8b1a27531e9398de657d6b74c0953e"
+   "size": 42585,
+   "sha256": "44faa2d326063361099ba23908dffec4128020e7dbfec389c24e5c00e86902ef"
   },
   {
    "path": "js/booth.js",
@@ -239,6 +459,11 @@
    "sha256": "7412d1b5ab9f964f56d0a90d0e645456ddd69ad21af5c1ffec14b5ae592a8a5f"
   },
   {
+   "path": "js/fonts.js",
+   "size": 1898,
+   "sha256": "e15041d7fbf968ef5ef0dcc95cef06c9f756ac5c99aa47744e28d43b9a431301"
+  },
+  {
    "path": "js/frames.js",
    "size": 5514,
    "sha256": "15d1b1d1a2c8ba4686717ad5bb7a107738607a952d803610f70e93f410c9b852"
@@ -255,8 +480,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 9408,
-   "sha256": "0d1c57c6289b78c3fb1d18f0a5d37a35c25bd2b8724c097917e04940bbc4edc9"
+   "size": 13695,
+   "sha256": "5059daed03681968cb1f798e59e18d94bd1744165cfa05ac99fb7368da879189"
   },
   {
    "path": "js/presets.js",
@@ -300,8 +525,8 @@
   },
   {
    "path": "version.json",
-   "size": 12,
-   "sha256": "5f3faea937b0b28b293725a5f90913e7aa0b91e51ae789e78246d2f893e1f8f0"
+   "size": 13,
+   "sha256": "77a123620108f513d6bdeb55a3638fccbdb21e73302e2cdda8f35721919bdc97"
   }
  ]
 }

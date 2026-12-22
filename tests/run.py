@@ -152,6 +152,17 @@ async def main():
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
         check(await page.get_attribute('#effects button[data-effect=snow]','aria-pressed')=='true','giữ lựa chọn hiệu ứng cho bài sau')
         await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tắt")')
+        # phông chữ: in thẳng lên ảnh, không gửi chữ lần nữa
+        await page.click('[data-tab=text]'); await page.click('#fonts [data-font=baybuom]'); await page.wait_for_timeout(400); await shot('font'); await page.click('#send'); await shot('font-confirm'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
+        post=json.loads([r for r in await m('__mock.log') if 'postMomentV2' in r['url']][-1]['body'])['data']; check(post['overlays']==[] and 'video_url' not in post,'phông riêng thì chữ nằm trong ảnh, không hiện hai lần'); await press('Tuyệt vời')
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
+        check(await page.locator('#fonts button').count()==15 and await m('Promise.all([...document.querySelectorAll("#fonts button")].filter(b=>b.dataset.font).map(async b=>(await document.fonts.load(getComputedStyle(b).font,"Đượcấẩ")).length)).then(a=>a.every(n=>n>=1))'),'đủ 15 phông, có dấu tiếng Việt')
+        # hiệu ứng rơi cả ảnh, không cần caption
+        await page.click('[data-tab=motion]'); await page.click('#effects [data-effect=lixi]'); await page.wait_for_timeout(500); await shot('fx-lixi'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(500); await shot('fx-full')
+        await page.click('#effects [data-effect=thong]'); await page.wait_for_timeout(500); await shot('fx-thong'); await page.click('[data-tab=text]'); await page.fill('#caption',''); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
+        w=await m('({f:__mock.lastWriter.frames,s:__mock.lastWriter.sample[45]})'); open('/tmp/fx-frame.jpg','wb').write(base64.b64decode(w['s'])); check(w['f']==150,'hiệu ứng rơi cả ảnh không cần caption'); await press('Tuyệt vời')
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#fonts [data-font=""]')
+        await page.click('[data-tab=motion]'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects button:has-text("Tắt")')
         # lỗi
         await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
         await m('__mock.flags.uploadFails=false; __mock.flags.postNoId=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); await press('Đã hiểu')
@@ -171,7 +182,7 @@ async def main():
         if ff:
             subprocess.run([ff,'-y','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=30:duration=3','-c:v','libvpx','-b:v','600k','/tmp/v.webm'],check=True)
             await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700); await shot('editor-video')
-            await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled(),'video không dùng hiệu ứng')
+            await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled() and await page.locator('#fonts [data-font=tron]').is_disabled(),'video không dùng hiệu ứng, phông riêng')
             await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
             await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
             crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')

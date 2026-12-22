@@ -110,7 +110,9 @@ def bien(f):
 
 THEMES = {'noel': noel, 'tet': tet, 'may': may, 'dau': dau, 'long': long_, 'trang': trang, 'cung': cung, 'bien': bien}
 # Nhãn dán cho khung tin nhắn và nút: tên -> hình.
-SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': santa, 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart}
+SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': santa, 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart,
+         # hiệu ứng rơi
+         'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': deer, 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg}
 async def main():
     only = sys.argv[1:]
     out = ROOT / 'www/booth'; small = ROOT / 'www/img/nd'; small.mkdir(parents=True, exist_ok=True)
@@ -125,7 +127,7 @@ async def main():
             if only and name not in only: continue
             for n in (1, 2, 4): N.reset(); await draw(make(Frame(n, t*10+n)), out / f'{name}-{n}.webp', S, 86)
         for name, make in SMALL.items():
-            if only: break
+            if only and 'nd' not in only: break  # "nd": chỉ vẽ lại nhãn dán nhỏ
             N.reset(); body = make()
             await draw(f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-94 -94 188 188"><defs>{CUT("cut", 3.6)}{"".join(N.DEFS.values())}</defs><g filter="url(#cut)">{body}</g></svg>', small / f'{name}.webp', 160, 88)
         await b.close()
