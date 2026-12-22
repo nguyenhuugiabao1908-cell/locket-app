@@ -27,6 +27,22 @@
 .sparks i{position:absolute;left:var(--x);top:var(--y);font-size:var(--size);color:var(--color);font-style:normal;filter:drop-shadow(0 0 7px currentColor);animation:twinkle var(--dur) ease-in-out var(--delay) infinite alternate}
 @keyframes twinkle{from{opacity:.3;transform:scale(.72) translateY(3px)}to{opacity:1;transform:scale(1.18) translateY(-7px) rotate(14deg)}}
 
+/* Nhãn dán quanh mép hộp thoại */
+.stickers img{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 6px 8px #0005);animation:stick 3s ease-in-out infinite alternate}
+@keyframes stick{from{transform:rotate(calc(var(--turn) - 5deg))}to{transform:translateY(-6px) rotate(calc(var(--turn) + 6deg))}}
+.stickers img:nth-child(1){--turn:-10deg;left:10px;top:-50px;width:84px}
+.stickers img:nth-child(2){--turn:9deg;right:12px;top:-46px;width:78px;animation-delay:-1.1s}
+.stickers img:nth-child(3){--turn:-14deg;left:-17px;top:42%;width:50px;animation-delay:-.6s}
+.stickers img:nth-child(4){--turn:12deg;right:-17px;top:34%;width:54px;animation-delay:-1.9s}
+.stickers img:nth-child(5){--turn:-8deg;left:16%;bottom:-30px;width:54px;animation-delay:-2.3s}
+.stickers img:nth-child(6){--turn:10deg;right:12%;bottom:-34px;width:64px;animation-delay:-1.5s}
+.modal.decorated .modal-shell{margin:44px 0 26px}
+.modal.decorated .sparks i:nth-child(1),.modal.decorated .sparks i:nth-child(3){display:none}
+.core.has-sticker{position:relative;width:104px;height:104px;background:none;border:0;box-shadow:none}
+.core.has-sticker img{width:104px;height:104px}
+.modal[data-tone=success] .core.has-sticker::after{content:"✓";position:absolute;right:-2px;bottom:2px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:19px;font-weight:800;color:#0d3b25;background:var(--ok);border:3px solid #fff;box-shadow:0 4px 12px #0005;animation:pop .5s .15s cubic-bezier(.34,1.56,.64,1) both}
+.stage-icon:has(.has-sticker){width:132px;height:132px}
+
 /* Hai bạn nhỏ ngồi trên mép thẻ */
 .pal{display:none;position:absolute;z-index:2;pointer-events:none;filter:drop-shadow(0 8px 10px #0006)}
 .pals .pal{display:block}

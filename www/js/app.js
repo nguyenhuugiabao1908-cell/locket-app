@@ -1,6 +1,6 @@
 import { Locket, LocketError } from './locket.js';
-import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange, countdown, flashOver } from './ui.js';
-import { createCamera } from './camera.js';
+import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange, countdown, flashOver, stickerImage, dayOf, clock } from './ui.js';
+import { createCamera, zoomBar } from './camera.js';
 import { flight } from './publish.js';
 import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
@@ -202,7 +202,9 @@ const camera = createCamera($('camera'), {
     $('cameraMessage').textContent = 'Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh có sẵn bên dưới.';
     $('cameraOff').hidden = false;
   },
+  onZoom: zoom => paintZoom(zoom),
 });
+const paintZoom = zoomBar($('zoomBar'), $('camera').parentElement, () => camera);
 const startCamera = () => camera.start();
 const stopCamera = () => camera.stop();
 
@@ -260,7 +262,7 @@ for (const [input, kind] of [['imageInput', 'image'], ['videoInput', 'video']]) 
       $('modal').hidden = true;
       openEditor({ kind, blob, media });
     } catch (error) {
-      await ask({ icon: '😵', tone: 'error', title: 'Không dùng được tệp', text: error.message, actions: [['Đóng', true, 'primary']] });
+      await ask({ sticker: 'mua', around: ['sao', 'may'], tone: 'error', title: 'Không dùng được tệp', text: error.message, actions: [['Đóng', true, 'primary']] });
     }
   };
 }
@@ -332,6 +334,7 @@ function drawStage() {
 
 let pill = null;        // viên caption đã vẽ sẵn
 let pillKey = '';
+let tuning = false;      // đang mở các thanh chỉnh hiệu ứng
 
 function drawPill(time = 0) {
   const ctx = $('pillCanvas').getContext('2d');
@@ -341,9 +344,10 @@ function drawPill(time = 0) {
 
 /** Mỗi thẻ hiệu ứng chạy thử hiệu ứng của nó; chỉ vẽ những thẻ đang thấy. */
 function drawEffectCards(time) {
-  const { scrollLeft, clientWidth } = $('effects');
+  const view = document.querySelector('.panels').getBoundingClientRect();
   for (const card of $('effects').children) {
-    if (card.offsetLeft + card.offsetWidth < scrollLeft || card.offsetLeft > scrollLeft + clientWidth) continue;
+    const box = card.getBoundingClientRect();
+    if (box.bottom < view.top || box.top > view.bottom) continue;
     const canvas = card.firstElementChild;
     const ctx = canvas.getContext('2d');
     const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
@@ -363,7 +367,7 @@ function loop(now = 0) {
   odd = !odd;
   if (draft.kind === 'video' && odd) drawStage();
   if (motionOn()) drawPill(now / 1000);
-  if (odd && !document.querySelector('[data-panel=motion]').hidden) drawEffectCards(motionAllowed() ? now / 1000 : 0);
+  if (odd && !tuning && !document.querySelector('[data-panel=motion]').hidden) drawEffectCards(motionAllowed() ? now / 1000 : 0);
 }
 
 function paintStyle() {
@@ -400,7 +404,13 @@ function paintStyle() {
   }
   $('fontHint').textContent = !fontAllowed() ? 'Video dùng phông của Locket.' : drawn.font ? 'Phông này được in thẳng lên ảnh.' : '';
   for (const button of $('effectArea').children) button.setAttribute('aria-selected', String(button.dataset.area === effects.area));
-  $('effectArea').hidden = $('motionSliders').hidden = !motionOn();
+  if (!motionOn()) tuning = false;
+  $('effectBar').classList.toggle('off', !motionOn());
+  for (const button of $('effectBar').querySelectorAll('button')) button.disabled = !motionOn();
+  $('effectTune').setAttribute('aria-pressed', String(tuning));
+  $('effectTuneLabel').textContent = tuning ? 'Xong' : 'Chỉnh';
+  $('motionSliders').hidden = !tuning;
+  $('effects').hidden = tuning;
   $('motionHint').textContent = !motionAllowed()
     ? 'Hiệu ứng chỉ dùng cho ảnh chụp hoặc ảnh chọn từ máy (không dùng cho video, PhotoBooth).'
     : motionOn() ? 'Ảnh và hiệu ứng sẽ được gửi dưới dạng video 5 giây.' : '';
@@ -532,6 +542,7 @@ $('effects').append(...motion.EFFECTS.map(([value, label]) => {
   button.dataset.effect = value;
   return button;
 }));
+$('effectTune').onclick = () => { tuning = !tuning; paintStyle(); document.querySelector('.panels').scrollTop = 0; };
 $('effectArea').onclick = event => { const area = event.target.closest('button')?.dataset.area; if (area) { effects.area = area; paintStyle(); } };
 $('fonts').append(...FONTS.map(font => {
   const button = el('button', { type: 'button', textContent: font.label, onclick: () => { style.font = font.id; paintStyle(); } });
@@ -744,7 +755,7 @@ async function send() {
   } else {
     const uncertain = outcome === 'unknown';
     const retry = await ask({
-      icon: uncertain ? '🤔' : '🌧️', tone: uncertain ? 'unknown' : 'error', pals: true,
+      icon: '🤔', sticker: uncertain ? '' : 'mua', tone: uncertain ? 'unknown' : 'error', pals: true,
       title: uncertain ? 'Chưa chắc đã gửi' : 'Ôi, chưa gửi được rồi!',
       text: uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : 'Bài của bạn vẫn còn đây, thử lại nhé 💫',
       note: uncertain ? '' : (failure?.message || 'Thử lại sau nhé.'),
@@ -774,25 +785,71 @@ let historyShown = 20;
 function paintHistoryCount() {
   $('historyCount').textContent = locket.session ? Math.min(history.list(locket.session.uid).length, 999) : 0;
 }
+const GOOD = ['confirmed'], BAD = ['rejected', 'not_sent', 'invalid_media'];
+const icon = name => { const box = el('span', { className: 'svg' }); box.innerHTML = `<svg><use href="#i-${name}"/></svg>`; return box; };
+const kindName = row => (row.media === 'video' ? 'Video' : 'Ảnh');
+
+function historyCard(row) {
+  const tone = GOOD.includes(row.outcome) ? 'good' : BAD.includes(row.outcome) ? 'bad' : 'unsure';
+  const card = el('article', { className: `entry ${tone}` },
+    el('span', { className: 'entry-icon' }, stickerImage(row.media === 'video' ? 'phim' : 'mayanh')),
+    el('div', { className: 'entry-text' },
+      el('strong', { textContent: kindName(row) }),
+      el('span', { className: 'entry-to' }, icon(row.recipient === 'self' ? 'lock' : row.recipient === 'one' ? 'chat' : 'friends'), RECIPIENTS[row.recipient] || 'Bạn bè'),
+      el('time', { textContent: clock(new Date(row.at)) }),
+      el('small', { className: 'entry-state', textContent: OUTCOMES[row.outcome] || 'Chưa xác định' })));
+  if (row.outcome !== 'sending') card.append(el('button', { type: 'button', className: 'entry-delete', ariaLabel: `Xóa lượt ${kindName(row)} lúc ${clock(new Date(row.at))}`, onclick: () => removeEntry(row, card) }, icon('trash')));
+  return card;
+}
+
 function paintHistory() {
   const rows = history.list(locket.session.uid);
-  $('historyList').replaceChildren(...rows.slice(0, historyShown).map(row => el('article', { className: 'entry' },
-    el('strong', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${RECIPIENTS[row.recipient] || 'Bạn bè'}` }),
-    el('small', { textContent: new Date(row.at).toLocaleString('vi-VN') }),
-    el('small', { className: row.outcome, textContent: OUTCOMES[row.outcome] || 'Chưa xác định' }))));
+  const nodes = [];
+  let day = '';
+  for (const row of rows.slice(0, historyShown)) {
+    const name = dayOf(new Date(row.at));
+    if (name !== day) { day = name; nodes.push(el('h4', { className: 'entry-day', textContent: name })); }
+    nodes.push(historyCard(row));
+  }
+  $('historyList').replaceChildren(...nodes);
+  const count = list => rows.filter(row => list.includes(row.outcome)).length;
+  $('statAll').textContent = rows.length;
+  $('statGood').textContent = count(GOOD);
+  $('statBad').textContent = rows.length - count(GOOD) - count(['sending']);
+  $('historyStats').hidden = !rows.length;
+  $('historyEmpty').hidden = rows.length > 0;
   $('historyState').textContent = rows.length ? '' : 'Chưa có lượt gửi nào.';
   $('historyMore').hidden = rows.length <= historyShown;
-  $('historyClear').disabled = !rows.length;
+  $('historyClear').hidden = !rows.length;
 }
+
+async function removeEntry(row, card) {
+  const yes = await ask({
+    sticker: 'thungrac', around: ['mayanh', 'may', 'sao', 'tim', 'no'], title: 'Xóa lượt này nhé?',
+    chip: `${kindName(row)} · ${RECIPIENTS[row.recipient] || 'Bạn bè'} · ${clock(new Date(row.at))}, ${dayOf(new Date(row.at)).toLowerCase()}`,
+    text: 'Chỉ xóa khỏi danh sách trong app. Bài trên Locket vẫn còn.',
+    actions: [['Xóa lượt này', true, 'primary'], ['Giữ lại', false]],
+  });
+  if (!yes) return;
+  history.remove(row.id);
+  card.classList.add('gone');
+  await wait(calm() ? 0 : 240);
+  paintHistory();
+  paintHistoryCount();
+}
+
 function openHistory() { historyShown = 20; paintHistory(); openSheet('historySheet'); }
 $('historyOpen').onclick = openHistory;
 $('historyMore').onclick = () => { historyShown += 20; paintHistory(); };
 $('historyClear').onclick = async () => {
-  closeSheets();
-  const yes = await ask({ icon: '🧹', title: 'Xóa lịch sử?', text: 'Chỉ xóa danh sách trong app. Bài trên Locket không bị xóa.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
+  const total = history.list(locket.session.uid).length;
+  const yes = await ask({
+    sticker: 'thungrac', around: ['mua', 'phim', 'mayanh', 'sao', 'may', 'gau'], title: 'Xóa tất cả lịch sử?', chip: `${total} lượt gửi`,
+    text: 'Danh sách trong app sẽ trống trơn và không lấy lại được. Bài trên Locket vẫn còn.', actions: [['Xóa tất cả', true, 'primary'], ['Giữ lại', false]],
+  });
   if (yes) history.clear(locket.session.uid);
   paintHistoryCount();
-  openHistory();
+  paintHistory();
 };
 
 /* ---------- Menu, bạn bè, QR ---------- */
@@ -814,7 +871,7 @@ $('menuSheet').onclick = async event => {
   if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
   if (action === 'update') await checkUpdate();
   if (action === 'logout') {
-    const yes = await ask({ icon: '👋', title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
+    const yes = await ask({ sticker: 'tho', around: ['tim', 'may', 'sao', 'bong'], title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
     if (yes) { await locket.logout(); toLogin(); }
   }
 };
@@ -823,19 +880,19 @@ $('menuSheet').onclick = async event => {
 async function checkUpdate() {
   if (busy) return;
   const close = [['Đóng', false, 'primary']];
-  modalState({ icon: '🔄', tone: 'working', title: 'Đang kiểm tra…' });
+  modalState({ sticker: 'tenlua', around: ['sao', 'may', 'trang'], tone: 'working', title: 'Đang kiểm tra…' });
   try {
     const info = await call('updateCheck');
-    if (info.latest <= info.current) return void await ask({ icon: '✅', tone: 'success', title: 'Đang là bản mới nhất', text: `Bản ${info.current}`, actions: close });
-    if (info.needsApp) return void await ask({ icon: '📦', title: 'Cần cài IPA mới', text: `Bản ${info.latest} có thay đổi phần iOS. Tải IPA mới rồi cài đè, không cần xóa app.`, actions: close });
+    if (info.latest <= info.current) return void await ask({ sticker: 'axo', around: ['may', 'dau', 'sao', 'tim', 'no', 'meo'], tone: 'success', title: 'Đang là bản mới nhất', chip: `Bản ${info.current}`, text: 'App của bạn xinh sẵn rồi, không cần làm gì thêm 💗', actions: close });
+    if (info.needsApp) return void await ask({ sticker: 'qua', around: ['gau', 'sao', 'tenlua', 'may'], title: 'Cần cài IPA mới', text: `Bản ${info.latest} có thay đổi phần iOS. Tải IPA mới rồi cài đè, không cần xóa app.`, actions: close });
     const size = info.size > 1048576 ? `${(info.size / 1048576).toFixed(1)} MB` : `${Math.ceil(info.size / 1024)} KB`;
-    const yes = await ask({ icon: '✨', title: `Có bản mới (${info.latest})`, text: `${info.notes} · tối đa ${size}`, actions: [['Cập nhật', true, 'primary'], ['Để sau', false]] });
+    const yes = await ask({ sticker: 'qua', around: ['meo', 'bong', 'sao', 'dau', 'tim', 'no'], title: `Có bản mới (${info.latest})`, text: info.notes, note: `Tối đa ${size}, chỉ tải phần thay đổi.`, actions: [['Cập nhật', true, 'primary'], ['Để sau', false]] });
     if (!yes) return;
-    modalState({ icon: '⬇️', title: 'Đang tải bản mới…', text: 'Giữ app mở nhé.', tone: 'working' });
+    modalState({ sticker: 'tenlua', around: ['sao', 'may', 'trang', 'tim'], title: 'Đang tải bản mới…', text: 'Giữ app mở nhé.', tone: 'working' });
     await call('updateApply');
-    modalState({ icon: '✨', tone: 'working', title: 'Đang mở bản mới…' });
+    modalState({ sticker: 'tenlua', around: ['sao', 'may', 'trang', 'tim'], tone: 'working', title: 'Đang mở bản mới…' });
   } catch (error) {
-    await ask({ icon: '🥺', tone: 'error', title: 'Chưa cập nhật được', text: error?.message || 'Thử lại sau.', actions: close });
+    await ask({ sticker: 'mua', around: ['may', 'sao'], tone: 'error', title: 'Chưa cập nhật được', text: error?.message || 'Thử lại sau.', actions: close });
   }
 }
 

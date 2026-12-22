@@ -1,6 +1,6 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
 import { applyLook, initLook } from './chatlook.js';
-import { $, el, show, openSheet, closeSheets, toast, ask } from './ui.js';
+import { $, el, show, openSheet, closeSheets, toast, ask, clock, dayOf } from './ui.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
 const INVISIBLE = /^[\s\u200b\u200c\u200d\ufeff]*$/;
@@ -18,14 +18,6 @@ let lastBadge = 0;
 
 const visible = id => !$(id).hidden;
 const clean = text => (INVISIBLE.test(text || '') ? '' : text);
-const clock = date => date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-const dayOf = date => {
-  const today = new Date();
-  const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 864e5);
-  if (days === 0) return 'Hôm nay';
-  if (days === 1) return 'Hôm qua';
-  return date.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric', ...(date.getFullYear() !== today.getFullYear() && { year: 'numeric' }) });
-};
 const ago = time => {
   if (!time) return '';
   const date = new Date(time), minutes = Math.floor((Date.now() - date) / 60000);
@@ -321,7 +313,7 @@ async function react(emoji) {
 async function recall() {
   const thread = open, message = picked;
   closeSheets();
-  const yes = await ask({ icon: '↩️', title: 'Thu hồi tin nhắn?', text: 'Tin sẽ biến mất ở cả hai bên và không lấy lại được.', actions: [['Thu hồi', true, 'primary'], ['Giữ lại', false]] });
+  const yes = await ask({ sticker: 'tho', around: ['tim', 'may'], title: 'Thu hồi tin nhắn?', text: 'Tin sẽ biến mất ở cả hai bên và không lấy lại được.', actions: [['Thu hồi', true, 'primary'], ['Giữ lại', false]] });
   if (!yes) return;
   try {
     await env.locket.deleteMessage(thread.id, message.id);

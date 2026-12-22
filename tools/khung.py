@@ -112,7 +112,9 @@ THEMES = {'noel': noel, 'tet': tet, 'may': may, 'dau': dau, 'long': long_, 'tran
 # Nhãn dán cho khung tin nhắn và nút: tên -> hình.
 SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': santa, 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart,
          # hiệu ứng rơi
-         'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': deer, 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg}
+         'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': deer, 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg,
+         # hộp thoại và lịch sử
+         'tenlua': rocket, 'tho': bunny, 'mua': rainy, 'thungrac': bin_, 'mayanh': camera, 'phim': clapper, 'bong': balloon}
 async def main():
     only = sys.argv[1:]
     out = ROOT / 'www/booth'; small = ROOT / 'www/img/nd'; small.mkdir(parents=True, exist_ok=True)

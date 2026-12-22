@@ -41,17 +41,35 @@ export function toast(message) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
 }
 
+export const stickerImage = name => el('img', { src: `img/nd/${name}.webp`, alt: '', draggable: false });
+
+/** "Hôm nay", "Hôm qua" hoặc thứ và ngày. */
+export function dayOf(date) {
+  const today = new Date();
+  const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 864e5);
+  if (days === 0) return 'Hôm nay';
+  if (days === 1) return 'Hôm qua';
+  return date.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric', ...(date.getFullYear() !== today.getFullYear() && { year: 'numeric' }) });
+}
+export const clock = date => date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
 /**
- * Hộp thoại chung. stage: 'icon' | 'photo' | 'flight'. tone: 'info' | 'working' | 'success' | 'unknown' | 'error'.
+ * Hộp thoại chung. sticker: nhãn dán ở giữa thay cho icon; around: tối đa 6 nhãn dán quanh mép thẻ.
+ * stage: 'icon' | 'photo' | 'flight'. tone: 'info' | 'working' | 'success' | 'unknown' | 'error'.
  * Cả app dùng một khung này nên mọi thông báo đều cùng kiểu.
  */
-export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false }) {
+export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false, sticker = '', around = [] }) {
   const modal = $('modal');
   modal.dataset.stage = stage;
   modal.dataset.tone = tone;
   modal.classList.toggle('pals', pals);
   modal.hidden = false;
-  $('modalIcon').textContent = icon;
+  if (sticker) $('modalIcon').replaceChildren(stickerImage(sticker)); else $('modalIcon').textContent = icon;
+  $('modalIcon').classList.toggle('has-sticker', Boolean(sticker));
+  // Nhãn dán quanh mép thẻ. Không dựng lại khi chỉ đổi tiến độ, để chúng không giật.
+  const key = around.join();
+  if ($('modalStickers').dataset.key !== key) { $('modalStickers').dataset.key = key; $('modalStickers').replaceChildren(...around.map(stickerImage)); }
+  modal.classList.toggle('decorated', around.length > 0);
   $('modalTitle').textContent = title;
   $('modalText').textContent = text;
   $('modalChip').textContent = chip;

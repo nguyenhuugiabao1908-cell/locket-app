@@ -1,7 +1,7 @@
 {
- "build": 10,
+ "build": 11,
  "minNative": 2,
- "notes": "14 phông chữ mới, hiệu ứng lì xì, cây thông, hoa mai, Giáng sinh… rơi trong caption hoặc cả ảnh",
+ "notes": "Zoom 0.5x và 2x, hiệu ứng xếp lưới, lịch sử mới có xóa từng lượt, thêm sticker",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,13 +125,13 @@
   },
   {
    "path": "css/app.css",
-   "size": 34404,
-   "sha256": "9e0dd2a1ba7a940a7af68ee272d7a1ce91e79108eb8ba0718c752a7f259e8b3a"
+   "size": 37673,
+   "sha256": "83f911621581f7f46392d80378c020d0e877c388d218312ca8aea1e426579a7e"
   },
   {
    "path": "css/effects.css",
-   "size": 15927,
-   "sha256": "aad07cdf93f972c377492f9d585c04356f91e422ee41f2903a753cb0b5baa1bc"
+   "size": 17499,
+   "sha256": "4f6dc929451a061f63c7b07d7d55cffb759322667f140a00437edd5a4f29ef3f"
   },
   {
    "path": "css/fonts.css",
@@ -294,6 +294,11 @@
    "sha256": "ad1e9f14b83166b811f7ffc56dc63a049090a30a7dfea5381404bdd181bfd56b"
   },
   {
+   "path": "img/nd/bong.webp",
+   "size": 4478,
+   "sha256": "febc035779e84e71c88d2b0d2b8d3b5974904337ea3e8593d1c0f00c00a4c7f7"
+  },
+  {
    "path": "img/nd/chan.webp",
    "size": 4470,
    "sha256": "76bb752a9bb7a3d3522e76eac8d9fb233819bfc8f9305785221ec3b59891e1e9"
@@ -349,9 +354,19 @@
    "sha256": "9ce2a05ec89e264f04276f49b167a6546c91d737432169d15cedb7815cb91d76"
   },
   {
+   "path": "img/nd/mayanh.webp",
+   "size": 4412,
+   "sha256": "32f55d1e59cd5efb2542b7f7d059c48de8f5a30b96e392d5b255df84ca2fc0af"
+  },
+  {
    "path": "img/nd/meo.webp",
    "size": 5258,
    "sha256": "5ad4e25ec1ebb3b491670c52e92f098a806158ddbc2209b9dc2cc343dca2e5fc"
+  },
+  {
+   "path": "img/nd/mua.webp",
+   "size": 6172,
+   "sha256": "4c8cae8064f02e55891237fafa804b1c9d8f5a1022d162cb4c3c6f7eebe11cf4"
   },
   {
    "path": "img/nd/no.webp",
@@ -362,6 +377,11 @@
    "path": "img/nd/noel.webp",
    "size": 6302,
    "sha256": "40ff5ffd9ba1ddc7c10fe22054553cf4f3b5ea15ea281d82c9925baa40a224f9"
+  },
+  {
+   "path": "img/nd/phim.webp",
+   "size": 5474,
+   "sha256": "586defd7873ee102e209f1cece1fcfb13a297ea89ee8b472559e385e517d7a59"
   },
   {
    "path": "img/nd/qua.webp",
@@ -379,14 +399,29 @@
    "sha256": "9eb5dff6f05650df899bf71080ba2c73679e8a67289005068ba5884ce3925eca"
   },
   {
+   "path": "img/nd/tenlua.webp",
+   "size": 4236,
+   "sha256": "f3b17e378da89bf3bef88a6569128caa3f7be5ca2488b581211aacf37a5a926a"
+  },
+  {
    "path": "img/nd/tet.webp",
    "size": 7180,
    "sha256": "cd20c65afdba0ad14d76b66f6756b6aec2f1639c9d180e397ee9ef4e590a27e2"
   },
   {
+   "path": "img/nd/tho.webp",
+   "size": 5360,
+   "sha256": "b9f01803293b9e4d6501e382664270073c5870487886ab917401a29a37cd4a3a"
+  },
+  {
    "path": "img/nd/thong.webp",
    "size": 6070,
    "sha256": "b238b8c3f529671152b0c7a7e3c276f62b4a570ff5261be40238e3467305a57a"
+  },
+  {
+   "path": "img/nd/thungrac.webp",
+   "size": 4250,
+   "sha256": "5d9efdf7b9a4a3fa984ecb45e25fb90f3807cf1bb6177b6626e28d9a10c32154"
   },
   {
    "path": "img/nd/tim.webp",
@@ -425,18 +460,18 @@
   },
   {
    "path": "index.html",
-   "size": 32659,
-   "sha256": "6ad82b96d93f44ffe2de5526e16f5792a31605378649b3bd9dc114fbde444e9f"
+   "size": 33921,
+   "sha256": "36d81c9e1e0399491cc6bdea5dfe8edd495f7b7861074b10047914dbf6d287d3"
   },
   {
    "path": "js/app.js",
-   "size": 42585,
-   "sha256": "44faa2d326063361099ba23908dffec4128020e7dbfec389c24e5c00e86902ef"
+   "size": 46113,
+   "sha256": "1ef3d7ffd900abe63dd8b8b6e417e48da5cb28a6d4285acf8358c0f7b4250c5c"
   },
   {
    "path": "js/booth.js",
-   "size": 15936,
-   "sha256": "cf050085edddab1712f54770c71cabcf5e425432469898bd739fc0329d3604bc"
+   "size": 16205,
+   "sha256": "d68314c88aab7e781c958ac9c71a19155dfdfe0d11c35a643058aac1403b0666"
   },
   {
    "path": "js/bridge.js",
@@ -445,13 +480,13 @@
   },
   {
    "path": "js/camera.js",
-   "size": 2106,
-   "sha256": "0651c04d573bc25173fccbe3a871036c8b5cf9547bbc7a583a0c0df0fb9d404c"
+   "size": 9413,
+   "sha256": "6ef9ae2777dea2b899e1c38216ef7748ac5cd90c273d87018164398c7016754f"
   },
   {
    "path": "js/chat.js",
-   "size": 17570,
-   "sha256": "480af7b8c3c6b28e4b4f990badea102fbcc116495b021380009778ec14478c7a"
+   "size": 17045,
+   "sha256": "2a3385f2d7476ddc76a1507862afb9d484a36823d6f822d23f2ba17e0e3ba86f"
   },
   {
    "path": "js/chatlook.js",
@@ -495,8 +530,8 @@
   },
   {
    "path": "js/store.js",
-   "size": 1523,
-   "sha256": "8b76b3c0a47b34d2ff85749e6a33d04553ce2acd91a3e50529ba7c083ebe2bac"
+   "size": 1581,
+   "sha256": "ff28a893646d56d8ea8263f5d4d04513fecf675696713a7953cbfc813377f18a"
   },
   {
    "path": "js/theme.js",
@@ -505,8 +540,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 4504,
-   "sha256": "83159ebc8cb5d890061320bb11b4fe53afc86196f151b2aa28474a8d12d492a4"
+   "size": 5860,
+   "sha256": "38e8110299b34b3dc5bb47c9432bab3a939cb24b07424e6a578b4b6abfd12047"
   },
   {
    "path": "vendor/LICENSE-webp.txt",
@@ -526,7 +561,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "77a123620108f513d6bdeb55a3638fccbdb21e73302e2cdda8f35721919bdc97"
+   "sha256": "e4d9f30b3b7cc6ca3f62aa6e449c5a725ad51b6043a633ddff027e5ca1b47f89"
   }
  ]
 }

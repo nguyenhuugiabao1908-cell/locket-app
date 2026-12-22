@@ -25,5 +25,6 @@ export const history = {
   },
   finish(id, outcome) { write(read().map(r => (r.id === id ? { ...r, outcome } : r))); },
   list(actor) { return read().filter(r => r.actor === actor); },
+  remove(id) { write(read().filter(r => r.id !== id)); },
   clear(actor) { write(read().filter(r => r.actor !== actor)); },
 };

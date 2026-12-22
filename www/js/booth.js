@@ -2,7 +2,7 @@
 import { $, el, show, ask, toast, setRange, countdown, flashOver } from './ui.js';
 import { canvasOf, loadImage } from './media.js';
 import { call, blobToBase64 } from './bridge.js';
-import { createCamera } from './camera.js';
+import { createCamera, zoomBar } from './camera.js';
 
 import { SIZE, THEMES, LAYOUTS, readFrame, myFrames } from './frames.js';
 
@@ -165,6 +165,7 @@ function resume() {
   review = null;
   const total = draft.slots.length, current = draft.selected + 1;
   $('camShot').hidden = $('camReview').hidden = true;
+  $('camZoom').hidden = false;
   $('camShoot').hidden = false;
   $('camTitle').textContent = `Ảnh ${current}/${total}`;
   $('camAsk').textContent = single ? `Chụp lại ô ${current}` : `Tạo dáng cho ảnh ${current} nào!`;
@@ -192,10 +193,11 @@ function drawMini() {
     ctx.clip();
     if (now && review) ctx.drawImage(review.element, ...geometry({ image: review, zoom: 1, x: 0, y: 0 }, rect));
     else if (now && camera.ready) {
-      const live = { image: { width: video.videoWidth, height: video.videoHeight }, zoom: 1, x: 0, y: 0 };
+      const view = camera.view();
+      const live = { image: view, zoom: 1, x: 0, y: 0 };
       const [dx, dy, dw, dh] = geometry(live, rect);
       if (camera.facing === 'user') { ctx.translate(2 * x + w, 0); ctx.scale(-1, 1); }
-      ctx.drawImage(video, dx, dy, dw, dh);
+      ctx.drawImage(video, view.x, view.y, view.width, view.height, dx, dy, dw, dh);
     } else if (slot.image) ctx.drawImage(slot.image.element, ...geometry(slot, rect));
     else { ctx.fillStyle = '#f0e6f7'; ctx.fillRect(x, y, w, h); }
     ctx.restore();
@@ -234,7 +236,7 @@ function confirmShot(image) {
   shot.height = image.height;
   shot.getContext('2d').drawImage(image.element, 0, 0);
   shot.hidden = false;
-  $('camShoot').hidden = true;
+  $('camShoot').hidden = $('camZoom').hidden = true;
   $('camReview').hidden = false;
   $('camAsk').textContent = 'Chắc chắn dùng ảnh này chứ?';
   $('camHint').textContent = 'Lát nữa vẫn căn chỉnh lại được.';
@@ -278,11 +280,11 @@ export function initBooth(handlers) {
     event.target.value = '';
     if (!file) return;
     try { await myFrames.add(file); await paintMine(); toast('Đã thêm khung của bạn.'); } catch (error) {
-      await ask({ icon: '🖼️', tone: 'error', title: 'Chưa dùng được khung này', text: error.message || 'Hãy chọn ảnh khác.', actions: [['Đóng', true, 'primary']] });
+      await ask({ sticker: 'mua', tone: 'error', title: 'Chưa dùng được khung này', text: error.message || 'Hãy chọn ảnh khác.', actions: [['Đóng', true, 'primary']] });
     }
   };
   $('frameDelete').onclick = async () => {
-    const yes = await ask({ icon: '🗑️', title: 'Xóa khung này?', text: 'Khung sẽ bị xóa khỏi app trên máy này.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
+    const yes = await ask({ sticker: 'thungrac', around: ['sao', 'no', 'may'], title: 'Xóa khung này?', text: 'Khung sẽ bị xóa khỏi app trên máy này.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
     if (!yes || !draft) return;
     const { id } = draft;
     try { await myFrames.remove(id); } catch (_) { return toast('Chưa xóa được khung.'); }
@@ -293,7 +295,9 @@ export function initBooth(handlers) {
   camera = createCamera($('camVideo'), {
     onStart: () => { $('camOff').hidden = true; },
     onError: () => { $('camOff').hidden = false; },
+    onZoom: zoom => paintZoom(zoom),
   });
+  const paintZoom = zoomBar($('camZoom'), $('camFrame'), () => camera);
   $('camRetry').onclick = () => camera.start();
   $('camFlip').onclick = () => camera.flip();
   $('camShutter').onclick = snap;
@@ -334,7 +338,7 @@ export function initBooth(handlers) {
   $('boothZoom').oninput = () => { draft.slots[draft.selected].zoom = Number($('boothZoom').value); render(); };
   $('boothDelete').onclick = () => { Object.assign(draft.slots[draft.selected], { image: null, zoom: 1, x: 0, y: 0 }); render(); };
   $('boothDeleteAll').onclick = async () => {
-    const yes = await ask({ icon: '🧹', title: 'Xóa tất cả ảnh?', text: 'Các ảnh trong mẫu đang chọn sẽ được dọn sạch.', actions: [['Xóa tất cả ảnh', true, 'primary'], ['Hủy', false]] });
+    const yes = await ask({ sticker: 'thungrac', around: ['mayanh', 'sao', 'no'], title: 'Xóa tất cả ảnh?', text: 'Các ảnh trong mẫu đang chọn sẽ được dọn sạch.', actions: [['Xóa tất cả ảnh', true, 'primary'], ['Hủy', false]] });
     if (!yes || !draft) return;
     draft.slots.forEach(s => Object.assign(s, { image: null, zoom: 1, x: 0, y: 0 }));
     draft.selected = 0;

@@ -53,6 +53,19 @@ async def main():
         await page.wait_for_timeout(800)
         check(await m('!!localStorage.getItem("kc.session") && !localStorage.getItem("kc.session").includes("dung-mat-khau")'),'phiên lưu trong keychain, không có mật khẩu')
         await shot('home'); check(await inside(),'khung camera nằm gọn trong màn hình')
+        # zoom camera trước: phóng số
+        check(await page.locator('#zoomBar button').count()==3-1,'camera trước có 1x và 2x'); await page.click('#zoomBar button:has-text("2")'); check('scale(2)' in await m('document.getElementById("camera").style.transform'),'zoom 2x'); await shot('home-zoom'); await page.click('#zoomBar button >> nth=0')
+        # camera sau giả lập: máy có camera ghép, và máy chỉ có ống siêu rộng rời
+        lens=await m('''(async()=>{const real=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices),list=navigator.mediaDevices.enumerateDevices.bind(navigator.mediaDevices);const out={};
+          const fake=(ids,zooms)=>{const log=[];navigator.mediaDevices.enumerateDevices=async()=>ids.map(i=>({kind:'videoinput',deviceId:i,label:{f:'Camera mặt trước',w:'Camera sau',t:'Camera X',u:'Camera góc siêu rộng mặt sau'}[i]}));
+            navigator.mediaDevices.getUserMedia=async c=>{const id=c.video.deviceId?.exact||(c.video.facingMode==='user'?'f':'w');log.push('mở '+id);const s=await real({video:true}),t=s.getVideoTracks()[0];t.getSettings=()=>({deviceId:id,facingMode:id==='f'?'user':'environment'});t.getCapabilities=()=>zooms[id]?{zoom:zooms[id]}:{};t.applyConstraints=async c=>{log.push(id+' '+c.advanced[0].zoom)};return s};return log};
+          for(const [name,ids,zooms] of [['ghép',['f','w','u','t'],{t:{min:.5,max:6},w:{min:1,max:6},u:{min:1,max:6}}],['rời',['f','w','u'],{}],['đơn',['f','w'],{}]]){localStorage.removeItem('cam.back.v1');const log=fake(ids,zooms),v=document.createElement('video');v.muted=true;v.playsInline=true;
+            const {createCamera}=await import('./js/camera.js?thu='+encodeURIComponent(name));const c=createCamera(v);await c.start();await c.flip();const levels=c.levels.join();await c.setZoom(.5);const low=c.zoom;await c.setZoom(2);await new Promise(r=>setTimeout(r,50));out[name]={levels,low,log,view:c.view().width/v.videoWidth,open:c.ready};c.stop()}
+          navigator.mediaDevices.getUserMedia=real;navigator.mediaDevices.enumerateDevices=list;localStorage.removeItem('cam.back.v1');return out})()''')
+        a,b2,c1=lens['ghép'],lens['rời'],lens['đơn']
+        check(a['levels']=='0.5,1,2,3' and a['low']==.5 and 't 0.5' in a['log'] and a['log'][-1]=='t 2' and a['view']==1,f'camera ghép: zoom bằng ống kính thật {a["log"]}')
+        check(b2['levels']=='0.5,1,2,3' and b2['low']==.5 and b2['log'][-2:]==['mở u','mở w'] and abs(b2['view']-.5)<.01,f'ống siêu rộng rời: đổi ống kính khi 0.5x {b2["log"]}')
+        check(c1['levels']=='1,2,3' and c1['low']==1,'máy không có góc rộng thì không hiện 0.5')
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
         await page.click('[data-menu=friends]'); await shot('friends')
@@ -158,7 +171,7 @@ async def main():
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
         check(await page.locator('#fonts button').count()==15 and await m('Promise.all([...document.querySelectorAll("#fonts button")].filter(b=>b.dataset.font).map(async b=>(await document.fonts.load(getComputedStyle(b).font,"Đượcấẩ")).length)).then(a=>a.every(n=>n>=1))'),'đủ 15 phông, có dấu tiếng Việt')
         # hiệu ứng rơi cả ảnh, không cần caption
-        await page.click('[data-tab=motion]'); await page.click('#effects [data-effect=lixi]'); await page.wait_for_timeout(500); await shot('fx-lixi'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(500); await shot('fx-full')
+        await page.click('[data-tab=motion]'); await page.click('#effects [data-effect=lixi]'); await page.wait_for_timeout(500); await shot('fx-lixi'); await page.click('#effectTune'); check(await page.locator('#motionSliders').is_visible() and await page.locator('#effects').is_hidden(),'mở thanh chỉnh hiệu ứng'); await shot('fx-tune'); await page.click('#effectTune'); cols=await m('new Set([...document.querySelectorAll("#effects button")].map(b=>Math.round(b.getBoundingClientRect().left))).size'); check(cols==4,'hiệu ứng xếp 4 cột, lướt xuống'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(500); await shot('fx-full')
         await page.click('#effects [data-effect=thong]'); await page.wait_for_timeout(500); await shot('fx-thong'); await page.click('[data-tab=text]'); await page.fill('#caption',''); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
         w=await m('({f:__mock.lastWriter.frames,s:__mock.lastWriter.sample[45]})'); open('/tmp/fx-frame.jpg','wb').write(base64.b64decode(w['s'])); check(w['f']==150,'hiệu ứng rơi cả ảnh không cần caption'); await press('Tuyệt vời')
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#fonts [data-font=""]')
@@ -234,7 +247,9 @@ async def main():
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')
         for s in ['Đã gửi','Chưa gửi · lỗi khi tải lên','Chưa xác định','Máy chủ từ chối']: check(s in txt,'lịch sử có "%s"'%s)
-        await page.click('#historyClear'); await press('Xóa'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử')
+        n=await page.locator('.entry').count(); await page.click('.entry-delete >> nth=0'); await wait_title('Xóa lượt này nhé?'); await shot('history-one'); await press('Giữ lại'); check(await page.locator('.entry').count()==n,'giữ lại thì không xóa')
+        await page.click('.entry-delete >> nth=0'); await press('Xóa lượt này'); await page.wait_for_function('n=>document.querySelectorAll(".entry").length===n',arg=n-1); check(await page.text_content('#statAll')==str(n-1) and await page.text_content('#historyCount')==str(n-1),'xóa một lượt')
+        await page.click('#historyClear'); await wait_title('Xóa tất cả lịch sử?'); await shot('history-all'); await press('Xóa tất cả'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử'); await shot('history-empty')
         await page.click('#backdrop',position={'x':5,'y':5})
         # mở lại app vẫn đăng nhập
         await page.reload(); await safe(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại vẫn đăng nhập'); check(await m('document.getElementById("wall").classList.contains("photo")'),'mở lại vẫn giữ theme ảnh')
@@ -243,7 +258,7 @@ async def main():
         async def update_menu():
             await page.click('#menuOpen'); await page.click('[data-menu=update]')
         check(await m('__mock.ready')==1 and (await page.text_content('#versionLabel'))=='Bản 1','báo khởi động xong và hiện số bản')
-        await update_menu(); await wait_title('Đang là bản mới nhất'); await press('Đóng')
+        await update_menu(); await wait_title('Đang là bản mới nhất'); await shot('update-ok'); await press('Đóng')
         await m('__mock.flags.latest=2; __mock.flags.needsApp=true'); await update_menu(); await wait_title('Cần cài IPA mới'); await press('Đóng')
         await m('__mock.flags.needsApp=false'); await update_menu(); await wait_title('Có bản mới (2)'); await shot('update'); await press('Để sau')
         check(not await m('!!__mock.applied'),'để sau thì không tải')
