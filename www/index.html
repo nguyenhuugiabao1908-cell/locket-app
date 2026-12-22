@@ -138,11 +138,32 @@
   </footer>
 </section>
 
+<!-- PhotoBooth: chụp từng ô -->
+<section id="boothCam" class="screen" hidden>
+  <header class="topbar"><button class="round" id="camClose" aria-label="Quay lại chọn khung"><svg><use href="#i-close"/></svg></button><strong id="camTitle"></strong><button class="chip-btn" id="camTimer" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="camTimerLabel">Tắt</span></button></header>
+  <div class="cam-area" id="camArea">
+    <div class="viewfinder" id="camFrame">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <canvas id="camShot" hidden></canvas>
+      <div class="camera-off" id="camOff" hidden><p>Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh từ máy.</p><button class="soft" id="camRetry">Thử lại</button></div>
+      <div class="countdown" id="camCount" hidden></div>
+      <div class="flash" id="camFlash" hidden></div>
+    </div>
+  </div>
+  <div class="cam-status"><canvas id="camMini" width="240" height="240" aria-hidden="true"></canvas><div><strong id="camAsk"></strong><small id="camHint"></small><div class="cam-dots" id="camDots"></div></div></div>
+  <div class="shutter-row cam-row" id="camShoot">
+    <button class="side" id="camPick" aria-label="Chọn ảnh từ máy"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Từ máy</small></button>
+    <button class="shutter" id="camShutter" aria-label="Chụp ô này"><i></i></button>
+    <button class="side" id="camFlip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
+  </div>
+  <div class="grid2 cam-row" id="camReview" hidden><button class="soft" id="camAgain"><svg><use href="#i-flip"/></svg>Chụp lại</button><button class="primary" id="camKeep">Dùng ảnh này</button></div>
+</section>
+
 <!-- PhotoBooth -->
 <section id="booth" class="screen scroll" hidden>
   <header class="topbar"><button class="round" id="boothClose" aria-label="Đóng PhotoBooth"><svg><use href="#i-close"/></svg></button><strong>PhotoBooth</strong><span class="round ghost"></span></header>
   <div id="boothLibrary">
-    <p class="hint center-text">Chọn một khung để ghép ảnh.</p>
+    <p class="hint center-text">Chọn một khung rồi chụp từng ảnh.</p>
     <div class="booth-grid" id="boothCatalog"></div>
     <p class="error" id="boothCatalogStatus" hidden></p>
   </div>
@@ -151,13 +172,14 @@
     <h3 id="boothName"></h3><p class="hint" id="boothState"></p>
     <canvas id="boothCanvas" width="1080" height="1080"></canvas>
     <div class="segments" id="boothSlots"></div>
-    <div class="grid2">
-      <button class="soft" id="boothPick">Chọn ảnh</button><button class="soft" id="boothDelete">Xóa ảnh</button>
-      <button class="soft danger" id="boothDeleteAll">Xóa tất cả ảnh</button><button class="soft" id="boothSave">Lưu ảnh PNG</button>
-    </div>
     <label class="slider"><span>Phóng <output id="boothZoomValue">100%</output></span><input type="range" id="boothZoom" min="1" max="4" step="0.01" value="1"></label>
     <p class="hint" id="boothStatus" role="status"></p>
     <button class="primary" id="boothUse">Dùng ảnh để đăng</button>
+    <div class="grid2">
+      <button class="soft" id="boothShoot">Chụp ô này</button><button class="soft" id="boothPick">Chọn từ máy</button>
+      <button class="soft" id="boothDelete">Xóa ảnh ô này</button>
+      <button class="soft danger" id="boothDeleteAll">Xóa tất cả ảnh</button><button class="soft wide-cell" id="boothSave">Lưu ảnh PNG</button>
+    </div>
     <input type="file" id="boothInput" accept="image/jpeg,image/png,image/webp" hidden>
   </div>
 </section>

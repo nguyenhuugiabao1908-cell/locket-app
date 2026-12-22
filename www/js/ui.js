@@ -91,3 +91,19 @@ export function burst() {
     setTimeout(() => piece.remove(), 1300);
   }
 }
+
+/** Đếm ngược trên khung ngắm; dừng ngay khi alive() trả về false. */
+export async function countdown(node, seconds, alive) {
+  for (let left = seconds; left > 0 && alive(); left--) {
+    node.hidden = false;
+    node.textContent = left;
+    await wait(1000);
+  }
+  node.hidden = true;
+}
+
+export function flashOver(node) {
+  if (calm()) return;
+  node.hidden = false;
+  setTimeout(() => { node.hidden = true; }, 420);
+}

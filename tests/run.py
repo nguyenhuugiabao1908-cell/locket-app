@@ -139,6 +139,27 @@ async def main():
         # photobooth
         await page.click('#boothOpen'); await page.wait_for_selector('#boothCatalog button'); await page.wait_for_timeout(500); await shot('booth')
         check(await page.locator('#boothCatalog button').count()==9,'9 khung')
+        # chụp từng ô, có bước xác nhận
+        await page.click('#boothCatalog button:has-text("Hoa nắng · 2")'); await page.wait_for_selector('#boothCam:not([hidden])'); await page.wait_for_timeout(900); await shot('cam-tall')
+        r=await m('(()=>{const a=document.getElementById("camFrame").getBoundingClientRect();return a.width/a.height})()'); check(abs(r-.455/.797)<.03,f'khung ngắm đúng tỉ lệ ô dọc ({r:.2f})')
+        await page.click('#camClose'); check(await page.locator('#boothLibrary').is_visible(),'chưa chụp gì thì quay lại danh sách khung')
+        await page.click('#boothCatalog button:has-text("Hoa nắng · 4")'); await page.wait_for_function('()=>document.getElementById("camVideo").videoWidth>0'); await page.wait_for_timeout(300); await shot('cam-1')
+        await page.click('#camShutter'); await page.wait_for_selector('#camReview:not([hidden])'); await shot('cam-review')
+        check(await page.text_content('#camAsk')=='Chắc chắn dùng ảnh này chứ?','chụp xong hỏi có chắc không')
+        await page.click('#camAgain'); check(await page.text_content('#camTitle')=='Ảnh 1/4','chụp lại thì vẫn ở ảnh 1')
+        for i in range(3):
+            await page.click('#camShutter'); await page.click('#camKeep')
+        check(await page.text_content('#camTitle')=='Ảnh 4/4','dùng ảnh thì sang ô kế tiếp'); await page.wait_for_timeout(300); await shot('cam-4')
+        await page.click('#camClose'); check(await page.text_content('#boothState')=='3/4 ô đã có ảnh','thoát giữa chừng vẫn giữ ảnh đã chụp')
+        await page.click('#boothSlots button:nth-child(4)'); await page.click('#boothShoot'); await page.wait_for_function('()=>document.getElementById("camVideo").videoWidth>0'); await page.click('#camTimer')
+        await page.click('#camShutter'); await page.wait_for_timeout(500); check(await page.text_content('#camCount')=='3','hẹn giờ đếm ngược'); await page.wait_for_selector('#camReview:not([hidden])'); await page.click('#camKeep')
+        await page.wait_for_selector('#booth:not([hidden])'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','đủ 4 ảnh thì mở căn chỉnh'); await shot('booth-shot')
+        check(await m('document.getElementById("camVideo").srcObject===null'),'tắt camera khi căn chỉnh')
+        await page.click('#boothSlots button:nth-child(2)'); check(await page.text_content('#boothShoot')=='Chụp lại ô này','chụp lại một ô')
+        await page.click('#boothShoot'); await page.wait_for_function('()=>document.getElementById("camVideo").videoWidth>0'); await page.evaluate('()=>document.getElementById("camTimer").click()'); await page.evaluate('()=>document.getElementById("camTimer").click()'); await page.click('#camShutter'); await page.click('#camKeep')
+        check(await page.locator('#booth').is_visible(),'chụp lại một ô xong về căn chỉnh')
+        await page.click('#boothDeleteAll'); await press('Xóa tất cả ảnh'); await page.click('#boothBack')
+        # chọn ảnh từ máy
         await page.click('#boothCatalog button:has-text("Hoa nắng · 4")')
         for i in range(4):
             await page.set_input_files('#boothInput',f'/tmp/p{i}.png'); await page.wait_for_timeout(200)

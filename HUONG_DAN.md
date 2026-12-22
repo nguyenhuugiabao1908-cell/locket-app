@@ -61,6 +61,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Lịch sử đăng, xem thêm, xóa | Nút Lịch sử |
+| PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
 

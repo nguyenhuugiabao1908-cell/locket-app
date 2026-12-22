@@ -215,3 +215,22 @@ body.typing #editor .viewfinder{width:min(100%,22dvh);border-radius:26px}
 body.typing #editor .tabs,body.typing #editor .send-bar{display:none}
 body.typing #login{padding-bottom:var(--kb)}
 body.typing .sheet{bottom:var(--kb);max-height:calc(100dvh - var(--kb) - var(--top));padding-bottom:12px}
+
+/* PhotoBooth: chụp từng ô */
+.chip-btn{display:flex;gap:5px;align-items:center;justify-content:center;min-width:68px;height:46px;padding:0 13px;border-radius:99px;background:var(--glass);border:1px solid rgb(255 255 255/.15);box-shadow:var(--shine);font-size:13px;font-weight:650}
+.chip-btn svg{width:19px;height:19px;color:var(--b)}
+.cam-area{flex:1;min-height:0;display:grid;place-items:center;margin:12px 0}
+#camFrame{margin:0;aspect-ratio:auto;border-radius:36px}
+#camShot{position:absolute;inset:0;animation:shot .3s cubic-bezier(.22,1,.36,1)}
+@keyframes shot{from{transform:scale(1.06);filter:brightness(1.7)}}
+#camVideo.mirror{transform:scaleX(-1)}
+.cam-status{display:flex;gap:14px;align-items:center;flex:none;padding:9px;border-radius:24px;background:var(--glass);border:1px solid rgb(255 255 255/.14);box-shadow:var(--shine)}
+.cam-status canvas{width:92px;height:92px;border-radius:16px;flex:none}
+.cam-status strong{display:block;font-size:16.5px;font-weight:800}.cam-status small{color:var(--muted);font-size:13px}
+.cam-dots{display:flex;gap:6px;margin-top:8px}
+.cam-dots i{width:22px;height:6px;border-radius:9px;background:rgb(255 255 255/.2)}
+.cam-dots .done{background:var(--ok)}.cam-dots .now{background:var(--accent)}
+.cam-row{height:112px;align-items:center;margin-top:0;flex:none}
+.shutter-row.cam-row{justify-content:space-evenly;padding:0}
+.cam-row .soft{min-height:52px;font-size:15px}
+.wide-cell{grid-column:1/-1}

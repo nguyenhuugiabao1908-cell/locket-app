@@ -1,5 +1,6 @@
 import { Locket, LocketError } from './locket.js';
-import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange } from './ui.js';
+import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange, countdown, flashOver } from './ui.js';
+import { createCamera } from './camera.js';
 import { flight } from './publish.js';
 import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
@@ -189,65 +190,35 @@ function paintFriends() {
 }
 
 /* ---------- Camera ---------- */
-let stream = null;
-let facing = 'user';
-let cameraRequest = 0;
 let timerSeconds = 0;
 let counting = false;
-
-async function startCamera() {
-  const request = ++cameraRequest;
-  stream?.getTracks().forEach(track => track.stop());
-  stream = null;
-  $('cameraOff').hidden = true;
-  try {
-    const next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 1440 } }, audio: false });
-    if (request !== cameraRequest) return next.getTracks().forEach(track => track.stop());
-    stream = next;
-    $('camera').srcObject = next;
-    $('camera').classList.toggle('mirror', facing === 'user');
-    await $('camera').play().catch(() => {});
-  } catch (_) {
-    if (request !== cameraRequest) return;
+const camera = createCamera($('camera'), {
+  onStart: () => { $('cameraOff').hidden = true; },
+  onError: () => {
     $('cameraMessage').textContent = 'Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh có sẵn bên dưới.';
     $('cameraOff').hidden = false;
-  }
-}
-
-function stopCamera() {
-  cameraRequest++;
-  stream?.getTracks().forEach(track => track.stop());
-  stream = null;
-  $('camera').srcObject = null;
-}
+  },
+});
+const startCamera = () => camera.start();
+const stopCamera = () => camera.stop();
 
 async function capture() {
   if (counting) return;
-  const video = $('camera');
-  if (!stream || !video.videoWidth) return toast('Camera chưa sẵn sàng.');
+  if (!camera.ready) return toast('Camera chưa sẵn sàng.');
   counting = true;
-  const request = cameraRequest;
-  for (let left = timerSeconds; left > 0 && request === cameraRequest; left--) {
-    $('countdown').hidden = false;
-    $('countdown').textContent = left;
-    await new Promise(resolve => setTimeout(resolve, 1000));
-  }
-  $('countdown').hidden = true;
+  const token = camera.token;
+  await countdown($('countdown'), timerSeconds, () => token === camera.token);
   counting = false;
-  if (request !== cameraRequest) return;
-  if (!calm()) { $('flash').hidden = false; setTimeout(() => { $('flash').hidden = true; }, 420); }
-  const side = Math.min(video.videoWidth, video.videoHeight);
-  const shot = canvasOf(Math.min(side, 1440), Math.min(side, 1440));
-  const ctx = shot.getContext('2d');
-  if (facing === 'user') { ctx.translate(shot.width, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, shot.width, shot.height);
+  if (token !== camera.token || !camera.ready) return;
+  flashOver($('flash'));
+  const media = camera.grab(true);
   if (!calm()) await wait(160); // cho thấy nháy sáng
-  if (request !== cameraRequest) return;
-  openEditor({ kind: 'image', media: { element: shot, width: shot.width, height: shot.height } });
+  if (token !== camera.token) return;
+  openEditor({ kind: 'image', media });
 }
 
 $('shutter').onclick = capture;
-$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); };
+$('flip').onclick = () => camera.flip();
 $('cameraRetry').onclick = startCamera;
 $('timerButton').onclick = () => {
   timerSeconds = { 0: 3, 3: 10, 10: 0 }[timerSeconds];

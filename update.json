@@ -1,7 +1,7 @@
 {
- "build": 3,
+ "build": 4,
  "minNative": 2,
- "notes": "Tuyết xanh có cánh, mặt trời vàng, caption gọn hơn, thêm khóa app từ xa",
+ "notes": "PhotoBooth chụp từng ảnh, hỏi lại trước khi dùng, chụp đủ thì căn chỉnh",
  "files": [
   {
    "path": "booth/hoa-1.png",
@@ -50,8 +50,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 21781,
-   "sha256": "9475fbc3b93793a3487a24ad565085531dd9ca1c6e65b3d15a0fd00e67997599"
+   "size": 23227,
+   "sha256": "ef5037633cb0b725fa0a2d5f6b83c800415ba090079c525e34d6ea78fbc0a66a"
   },
   {
    "path": "css/effects.css",
@@ -70,23 +70,28 @@
   },
   {
    "path": "index.html",
-   "size": 26704,
-   "sha256": "b122a6b6391ba563ea7c3b47ec927474efce11bbc05420d5a439c21e4184d744"
+   "size": 28644,
+   "sha256": "f9663ee9c93a5505c71ebee68e1618410065676534dba1207ba6418bf9812275"
   },
   {
    "path": "js/app.js",
-   "size": 40863,
-   "sha256": "53caf73c2c5e1a9dc79b2c42f9312ae117d7652bb161c14fb23df265af000974"
+   "size": 39527,
+   "sha256": "a0121c833682b2474c0b6d8d191700d278c91ef1ee13b9b5e56130cfc6698a59"
   },
   {
    "path": "js/booth.js",
-   "size": 10694,
-   "sha256": "74af0c144602699a9da09801394a9dcb0edd3e94127df65048fb808db850a93a"
+   "size": 17043,
+   "sha256": "920dcb6a7d90772b22f6143ff88a99742c713ace770a8a36f75ca2ec2d2e9f67"
   },
   {
    "path": "js/bridge.js",
    "size": 1241,
    "sha256": "d32c575e74bb99b86bf035db8978ad52e37b826b034312c5837b887ff6d7de12"
+  },
+  {
+   "path": "js/camera.js",
+   "size": 2106,
+   "sha256": "0651c04d573bc25173fccbe3a871036c8b5cf9547bbc7a583a0c0df0fb9d404c"
   },
   {
    "path": "js/locket.js",
@@ -125,8 +130,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 4005,
-   "sha256": "15fa531bc2335cdaa1bf4dfc5295dee23edded03256aabdff8fecc8d93a85b0d"
+   "size": 4441,
+   "sha256": "2a5c407c57e7b846232e43e4f0c3ed88196ebadc083b3f03ede5dbab8d08483f"
   },
   {
    "path": "vendor/LICENSE-webp.txt",
@@ -146,7 +151,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "5a51c30f04fecfba340cc7cdd5164b683659aedac2e3eda97accd9475e5aa51d"
+   "sha256": "7f33e4de1b99fc878a9b0f7d0114955eacc90becb52141f4829a71253f3dac1f"
   }
  ]
 }
