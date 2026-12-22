@@ -24,7 +24,6 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 4c5 0 9 3.3 9 7.5S17 19 12 19c-.9 0-1.8-.1-2.6-.3L5 21v-4c-1.3-1.3-2-3-2-5.5C3 7.3 7 4 12 4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></symbol>
-  <symbol id="i-camera" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
@@ -160,27 +159,7 @@
     <div id="chatRows" role="log"></div>
   </div>
   <div class="chat-quick" id="chatQuick"></div>
-  <div class="composer"><button class="round cam" id="chatCamera" aria-label="Chụp ảnh gửi bạn này"><svg><use href="#i-camera"/></svg></button><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
-</section>
-
-<!-- Chụp ảnh trong tin nhắn -->
-<section id="chatCam" class="screen" hidden>
-  <header class="topbar"><button class="round" id="ccClose" aria-label="Quay lại tin nhắn"><svg><use href="#i-close"/></svg></button><strong id="ccName"></strong><button class="chip-btn" id="ccTimer" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="ccTimerLabel">Tắt</span></button></header>
-  <div class="viewfinder" id="ccFrame">
-    <video id="ccVideo" autoplay playsinline muted></video>
-    <canvas id="ccShot" hidden></canvas>
-    <div class="camera-off" id="ccOff" hidden><p>Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh từ máy.</p><button class="soft" id="ccRetry">Thử lại</button></div>
-    <div class="countdown" id="ccCount" hidden></div>
-    <div class="flash" id="ccFlash" hidden></div>
-  </div>
-  <p class="cc-to"><svg><use href="#i-lock"/></svg><span id="ccTo"></span></p>
-  <div class="shutter-row cam-row" id="ccShoot">
-    <button class="side" id="ccPick" aria-label="Chọn ảnh từ máy"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Từ máy</small></button>
-    <button class="shutter" id="ccShutter" aria-label="Chụp"><i></i></button>
-    <button class="side" id="ccFlip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
-  </div>
-  <div class="composer cc-review" id="ccReview" hidden><button class="round cam" id="ccAgain" aria-label="Chụp lại"><svg><use href="#i-flip"/></svg></button><input id="ccText" maxlength="1000" placeholder="Thêm lời nhắn…"><button class="send small" id="ccSend" aria-label="Gửi ảnh"><svg><use href="#i-send"/></svg></button></div>
-  <input type="file" id="ccInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <div class="composer"><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
 </section>
 
 <!-- PhotoBooth: chụp từng ô -->

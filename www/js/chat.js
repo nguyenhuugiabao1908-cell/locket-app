@@ -1,7 +1,5 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
 import { applyLook, initLook } from './chatlook.js';
-import { initChatCam, openChatCam, closeChatCam } from './chatcam.js';
-import { canvasOf, encodeWebp } from './media.js';
 import { $, el, show, openSheet, closeSheets, toast, ask } from './ui.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
@@ -129,7 +127,6 @@ export function openChats() {
   schedule();
 }
 
-const locals = new Map();   // mã tin -> ảnh vừa chụp, hiện ngay trong lúc chờ máy chủ
 /** Ảnh khoảnh khắc kèm tin nhắn; tải xong thì vẽ lại. */
 const photos = new Map();
 function momentPhoto(url) {
@@ -185,7 +182,7 @@ function paintThread(stick) {
     const tail = !next || next.sender !== message.sender || new Date(next.at) - date > 300000;
     const bubble = el('button', { type: 'button', className: 'bubble-text', onclick: () => pick(message) });
     const text = clean(message.text);
-    const photo = (message.photo && momentPhoto(message.photo)) || locals.get(message.token);
+    const photo = message.photo && momentPhoto(message.photo);
     if (photo) bubble.append(el('img', { className: 'moment-photo', src: photo, alt: 'Khoảnh khắc' }));
     else if (message.moment) bubble.append(el('span', { className: 'moment', textContent: '📷 Khoảnh khắc' }));
     if (text) bubble.append(el('span', { textContent: text }));
@@ -267,95 +264,19 @@ async function deliver(message) {
   message.state = 'sending';
   paintThread(true);
   try {
-    if (message.canvas && !message.momentId) {
-      message.momentId = await env.locket.chatPhoto(await encodeWebp(message.canvas), thread.peer);
-      if (mine !== run) return;
-      if (!message.momentId) throw new Error('Locket chưa nhận ảnh.');
-    }
-    const id = await env.locket.sendMessage(thread.peer, message.text, message.token, message.momentId || null);
+    const id = await env.locket.sendMessage(thread.peer, message.text, message.token);
     if (mine !== run) return;
-    message.canvas = null;
     thread.id ||= id;
     message.state = 'sent';
   } catch (error) {
     if (mine !== run) return;
     message.state = 'failed';
     if (error?.kind === 'auth') return env.expired();
-    if (error?.leaked) { setTrial({ state: 'bad' }); drop(thread, message); }
     if (error?.kind === 'rejected') toast(error.message);
   }
   if (thread !== open) return;
   paintThread(true);
-  await refreshThread();
-  if (!message.momentId || message.state !== 'sent') return;
-  // Kiểm lại với máy chủ: tin có thật sự kèm ảnh không.
-  const arrived = thread.messages.find(m => m.token === message.token);
-  if (arrived && !arrived.moment && !arrived.photo) {
-    locals.delete(message.token);
-    paintThread();
-    toast('Tin đã gửi nhưng Locket không kèm ảnh.');
-  }
-}
-
-function drop(thread, message) {
-  thread.pending = thread.pending.filter(m => m !== message);
-  locals.delete(message.token);
-  if (thread === open) paintThread();
-}
-
-/* ---------- Thử gửi riêng bằng hình mẫu ----------
-   Trước khi gửi ảnh thật, người dùng tự kiểm chứng một lần rằng chỉ người nhận thấy ảnh. */
-const TRIAL = 'chatphoto.v2';
-const trial = () => { try { return JSON.parse(localStorage.getItem(TRIAL)) || {}; } catch (_) { return {}; } };
-const setTrial = value => { try { localStorage.setItem(TRIAL, JSON.stringify(value)); } catch (_) { /* hỏi lại lần sau */ } };
-
-async function photoAllowed(peer) {
-  const now = trial(), name = person(peer).name || 'bạn này';
-  if (now.state === 'ok') return true;
-  if (now.state === 'bad') {
-    await ask({ icon: '🔒', tone: 'error', title: 'Đang tắt gửi ảnh riêng', text: 'Locket đã để người khác thấy ảnh gửi riêng, nên app tắt chức năng này để giữ riêng tư.', actions: [['Đã hiểu', false, 'primary']] });
-    return false;
-  }
-  if (now.state === 'sent') {
-    const answer = await ask({
-      icon: '👀', title: 'Có ai khác thấy hình mẫu không?', text: `Hỏi ${now.name} xem hình kỳ giông có hiện trong tin nhắn không, và nhờ một người bạn khác mở Locket xem có thấy nó không.`,
-      actions: [[`Chỉ ${now.name} thấy`, 'ok', 'primary'], ['Người khác cũng thấy', 'bad'], [`${now.name} không xem được`, 'broken'], ['Chưa hỏi được', '']],
-    });
-    if (answer === 'ok') { setTrial({ state: 'ok' }); return true; }
-    if (answer === 'bad' || answer === 'broken') {
-      setTrial(answer === 'bad' ? { state: 'bad' } : {});
-      try { await env.locket.deleteMoment(now.moment); toast('Đã xóa hình mẫu.'); } catch (_) { toast('Chưa xóa được hình mẫu, bạn xóa trong Locket nhé.'); }
-    }
-    return false;
-  }
-  const go = await ask({
-    icon: '🧪', title: 'Thử trước bằng hình mẫu', text: `App sẽ gửi cho ${name} một hình kỳ giông thay cho ảnh của bạn. Khi chắc chắn không ai khác thấy hình đó, camera mới mở.`,
-    actions: [['Gửi hình mẫu', true, 'primary'], ['Để sau', false]],
-  });
-  if (!go) return false;
-  const image = new Image();
-  image.src = 'img/nd/axo.webp';
-  await image.decode();
-  const canvas = canvasOf(720, 720), ctx = canvas.getContext('2d');
-  const back = ctx.createLinearGradient(0, 0, 720, 720);
-  back.addColorStop(0, '#ffd9ea');
-  back.addColorStop(1, '#b9d8ff');
-  ctx.fillStyle = back;
-  ctx.fillRect(0, 0, 720, 720);
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(image, 150, 150, 420, 420);
-  const message = await sendPhoto(canvas, 'Mình thử gửi ảnh riêng, bạn có thấy hình này không?');
-  if (message.state === 'sent' && message.momentId) setTrial({ state: 'sent', moment: message.momentId, name });
-  return false;
-}
-
-async function sendPhoto(canvas, text) {
-  const message = { id: null, token: crypto.randomUUID().toUpperCase(), sender: env.locket.session.uid, text, at: new Date().toISOString(), reactions: [], canvas, moment: true };
-  if (locals.size > 20) locals.delete(locals.keys().next().value);
-  locals.set(message.token, canvas.toDataURL('image/jpeg', 0.8));
-  open.pending.push(message);
-  await deliver(message);
-  return message;
+  refreshThread();
 }
 
 function sendText(raw) {
@@ -438,8 +359,6 @@ export function resetChat() {
   conversations = [];
   people = new Map();
   photos.clear();
-  locals.clear();
-  closeChatCam();
   open = picked = null;
   loadedList = false;
   for (const id of ['chatList', 'chatOthers', 'chatRows']) $(id).replaceChildren();
@@ -451,14 +370,8 @@ export const friendsChanged = () => env && repaint();
 export function initChat(handlers) {
   env = handlers;
   initLook();
-  initChatCam();
   $('chatLook').onclick = () => openSheet('lookSheet');
   $('lookDone').onclick = closeSheets;
-  $('chatCamera').onclick = async () => {
-    const { peer } = open;
-    if (!(await photoAllowed(peer))) return;
-    openChatCam(person(peer).name || 'bạn này', (canvas, text) => { openChat(peer); sendPhoto(canvas, text); }, () => openChat(peer));
-  };
   $('chatsClose').onclick = () => env.home();
   $('chatBack').onclick = openChats;
   $('chatSearch').oninput = paintList;

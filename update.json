@@ -1,7 +1,7 @@
 {
- "build": 8,
+ "build": 9,
  "minNative": 2,
- "notes": "Ảnh trong tin nhắn: người nhận xem được, thử trước bằng hình mẫu",
+ "notes": "Gỡ gửi ảnh trong tin nhắn, vì Locket buộc ảnh phải là bài đăng",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 34486,
-   "sha256": "c13e607f384be81c5be5874da3f0241b1d9814cff16c85dbebcf62f7c90124d8"
+   "size": 33727,
+   "sha256": "d478028494a81d77b44ab868bcb704aad0f3dd2db4b510b478a0c37c4397a859"
   },
   {
    "path": "css/effects.css",
@@ -205,13 +205,13 @@
   },
   {
    "path": "index.html",
-   "size": 34531,
-   "sha256": "76ab19454d79011f9a597c07807a6ef4b0d55813ee4c3d4089e2e295da3f68bd"
+   "size": 32303,
+   "sha256": "63d9bf00e384a4b651b3e0d8870fa7fa24ad789175db74881d360901d63800ba"
   },
   {
    "path": "js/app.js",
-   "size": 40081,
-   "sha256": "0bf48777cc1b687da3a227537b31efc258fb376373046a298f7e42baa12b5b95"
+   "size": 40191,
+   "sha256": "0624dacd014625ed752600d2823e9042bf8b1a27531e9398de657d6b74c0953e"
   },
   {
    "path": "js/booth.js",
@@ -230,13 +230,8 @@
   },
   {
    "path": "js/chat.js",
-   "size": 22316,
-   "sha256": "d1133dce92b7d2bdae27acc11d4090a213004ec807b66d4cf8271b26e9245979"
-  },
-  {
-   "path": "js/chatcam.js",
-   "size": 3177,
-   "sha256": "17a2f68a6d5cc3a9d338d8746e307cce252a702e7ca80d5e2fe0ad8c9f234062"
+   "size": 17570,
+   "sha256": "480af7b8c3c6b28e4b4f990badea102fbcc116495b021380009778ec14478c7a"
   },
   {
    "path": "js/chatlook.js",
@@ -250,8 +245,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 21801,
-   "sha256": "576a37ec9fd4cccda810b247b0a2c95c1e47d2045003f0f4f7aeb0d802d49935"
+   "size": 19831,
+   "sha256": "ad98230039ebc5c89ad12a820d8d8bc75f2f7fd2b0dca679ec6de07469cd2903"
   },
   {
    "path": "js/media.js",
@@ -306,7 +301,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "fda390e1e9b9e8b317bb5f8c7352b1c61a25b3d98f414803e9bdf22fb73c1cc1"
+   "sha256": "5f3faea937b0b28b293725a5f90913e7aa0b91e51ae789e78246d2f893e1f8f0"
   }
  ]
 }

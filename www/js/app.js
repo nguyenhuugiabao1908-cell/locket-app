@@ -834,6 +834,7 @@ window.visualViewport?.addEventListener('resize', () => {
 
 /* ---------- Khởi động ---------- */
 initTheme();
+try { localStorage.removeItem('chatphoto.v2'); } catch (_) { /* dấu vết của chức năng đã gỡ */ }
 (async () => {
   history.recover();
   let restored = false;

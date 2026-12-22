@@ -7,7 +7,6 @@
   const json = (data, status = 200, headers = {}) => ({ status, headers, data: JSON.stringify(data) });
   const png = color => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 40, 18, 0, 7); x.fill(); x.fillRect(22, 66, 52, 30); return c.toDataURL('image/png').split(',')[1]; };
   const names = ['Sơn Đức', 'Bẻoooo', 'Trường', 'Nguyệt Anh', 'Thảooo', 'Vannei', 'Lâm', 'Ỏoo', 'huy le', 'lic C', 'Cu Moi'];
-  const posted = window.__mock.posted = [], deleted = window.__mock.deleted = [];
   const wrap = v => v === null ? { nullValue: null } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v }
     : Array.isArray(v) ? { arrayValue: { values: v.map(wrap) } } : typeof v === 'object' ? { mapValue: { fields: fieldsOf(v) } } : /^\d{4}-\d\d-\d\dT/.test(v) ? { timestampValue: v } : { stringValue: v };
   const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, wrap(v)]));
@@ -37,8 +36,6 @@
         const i = Number(uid.split('-')[1]);
         return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '' } : { uid, first_name: names[i], profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
       }
-      if (url.hostname === 'firestore.googleapis.com' && url.pathname.includes('/databases/locket/')) return json({ documents: [...posted].reverse().map(p => ({ name: 'x/entries/e' + p.id, fields: fieldsOf({ canonical_uid: p.id, sent_to_all: flags.forceAll || p.sent_to_all, sent_to_self_only: p.sent_to_self_only }) })) });
-      if (url.pathname === '/deleteMomentV2') { deleted.push(JSON.parse(o.body).data.moment_uid); return json({ result: { status: 200, data: {} } }); }
       if (url.hostname === 'firestore.googleapis.com') {
         const parts = url.pathname.split('/documents/')[1].split('/');
         if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
@@ -77,8 +74,7 @@
         await new Promise(r => setTimeout(r, flags.slowPost || 0));
         if (flags.postRejects) return json({ error: { message: 'x' } }, flags.postRejects);
         if (flags.postNoId) return json({ result: { data: {} } });
-        posted.push({ ...JSON.parse(o.body).data, id: 'moment-' + (posted.length + 1) });
-        return json({ result: { data: { canonical_uid: 'moment-' + posted.length }, status: 200 } });
+        return json({ result: { data: { canonical_uid: 'moment-1' }, status: 200 } });
       }
       return json({}, 404);
     },
