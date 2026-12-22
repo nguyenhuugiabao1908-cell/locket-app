@@ -320,6 +320,14 @@ export class Locket {
     return result.data?.conversation_uid || null;
   }
 
+  /**
+   * Đưa ảnh lên để gắn vào tin nhắn. Locket chỉ nhận ảnh trong chat qua một khoảnh khắc,
+   * nên khoảnh khắc này luôn ở chế độ "chỉ mình tôi": không ai khác thấy nó trên màn Locket.
+   */
+  chatPhoto(thumbnail) {
+    return this.post({ thumbnail, video: null, caption: '', icon: '', colors: [], textColor: '#FFFFFF', private: true });
+  }
+
   markRead(conversation) { return this.api('markAsRead', { conversation_uid: conversation, send_read_receipt: true }); }
   deleteMessage(conversation, message) { return this.api('deleteChatMessage', { conversation_uid: conversation, message_uid: message }); }
   react(conversation, message, emoji) {
@@ -391,11 +399,9 @@ export class Locket {
 
   /**
    * Đăng bài. thumbnail = { base64, size }, video = { fileId, size } (nếu là video).
-   * recipients: gửi riêng cho các uid này; để trống thì theo private (chỉ mình tôi hoặc tất cả bạn bè).
    * onStage('upload' | 'post') cho biết đã tới đâu; sau 'post' thì không được tự gửi lại.
    */
-  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe, recipients = [] }, onStage) {
-    if (onlyMe && recipients.length) throw new Error('Người nhận không hợp lệ.');
+  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe }, onStage) {
     onStage?.('upload');
     const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
     const videoUrl = video ? await this.upload('video', video, video.size) : null;
@@ -403,8 +409,8 @@ export class Locket {
       ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
       : [];
     const payload = {
-      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe && !recipients.length,
-      recipients, md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
+      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe,
+      recipients: [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
     };
     if (videoUrl) payload.video_url = videoUrl;
     onStage?.('post');

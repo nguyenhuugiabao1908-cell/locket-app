@@ -101,16 +101,17 @@ async def main():
         await page.click('#chatBack'); await page.click('#chatList .talk:has-text("Sơn Đức")'); await page.wait_for_function('()=>document.getElementById("chatBack2").style.backgroundImage.includes("blob:")'); check(True,'dùng cho mọi người')
         await page.click('#chatLook'); await page.click('#lookReset'); await page.click('#lookDone'); check(not await m('document.getElementById("chat").classList.contains("has-back")'),'về mặc định')
         await page.click('#chatBack'); await page.click('#chatList .talk:has-text("Nguyệt Anh")')
-        # chụp ảnh gửi riêng
-        await page.click('#chatCamera'); await page.wait_for_selector('#home:not([hidden])'); check(await page.text_content('#directName')=='Gửi Nguyệt Anh' and await page.locator('#friendsOpen').is_hidden(),'chụp để gửi riêng'); await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await shot('direct-home')
-        await page.click('#directPill'); check(await page.locator('#chat').is_visible(),'thôi gửi thì về tin nhắn'); await page.click('#chatCamera'); await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0')
-        await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); check(await page.locator('#targets').is_hidden(),'không chọn nhầm người nhận'); await shot('direct-editor')
-        await page.click('#send'); await wait_title('Gửi ảnh này nhé? 💌'); await shot('direct-confirm'); await press('Gửi ngay'); await wait_title('Gửi xong rồi nè! 💌')
-        post=json.loads([r for r in await m('__mock.log') if 'postMomentV2' in r['url']][-1]['body'])['data']; check(post['recipients']==['uid-3'] and post['sent_to_all'] is False and post['sent_to_self_only'] is False,'chỉ gửi cho đúng một người')
-        msg=json.loads([r for r in await m('__mock.log') if 'sendChatMessageV2' in r['url']][-1]['body'])['data']; check(msg['moment_uid']=='moment-1' and msg['receiver_uid']=='uid-3','ảnh gắn vào tin nhắn')
-        await press('Về tin nhắn'); await page.wait_for_function('()=>document.querySelectorAll(".moment-photo").length>=2'); check(await page.locator('#chat').is_visible() and await m('document.getElementById("directPill").hidden'),'gửi xong về cuộc trò chuyện, tắt chế độ gửi riêng')
-        await page.click('#chatCamera'); await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await m('__mock.flags.chatFails=true'); n=await m('__mock.log.filter(r=>r.url.includes("postMomentV2")).length'); await page.click('#send'); await press('Gửi ngay'); await wait_title('Gửi xong rồi nè! 💌')
-        check('Không cần gửi lại' in await page.text_content('#modalNote') and await m('__mock.log.filter(r=>r.url.includes("postMomentV2")).length')==n+1,'lỗi gắn tin nhắn thì không đăng lại ảnh'); await m('__mock.flags.chatFails=false'); await press('Về tin nhắn'); await page.wait_for_function('()=>document.querySelectorAll("#chatRows .msg").length>5')
+        # chụp ảnh trong tin nhắn: tách hẳn khỏi màn đăng bài
+        ready="()=>document.getElementById('ccVideo').videoWidth>0"
+        await page.click('#chatCamera'); await page.wait_for_function(ready); await page.wait_for_timeout(300); check(await page.locator('#home').is_hidden() and await page.text_content('#ccTo')=='Gửi riêng cho Nguyệt Anh','camera riêng trong tin nhắn'); await shot('cc-aim')
+        await page.click('#ccShutter'); await page.wait_for_selector('#ccReview:not([hidden])'); await page.click('#ccAgain'); await page.wait_for_function(ready); await page.wait_for_timeout(300); check(await page.locator('#ccShoot').is_visible(),'chụp lại')
+        await page.click('#ccShutter'); await page.fill('#ccText','Xem nè'); await shot('cc-review'); await page.click('#ccSend'); await page.wait_for_selector('#chat:not([hidden])'); check(await page.locator('.mine .moment-photo').count()>=1,'ảnh hiện ngay trong tin nhắn'); await page.wait_for_function('()=>__mock.chats.c1.messages.at(-1).reply_moment&&!document.querySelector(".msg.sending")'); await shot('cc-sent')
+        async def posts(): return [json.loads(r['body'])['data'] for r in await m('__mock.log') if 'postMomentV2' in r['url']]
+        check(all(q['sent_to_all'] is False and q['sent_to_self_only'] is True and q['recipients']==[] for q in await posts()) and len(await posts())==1,'ảnh gửi riêng không bao giờ lên màn chung')
+        msg=json.loads([r for r in await m('__mock.log') if 'sendChatMessageV2' in r['url']][-1]['body'])['data']; check(msg['moment_uid']=='moment-1' and msg['receiver_uid']=='uid-3' and msg['msg']=='Xem nè','ảnh và lời nhắn tới đúng người')
+        await m('__mock.flags.chatFails=true'); await page.click('#chatCamera'); await page.set_input_files('#ccInput','/tmp/wide.jpg'); await page.wait_for_selector('#ccReview:not([hidden])'); await page.click('#ccSend'); await page.wait_for_selector('.msg.failed'); n=len(await posts())
+        await m('__mock.flags.chatFails=false'); await page.click('.msg.failed .bubble-text'); await page.wait_for_function('()=>!document.querySelector(".msg.failed,.msg.sending")'); check(len(await posts())==n==2,'gửi lại không tải ảnh lần nữa')
+        await page.click('#chatCamera'); await page.wait_for_function(ready); await page.click('#ccClose'); check(await page.locator('#chat').is_visible() and await m('document.getElementById("ccVideo").srcObject===null'),'thoát camera về tin nhắn')
         await m('(document.body.classList.add("typing"),document.documentElement.style.setProperty("--kb","336px"))'); await shot('chat-keyboard')
         check(await m('document.getElementById("chatInput").getBoundingClientRect().bottom')<852-336,'ô nhắn tin nằm trên bàn phím'); await m('document.body.classList.remove("typing")')
         await page.click('#chatBack'); await m('__mock.flags.noOrder=true'); await page.click('#chatList .talk >> nth=0'); await page.wait_for_function('()=>document.getElementById("chatRows").textContent.includes("Tin vừa tới")'); check(await m('(()=>{const t=document.getElementById("chatRows").textContent;return t.indexOf("Tin cũ số 3")<t.indexOf("Hôm nay đi đâu")&&t.indexOf("Hôm nay đi đâu")<t.indexOf("Tin vừa tới")})()'),'máy chủ không cho sắp xếp vẫn đúng thứ tự')
@@ -147,7 +148,7 @@ async def main():
         put=[r for r in log if r['method']=='PUT'][-1]; check(put['bodyHead'].startswith('RIFF') and 'WEBP' in put['bodyHead'],'tải lên đúng định dạng WebP')
         ov=post['overlays'][0]['data']; check(ov['text']=='Đi chơi cuối tuần' and ov['icon']['data']=='🏖️' and ov['text_color']=='#FFEE00' and ov['background']['colors']==['#4776E6','#8E54E9'],'overlay đúng chữ, emoji, màu')
         await press('Tuyệt vời'); await page.wait_for_selector('#home:not([hidden])')
-        check(await page.text_content('#historyCount')=='3','đếm lịch sử')
+        check(await page.text_content('#historyCount')=='1','đếm lịch sử')
         # hiệu ứng
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
         await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tuyết rơi")'); await page.wait_for_timeout(600); await shot('editor-motion')
@@ -224,7 +225,7 @@ async def main():
         for i in range(4):
             await page.set_input_files('#boothInput',f'/tmp/p{i}.png'); await page.wait_for_timeout(200)
         await shot('booth-edit')
-        await page.click('#boothSave'); await page.wait_for_timeout(300); check(len(await m('__mock.shared'))==1,'lưu PNG')
+        await page.click('#boothSave'); await page.wait_for_function('()=>__mock.shared.length===1',timeout=8000); check(len(await m('__mock.shared'))==1,'lưu PNG')
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
         await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); await press('Tuyệt vời')

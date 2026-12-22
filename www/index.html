@@ -67,7 +67,6 @@
   <header class="topbar">
     <button class="round" id="menuOpen" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
     <button class="pill-btn" id="friendsOpen"><svg><use href="#i-friends"/></svg><span id="friendCount">Bạn bè</span></button>
-    <button class="pill-btn direct" id="directPill" aria-label="Thôi gửi riêng, về tin nhắn" hidden><svg><use href="#i-send"/></svg><span id="directName"></span><svg class="x"><use href="#i-close"/></svg></button>
     <button class="round avatar" id="accountOpen" aria-label="Tài khoản"><span id="avatar">✦</span></button>
   </header>
   <div class="viewfinder">
@@ -139,7 +138,6 @@
   </div>
   <footer class="send-bar">
     <div class="segments target" id="targets"><button data-target="self" aria-selected="true"><svg><use href="#i-lock"/></svg>Chỉ mình tôi</button><button data-target="friends" aria-selected="false"><svg><use href="#i-friends"/></svg>Tất cả bạn bè</button></div>
-    <div class="direct-target" id="directTarget" hidden><svg><use href="#i-chat"/></svg><span id="directTargetName"></span></div>
     <button class="send" id="send" aria-label="Đăng lên Locket"><svg><use href="#i-send"/></svg></button>
   </footer>
 </section>
@@ -163,6 +161,26 @@
   </div>
   <div class="chat-quick" id="chatQuick"></div>
   <div class="composer"><button class="round cam" id="chatCamera" aria-label="Chụp ảnh gửi bạn này"><svg><use href="#i-camera"/></svg></button><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
+</section>
+
+<!-- Chụp ảnh trong tin nhắn -->
+<section id="chatCam" class="screen" hidden>
+  <header class="topbar"><button class="round" id="ccClose" aria-label="Quay lại tin nhắn"><svg><use href="#i-close"/></svg></button><strong id="ccName"></strong><button class="chip-btn" id="ccTimer" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="ccTimerLabel">Tắt</span></button></header>
+  <div class="viewfinder" id="ccFrame">
+    <video id="ccVideo" autoplay playsinline muted></video>
+    <canvas id="ccShot" hidden></canvas>
+    <div class="camera-off" id="ccOff" hidden><p>Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh từ máy.</p><button class="soft" id="ccRetry">Thử lại</button></div>
+    <div class="countdown" id="ccCount" hidden></div>
+    <div class="flash" id="ccFlash" hidden></div>
+  </div>
+  <p class="cc-to"><svg><use href="#i-lock"/></svg><span id="ccTo"></span></p>
+  <div class="shutter-row cam-row" id="ccShoot">
+    <button class="side" id="ccPick" aria-label="Chọn ảnh từ máy"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Từ máy</small></button>
+    <button class="shutter" id="ccShutter" aria-label="Chụp"><i></i></button>
+    <button class="side" id="ccFlip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
+  </div>
+  <div class="composer cc-review" id="ccReview" hidden><button class="round cam" id="ccAgain" aria-label="Chụp lại"><svg><use href="#i-flip"/></svg></button><input id="ccText" maxlength="1000" placeholder="Thêm lời nhắn…"><button class="send small" id="ccSend" aria-label="Gửi ảnh"><svg><use href="#i-send"/></svg></button></div>
+  <input type="file" id="ccInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
 </section>
 
 <!-- PhotoBooth: chụp từng ô -->

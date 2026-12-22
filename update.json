@@ -1,7 +1,7 @@
 {
- "build": 6,
+ "build": 7,
  "minNative": 2,
- "notes": "Khung PhotoBooth vẽ mới, gửi ảnh riêng trong tin nhắn, tùy chỉnh khung tin nhắn",
+ "notes": "Sửa lỗi: ảnh gửi trong tin nhắn không còn lên màn chung, có camera riêng",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 34289,
-   "sha256": "e7ba48ad46d646086dba275df1f79b3eb3eadf5b88d14ab1d178ede87ea27c72"
+   "size": 34486,
+   "sha256": "c13e607f384be81c5be5874da3f0241b1d9814cff16c85dbebcf62f7c90124d8"
   },
   {
    "path": "css/effects.css",
@@ -205,13 +205,13 @@
   },
   {
    "path": "index.html",
-   "size": 33034,
-   "sha256": "558c811221b028d3cf8062f7345e128c50cd5a8baa1d0a63e0c83c103f1fa8fd"
+   "size": 34531,
+   "sha256": "76ab19454d79011f9a597c07807a6ef4b0d55813ee4c3d4089e2e295da3f68bd"
   },
   {
    "path": "js/app.js",
-   "size": 42045,
-   "sha256": "62d729e932e932d00c96d0c63b09664b3b0cb48b534cc1f72438804c29becc0d"
+   "size": 40081,
+   "sha256": "0bf48777cc1b687da3a227537b31efc258fb376373046a298f7e42baa12b5b95"
   },
   {
    "path": "js/booth.js",
@@ -230,8 +230,13 @@
   },
   {
    "path": "js/chat.js",
-   "size": 17682,
-   "sha256": "e08585bce694693cf4a3fb41d6ff1119e8cabf53cd71705a84a5dabf2d9ed3bd"
+   "size": 19162,
+   "sha256": "4dc32aeeebe288728369253ae530a6b63cefb56025eb10324723aecf352359c0"
+  },
+  {
+   "path": "js/chatcam.js",
+   "size": 3177,
+   "sha256": "17a2f68a6d5cc3a9d338d8746e307cce252a702e7ca80d5e2fe0ad8c9f234062"
   },
   {
    "path": "js/chatlook.js",
@@ -245,8 +250,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 20116,
-   "sha256": "011dddc04a6c59f33eb6b6ab7b30d9cd1cb377d56070f0fdbccf7d31377f73d7"
+   "size": 20258,
+   "sha256": "41e8f65facb539d3b342c02cbb177d16dcf002593461874a9a6d2b5a6a1d037e"
   },
   {
    "path": "js/media.js",
@@ -301,7 +306,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "f38d03dd0ad867aba848e890062d8907801e053b22ee485010c44cb51816557b"
+   "sha256": "83f4bcd62438b243e0771561d16969b249ec2cdbe387bfc4d32ba3d01140e660"
   }
  ]
 }

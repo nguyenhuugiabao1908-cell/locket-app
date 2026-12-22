@@ -1,5 +1,7 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
 import { applyLook, initLook } from './chatlook.js';
+import { initChatCam, openChatCam, closeChatCam } from './chatcam.js';
+import { encodeWebp } from './media.js';
 import { $, el, show, openSheet, closeSheets, toast, ask } from './ui.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
@@ -127,6 +129,7 @@ export function openChats() {
   schedule();
 }
 
+const locals = new Map();   // mã tin -> ảnh vừa chụp, hiện ngay trong lúc chờ máy chủ
 /** Ảnh khoảnh khắc kèm tin nhắn; tải xong thì vẽ lại. */
 const photos = new Map();
 function momentPhoto(url) {
@@ -182,7 +185,7 @@ function paintThread(stick) {
     const tail = !next || next.sender !== message.sender || new Date(next.at) - date > 300000;
     const bubble = el('button', { type: 'button', className: 'bubble-text', onclick: () => pick(message) });
     const text = clean(message.text);
-    const photo = message.photo && momentPhoto(message.photo);
+    const photo = (message.photo && momentPhoto(message.photo)) || locals.get(message.token);
     if (photo) bubble.append(el('img', { className: 'moment-photo', src: photo, alt: 'Khoảnh khắc' }));
     else if (message.moment) bubble.append(el('span', { className: 'moment', textContent: '📷 Khoảnh khắc' }));
     if (text) bubble.append(el('span', { textContent: text }));
@@ -264,8 +267,14 @@ async function deliver(message) {
   message.state = 'sending';
   paintThread(true);
   try {
-    const id = await env.locket.sendMessage(thread.peer, message.text, message.token);
+    if (message.canvas && !message.momentId) {
+      message.momentId = await env.locket.chatPhoto(await encodeWebp(message.canvas));
+      if (mine !== run) return;
+      if (!message.momentId) throw new Error('Locket chưa nhận ảnh.');
+    }
+    const id = await env.locket.sendMessage(thread.peer, message.text, message.token, message.momentId || null);
     if (mine !== run) return;
+    message.canvas = null;
     thread.id ||= id;
     message.state = 'sent';
   } catch (error) {
@@ -276,7 +285,23 @@ async function deliver(message) {
   }
   if (thread !== open) return;
   paintThread(true);
-  refreshThread();
+  await refreshThread();
+  if (!message.momentId || message.state !== 'sent') return;
+  // Kiểm lại với máy chủ: tin có thật sự kèm ảnh không.
+  const arrived = thread.messages.find(m => m.token === message.token);
+  if (arrived && !arrived.moment && !arrived.photo) {
+    locals.delete(message.token);
+    paintThread();
+    toast('Tin đã gửi nhưng Locket không kèm ảnh.');
+  }
+}
+
+function sendPhoto(canvas, text) {
+  const message = { id: null, token: crypto.randomUUID().toUpperCase(), sender: env.locket.session.uid, text, at: new Date().toISOString(), reactions: [], canvas, moment: true };
+  if (locals.size > 20) locals.delete(locals.keys().next().value);
+  locals.set(message.token, canvas.toDataURL('image/jpeg', 0.8));
+  open.pending.push(message);
+  deliver(message);
 }
 
 function sendText(raw) {
@@ -359,6 +384,8 @@ export function resetChat() {
   conversations = [];
   people = new Map();
   photos.clear();
+  locals.clear();
+  closeChatCam();
   open = picked = null;
   loadedList = false;
   for (const id of ['chatList', 'chatOthers', 'chatRows']) $(id).replaceChildren();
@@ -370,9 +397,13 @@ export const friendsChanged = () => env && repaint();
 export function initChat(handlers) {
   env = handlers;
   initLook();
+  initChatCam();
   $('chatLook').onclick = () => openSheet('lookSheet');
   $('lookDone').onclick = closeSheets;
-  $('chatCamera').onclick = () => env.camera({ uid: open.peer, name: person(open.peer).name || 'bạn này' });
+  $('chatCamera').onclick = () => {
+    const { peer } = open;
+    openChatCam(person(peer).name || 'bạn này', (canvas, text) => { openChat(peer); sendPhoto(canvas, text); }, () => openChat(peer));
+  };
   $('chatsClose').onclick = () => env.home();
   $('chatBack').onclick = openChats;
   $('chatSearch').oninput = paintList;
