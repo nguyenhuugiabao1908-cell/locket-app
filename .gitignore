@@ -1,0 +1,8 @@
+node_modules/
+build/
+Payload/
+*.ipa
+*.p12
+*.mobileprovision
+*.log
+__pycache__/

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' capacitor:">
+<title>Khoảnh Khắc</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.8c2.2.7 3.5 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-booth" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<div id="splash" class="screen center"><div class="logo big"></div></div>
+
+<!-- Đăng nhập -->
+<section id="login" class="screen scroll" hidden>
+  <header class="brand"><div class="logo"></div><strong>Khoảnh Khắc</strong><span class="badge">Riêng tư trên máy của bạn</span></header>
+  <h1>Đăng khoảnh khắc<br><span class="gradient-text">theo cách của bạn.</span></h1>
+  <figure class="art">
+    <img src="img/login.jpg" alt="">
+    <figcaption class="art-pill">💜 Người đẹp nhất thế gian ✨</figcaption>
+  </figure>
+  <form id="loginForm" class="card">
+    <label class="field"><span>Email Locket</span><input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Nhập email của bạn" required></label>
+    <label class="field"><span>Mật khẩu</span>
+      <span class="input-row"><input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+      <button type="button" class="icon-btn" id="passwordToggle" aria-label="Hiện mật khẩu"><svg><use href="#i-eye"/></svg></button></span></label>
+    <label class="check"><input type="checkbox" id="remember" checked> Nhớ đăng nhập trên máy này</label>
+    <p class="hint">Mật khẩu chỉ gửi tới dịch vụ đăng nhập của Locket và không được lưu. Phiên đăng nhập được cất trong Keychain.</p>
+    <p class="error" id="loginError" role="alert" hidden></p>
+    <button class="primary" id="loginButton">Kết nối tài khoản</button>
+  </form>
+  <p class="hint center-text">Ứng dụng cá nhân, không phải ứng dụng chính thức của Locket.</p>
+</section>
+
+<!-- Màn chụp -->
+<section id="home" class="screen" hidden>
+  <header class="topbar">
+    <button class="round" id="menuOpen" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+    <button class="pill-btn" id="friendsOpen"><svg><use href="#i-friends"/></svg><span id="friendCount">Bạn bè</span></button>
+    <button class="round avatar" id="accountOpen" aria-label="Tài khoản"><span id="avatar">✦</span></button>
+  </header>
+  <div class="viewfinder">
+    <video id="camera" autoplay playsinline muted></video>
+    <div class="camera-off" id="cameraOff" hidden><p id="cameraMessage"></p><button class="soft" id="cameraRetry">Thử lại</button></div>
+    <button class="chip left" id="timerButton" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="timerLabel">Tắt</span></button>
+    <div class="countdown" id="countdown" hidden></div>
+  </div>
+  <div class="shutter-row">
+    <button class="side" id="pickImage" aria-label="Chọn ảnh"><svg><use href="#i-image"/></svg><small>Ảnh</small></button>
+    <button class="side" id="pickVideo" aria-label="Chọn hoặc quay video"><svg><use href="#i-video"/></svg><small>Video</small></button>
+    <button class="shutter" id="shutter" aria-label="Chụp"></button>
+    <button class="side" id="boothOpen" aria-label="PhotoBooth"><svg><use href="#i-booth"/></svg><small>Booth</small></button>
+    <button class="side" id="flip" aria-label="Đổi camera"><svg><use href="#i-flip"/></svg><small>Đổi</small></button>
+  </div>
+  <button class="history-btn" id="historyOpen"><span class="count" id="historyCount">0</span> Lịch sử <svg><use href="#i-down"/></svg></button>
+  <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+  <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-m4v" hidden>
+</section>
+
+<!-- Chỉnh và gửi -->
+<section id="editor" class="screen" hidden>
+  <header class="topbar">
+    <button class="round" id="editorClose" aria-label="Bỏ bài này"><svg><use href="#i-close"/></svg></button>
+    <strong id="editorTitle">Gửi đến…</strong>
+    <span class="round ghost"></span>
+  </header>
+  <div class="viewfinder" id="stage">
+    <canvas id="stageCanvas" width="1080" height="1080"></canvas>
+    <div class="caption-pill" id="pill"><canvas id="pillMotion" hidden></canvas><span id="pillText"></span></div>
+    <div class="video-bar" id="videoBar" hidden>
+      <button id="videoPlay">Tạm dừng</button><input type="range" id="videoSeek" min="0" max="1000" value="0" aria-label="Vị trí video"><output id="videoTime">0:00</output><button id="videoMute">Bật tiếng</button>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="text" aria-selected="true">Chữ</button><button data-tab="color">Màu</button><button data-tab="motion">Hiệu ứng</button><button data-tab="crop">Cắt ảnh</button>
+  </nav>
+  <div class="panels">
+    <div data-panel="text">
+      <div class="caption-input"><textarea id="caption" maxlength="300" rows="2" placeholder="Một chút dễ thương hôm nay..."></textarea><small id="captionCount"></small></div>
+      <div class="input-row"><input id="icon" maxlength="16" placeholder="Emoji"><button type="button" class="soft" id="emojiOpen">☺ Chọn emoji</button><button type="button" class="soft" id="emojiClear" aria-label="Xóa emoji">×</button></div>
+      <div class="emoji-quick" id="emojiQuick"></div>
+    </div>
+    <div data-panel="color" hidden>
+      <h4>Nền</h4><div class="dots" id="backgroundColors"></div>
+      <h4>Chữ</h4><div class="dots" id="textColors"></div>
+      <h4>Phối</h4><div class="dots" id="gradients"></div>
+      <div class="grid2">
+        <button class="soft" data-color="colorA" data-solid="1">Tùy chỉnh nền</button><button class="soft" data-color="textColor">Tùy chỉnh chữ</button>
+        <button class="soft" data-color="colorA">Màu đầu <i class="swatch-dot" id="startDot"></i></button><button class="soft" data-color="colorB">Màu cuối <i class="swatch-dot" id="endDot"></i></button>
+      </div>
+    </div>
+    <div data-panel="motion" hidden>
+      <div class="segments" id="effects"></div>
+      <div id="motionSliders"></div>
+      <p class="hint" id="motionHint"></p>
+    </div>
+    <div data-panel="crop" hidden>
+      <div class="slider"><span>Phóng to <output id="zoomValue">100%</output></span><span class="zoom-row"><button type="button" class="soft" id="zoomOut" aria-label="Thu nhỏ">−</button><input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><button type="button" class="soft" id="zoomIn" aria-label="Phóng to">+</button></span></div>
+      <button class="soft" id="cropReset">Đặt lại</button>
+      <p class="hint" id="cropHint">Kéo khung để căn vị trí, chụm hai ngón để phóng. Phần đang thấy là phần được gửi.</p>
+    </div>
+  </div>
+  <footer class="send-bar">
+    <div class="segments target" id="targets"><button data-target="self" aria-selected="true">🔒 Chỉ mình tôi</button><button data-target="friends" aria-selected="false">👥 Tất cả bạn bè</button></div>
+    <button class="send" id="send" aria-label="Đăng lên Locket"><svg><use href="#i-send"/></svg></button>
+  </footer>
+</section>
+
+<!-- PhotoBooth -->
+<section id="booth" class="screen scroll" hidden>
+  <header class="topbar"><button class="round" id="boothClose" aria-label="Đóng PhotoBooth"><svg><use href="#i-close"/></svg></button><strong>PhotoBooth</strong><span class="round ghost"></span></header>
+  <div id="boothLibrary">
+    <p class="hint center-text">Chọn một khung để ghép ảnh.</p>
+    <div class="booth-grid" id="boothCatalog"></div>
+    <p class="error" id="boothCatalogStatus" hidden></p>
+  </div>
+  <div id="boothEditor" hidden>
+    <button class="soft" id="boothBack">← Quay lại khung</button>
+    <h3 id="boothName"></h3><p class="hint" id="boothState"></p>
+    <canvas id="boothCanvas" width="1080" height="1080"></canvas>
+    <div class="segments" id="boothSlots"></div>
+    <div class="grid2">
+      <button class="soft" id="boothPick">Chọn ảnh</button><button class="soft" id="boothDelete">Xóa ảnh</button>
+      <button class="soft danger" id="boothDeleteAll">Xóa tất cả ảnh</button><button class="soft" id="boothSave">Lưu ảnh PNG</button>
+    </div>
+    <label class="slider"><span>Phóng <output id="boothZoomValue">100%</output></span><input type="range" id="boothZoom" min="1" max="4" step="0.01" value="1"></label>
+    <p class="hint" id="boothStatus" role="status"></p>
+    <button class="primary" id="boothUse">Dùng ảnh để đăng</button>
+    <input type="file" id="boothInput" accept="image/jpeg,image/png,image/webp" hidden>
+  </div>
+</section>
+
+<!-- Bảng trượt -->
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="sheet" id="menuSheet" hidden>
+  <div class="account-card"><span class="account-avatar" id="menuAvatar">✦</span><div><strong id="accountName">Đang tải hồ sơ…</strong><small id="accountEmail"></small><small id="accountState"></small></div></div>
+  <button class="row" data-menu="booth"><svg><use href="#i-booth"/></svg>PhotoBooth</button>
+  <button class="row" data-menu="history"><svg><use href="#i-clock"/></svg>Lịch sử đăng</button>
+  <button class="row" data-menu="friends"><svg><use href="#i-friends"/></svg>Bạn bè</button>
+  <button class="row" data-menu="qr"><svg><use href="#i-qr"/></svg>Mã QR kết bạn</button>
+  <button class="row" data-menu="reload"><svg><use href="#i-flip"/></svg>Tải lại tài khoản</button>
+  <button class="row danger" data-menu="logout"><svg><use href="#i-logout"/></svg>Đăng xuất</button>
+</aside>
+<aside class="sheet tall" id="friendsSheet" hidden>
+  <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
+  <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
+</aside>
+<aside class="sheet tall" id="historySheet" hidden>
+  <header><h2>Lịch sử đăng</h2><button class="soft danger" id="historyClear">Xóa lịch sử</button></header>
+  <p class="hint">Các lượt gửi từ app này của tài khoản đang đăng nhập. Không lưu ảnh, video hay caption.</p>
+  <p class="hint" id="historyState"></p><div id="historyList"></div><button class="soft" id="historyMore" hidden>Xem thêm</button>
+</aside>
+<aside class="sheet tall" id="qrSheet" hidden>
+  <header><h2>Mã QR kết bạn</h2></header>
+  <img id="qrImage" src="img/qr.png" alt="Mã QR kết bạn">
+  <p class="center-text">Quét QR để kết bạn với mình</p>
+  <button class="soft wide" id="qrChange">Đổi ảnh QR</button><input type="file" id="qrInput" accept="image/*" hidden>
+</aside>
+<aside class="sheet tall" id="emojiSheet" hidden>
+  <header><h2>Chọn biểu tượng</h2><button class="soft" id="emojiDone">Xong</button></header>
+  <div class="chips" id="emojiCategories"></div><div class="emoji-grid" id="emojiGrid"></div>
+</aside>
+<aside class="sheet tall" id="colorSheet" hidden>
+  <header><h2 id="colorTitle">Chọn màu</h2></header>
+  <div class="segments" id="colorTabs"><button data-color-tab="grid" aria-selected="true">Lưới màu</button><button data-color-tab="sliders" aria-selected="false">Thanh trượt</button></div>
+  <div id="colorGrid" class="color-grid"></div>
+  <div id="colorSliders" hidden>
+    <label class="slider"><span>Tông màu</span><input type="range" id="hue" min="0" max="359"></label>
+    <label class="slider"><span>Độ rực</span><input type="range" id="saturation" min="0" max="100"></label>
+    <label class="slider"><span>Độ sáng</span><input type="range" id="lightness" min="0" max="100"></label>
+  </div>
+  <div class="input-row"><i class="swatch-dot big" id="colorPreview"></i><input id="colorHex" maxlength="7" autocapitalize="characters" autocorrect="off"></div>
+  <div class="grid2"><button class="soft" id="colorCancel">Hủy</button><button class="primary" id="colorApply">Áp dụng</button></div>
+</aside>
+
+<!-- Hộp thoại -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-icon" id="modalIcon"></div>
+    <h2 id="modalTitle"></h2><p id="modalText"></p>
+    <canvas id="modalPreview" width="1080" height="1080" hidden></canvas>
+    <div class="progress" id="modalProgress" hidden><i></i></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="magic" id="magic" hidden>
+  <div class="magic-emblem"><span class="magic-ring"></span><span class="logo big"></span><b class="magic-check">✓</b></div>
+  <p id="magicStatus" role="status"></p>
+  <div class="progress"><i id="magicFill"></i></div>
+  <output id="magicPercent">0%</output>
+  <small>Chạm để bỏ qua</small>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

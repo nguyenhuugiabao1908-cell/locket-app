@@ -1,0 +1,64 @@
+# Khoảnh Khắc — app iPhone đăng khoảnh khắc lên Locket
+
+App không chính thức. Không cần máy chủ, không cần mở web: app gọi thẳng Locket từ điện thoại.
+
+## 1. Build ra file IPA (làm trên GitHub, không cần máy Mac)
+
+1. Cài **GitHub Desktop** trên Windows và đăng nhập.
+2. Trong GitHub Desktop chọn **File → Add local repository**, trỏ vào `D:\Donwloads\KhoanhKhac_app`, bấm **create a repository**, rồi **Publish repository**. Nhớ **giữ dấu tích "Keep this code private"**: trong app có ảnh và mã QR của bạn.
+3. Thêm file build (bản trên ổ D chưa có file này): mở repo trên web → **Add file → Create new file** → ô tên gõ đúng `.github/workflows/build-ipa.yml` → dán toàn bộ nội dung file `build-ipa.yml` Claude gửi trong chat → **Commit changes**.
+4. Mở tab **Actions** → **Build IPA**. Nó tự chạy sau bước 3 (hoặc bấm **Run workflow**).
+5. Chạy xong (dấu tích xanh), kéo xuống mục **Artifacts**:
+   - `KhoanhKhac-unsigned`: tải về, giải nén được file `.ipa`.
+   - `man-hinh-may-ao`: ảnh chụp app mở trên iPhone ảo, để xem nó có khởi động được không.
+6. Nếu có dấu ✗ đỏ: mở bước bị lỗi, chụp hoặc sao chép đoạn có chữ `error:` rồi gửi lại cho Claude.
+
+Repo riêng tư có giới hạn số phút build miễn phí mỗi tháng, máy macOS tính nhanh hết hơn. Không cần build lại nếu không đổi code.
+
+## 2. Ký và cài lên iPhone
+
+File IPA **chưa ký**. Ký bằng chứng chỉ của bạn qua công cụ bạn quen dùng (ESign, GBox, Feather, Sideloadly…).
+Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai, và không đưa chúng vào repo.
+
+## 3. Lần chạy đầu
+
+1. Đăng nhập bằng email và mật khẩu Locket.
+2. Cho phép camera (và micro khi quay video).
+3. **Đăng thử một ảnh ở chế độ "Chỉ mình tôi"** (mặc định), rồi mở Locket xem bài có lên đúng không.
+4. Thử lần lượt: video, hiệu ứng mưa/tuyết/nắng, PhotoBooth.
+
+## Chức năng và chỗ tìm
+
+| Chức năng | Ở đâu trong app |
+| --- | --- |
+| Đăng nhập, hiện/ẩn mật khẩu, nhớ đăng nhập, hiệu ứng chuyển cảnh | Màn đầu |
+| Chụp ảnh, đổi camera, hẹn giờ 3s/10s | Màn chính |
+| Chọn ảnh, chọn hoặc quay video | Nút Ảnh, Video |
+| Caption 300 ký tự, emoji nhanh và bảng emoji | Tab Chữ |
+| Màu nền, màu chữ, 8 kiểu phối, bảng màu tùy chỉnh | Tab Màu |
+| Mưa / tuyết / nắng, 5 thanh chỉnh (video 5 giây) | Tab Hiệu ứng |
+| Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Cắt ảnh |
+| Phát, tua, bật/tắt tiếng video | Trên khung video |
+| Chỉ mình tôi / Tất cả bạn bè, xác nhận, tiến trình, thử lại | Thanh gửi |
+| PhotoBooth 9 khung, lưu PNG, dùng để đăng | Nút Booth |
+| Bạn bè (số lượng, danh sách, tải lại) | Nút trên cùng |
+| Hồ sơ, email che bớt, đăng xuất | Menu |
+| Mã QR kết bạn (đổi ảnh được) | Menu |
+| Lịch sử đăng, xem thêm, xóa | Nút Lịch sử |
+
+## Không có trong app
+
+- Link công khai qua Cloudflare và trang quản trị: chỉ có ý nghĩa với bản web.
+- Lời nhạc: bản web hiện tại cũng chưa có giao diện cho phần này.
+- Sticker, bộ lọc, chat: web không có.
+
+## Cần biết
+
+- Locket có thể thay đổi máy chủ bất cứ lúc nào làm app ngừng gửi được. Dùng app ngoài cũng có thể bị Locket hạn chế tài khoản.
+- Giữ app mở khi đang tạo hiệu ứng hoặc nén video.
+- Đăng xuất hoặc "không nhớ đăng nhập" sẽ không giữ phiên. Phiên được cất trong Keychain của iPhone, mật khẩu không được lưu.
+
+## Cho người sửa code
+
+- Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`.
+- Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

@@ -1,0 +1,161 @@
+import asyncio, base64, json, subprocess, sys, io, time
+from playwright.async_api import async_playwright
+from PIL import Image, ImageDraw
+
+ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
+def make_images():
+    im=Image.new('RGB',(1600,1200),'#2b6f8f'); d=ImageDraw.Draw(im)
+    d.ellipse((500,250,1100,850),fill='#f4c95d'); d.rectangle((0,850,1600,1200),fill='#1f4d3a'); d.rectangle((0,0,200,1200),fill='#d1495b')
+    im.save('/tmp/wide.jpg',quality=92)
+    for i,c in enumerate(['#d1495b','#00798c','#edae49','#66a182']):
+        im=Image.new('RGB',(900,900),c); d=ImageDraw.Draw(im); d.ellipse((250,200,650,600),fill='white'); im.save(f'/tmp/p{i}.png')
+
+async def main():
+    make_images()
+    server=subprocess.Popen([sys.executable,'-m','http.server','8765','--bind','127.0.0.1','-d',f'{ROOT}/www'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    time.sleep(1)
+    errors=[]
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+        ctx=await b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,permissions=['camera'])
+        await ctx.add_init_script(path=f'{ROOT}/tests/mock.js')
+        page=await ctx.new_page()
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('console',lambda m: m.type in('error','warning') and errors.append(m.text))
+        async def safe():
+            await page.add_style_tag(content=':root{--top:59px;--bottom:34px}')
+        async def shot(name):
+            await page.wait_for_timeout(350); await page.screenshot(path=f'/tmp/shot-{name}.png')
+        async def m(expr): return await page.evaluate(expr)
+        async def title(): return await page.text_content('#modalTitle')
+        async def wait_title(t): await page.wait_for_function('t=>!document.getElementById("modal").hidden&&document.getElementById("modalTitle").textContent===t',arg=t,timeout=60000)
+        async def press(label): await page.click(f'#modalActions button:has-text("{label}")')
+        def check(c,msg):
+            print(('PASS ' if c else 'FAIL ')+msg)
+        await page.goto('http://127.0.0.1:8765/'); await safe()
+        async def inside():
+            return await m('[...document.querySelectorAll(".screen:not([hidden]) .viewfinder")].every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})')
+        await page.wait_for_selector('#login:not([hidden])'); await shot('login')
+        await page.fill('#email','a@b.com'); await page.fill('#password','sai'); await page.click('#loginButton')
+        await page.wait_for_selector('#loginError:not([hidden])')
+        check('không thành công' in await page.text_content('#loginError'),'sai mật khẩu báo lỗi')
+        await page.fill('#password','dung-mat-khau'); await page.click('#loginButton')
+        await page.wait_for_selector('#magic:not([hidden])'); await page.wait_for_timeout(700); await shot('magic')
+        await page.wait_for_selector('#home:not([hidden])')
+        await page.wait_for_function('()=>document.getElementById("friendCount").textContent==="11 người bạn"')
+        await page.wait_for_timeout(800)
+        check(await m('!!localStorage.getItem("kc.session") && !localStorage.getItem("kc.session").includes("dung-mat-khau")'),'phiên lưu trong keychain, không có mật khẩu')
+        await shot('home'); check(await inside(),'khung camera nằm gọn trong màn hình')
+        await page.click('#menuOpen'); await shot('menu')
+        check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
+        await page.click('[data-menu=friends]'); await shot('friends')
+        check(await page.locator('.friend').count()==11,'11 bạn bè')
+        await page.click('#backdrop',position={'x':5,'y':5})
+        await page.click('[data-menu=qr]') if False else None
+        await page.click('#menuOpen'); await page.click('[data-menu=qr]'); await shot('qr'); await page.click('#backdrop',position={'x':5,'y':5})
+        # chụp
+        await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-capture')
+        await page.click('#editorClose'); await page.wait_for_selector('#home:not([hidden])')
+        # chọn ảnh
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-text'); check(await inside(),'khung chỉnh ảnh nằm gọn trong màn hình')
+        await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#emojiQuick button:has-text("🌸")')
+        await page.click('#emojiOpen'); await shot('emoji'); await page.click('#emojiCategories button:has-text("Du lịch")'); await page.click('#emojiGrid button:has-text("🏖️")'); await page.click('#emojiDone')
+        check(await page.text_content('#pillText')=='🏖️ Đi chơi cuối tuần','caption + emoji hiện trên ảnh')
+        await page.click('[data-tab=color]'); await page.click('#gradients button[title="Xanh biển"]'); await shot('editor-color')
+        await page.click('[data-color=textColor]'); await shot('colorpicker'); await page.fill('#colorHex','#ffee00'); await page.click('#colorCancel')
+        check(await m('getComputedStyle(document.getElementById("pill")).color')=='rgb(255, 255, 255)','hủy màu trả lại màu cũ')
+        await page.click('[data-color=textColor]'); await page.fill('#colorHex','#ffee00'); await page.click('#colorApply')
+        check(await m('getComputedStyle(document.getElementById("pill")).color')=='rgb(255, 238, 0)','áp dụng mã HEX')
+        await page.click('[data-tab=crop]')
+        await page.eval_on_selector('#zoom','e=>{e.value=2;e.dispatchEvent(new Event("input"))}')
+        box=await page.locator('#stage').bounding_box()
+        await page.mouse.move(box['x']+100,box['y']+150); await page.mouse.down(); await page.mouse.move(box['x']+900,box['y']+150,steps=5); await page.mouse.up()
+        await shot('editor-crop')
+        await page.click('#zoomIn'); check(await page.text_content('#zoomValue')=='210%','nút + phóng thêm'); await page.click('#zoomOut')
+        px=await m('[...document.getElementById("stageCanvas").getContext("2d").getImageData(20,300,1,1).data]')
+        check(px[0]>180 and px[2]<120,f'kéo hết sang phải thấy mép trái (đỏ) {px}')
+        await page.click('#send'); await wait_title('Xác nhận đăng bài'); await shot('confirm'); await press('Để mình xem lại')
+        check(not any('postMomentV2' in r['url'] for r in await m('__mock.log')),'hủy xác nhận thì không gửi')
+        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!'); await shot('success')
+        log=await m('__mock.log')
+        post=json.loads([r for r in log if 'postMomentV2' in r['url']][-1]['body'])['data']
+        check(post['sent_to_self_only'] is True and post['sent_to_all'] is False,'mặc định chỉ mình tôi')
+        put=[r for r in log if r['method']=='PUT'][-1]; check(put['bodyHead'].startswith('RIFF') and 'WEBP' in put['bodyHead'],'tải lên đúng định dạng WebP')
+        ov=post['overlays'][0]['data']; check(ov['text']=='Đi chơi cuối tuần' and ov['icon']['data']=='🏖️' and ov['text_color']=='#FFEE00' and ov['background']['colors']==['#4776E6','#8E54E9'],'overlay đúng chữ, emoji, màu')
+        await press('Tuyệt vời'); await page.wait_for_selector('#home:not([hidden])')
+        check(await page.text_content('#historyCount')=='1','đếm lịch sử')
+        # hiệu ứng
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
+        await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tuyết rơi")'); await page.wait_for_timeout(600); await shot('editor-motion')
+        await page.click('#targets button[data-target=friends]'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!')
+        w=await m('({f:__mock.lastWriter.frames,w:__mock.lastWriter.width,s:__mock.lastWriter.sample[45]})')
+        check(w['f']==150 and w['w']==1080,'150 khung 1080')
+        open('/tmp/motion-frame.jpg','wb').write(base64.b64decode(w['s']))
+        log=await m('__mock.log'); post=json.loads([r for r in log if 'postMomentV2' in r['url']][-1]['body'])['data']
+        check(post['overlays']==[] and post['sent_to_all'] is True and 'video_url' in post and 'locket-video' in post['video_url'],'hiệu ứng gửi dạng video cho bạn bè, chữ nằm trong video')
+        await press('Tuyệt vời')
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
+        check(await page.locator('#pillMotion').is_visible(),'giữ lựa chọn hiệu ứng cho bài sau')
+        await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tắt")')
+        # lỗi
+        await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa gửi được'); await shot('error'); await press('Đóng')
+        await m('__mock.flags.uploadFails=false; __mock.flags.postNoId=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); await press('Đã hiểu')
+        await m('__mock.flags.postNoId=false; __mock.flags.postRejects=400'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa gửi được'); await press('Đóng')
+        await m('__mock.flags.postRejects=502'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); check(True,'lỗi 5xx sau khi gửi thì báo chưa chắc'); await press('Đã hiểu')
+        await m('__mock.flags.postRejects=false')
+        await page.click('#editorClose')
+        # bàn phím: khung ảnh thu lại, ô caption không bị che
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
+        await m('(document.body.classList.add("typing"),document.documentElement.style.setProperty("--kb","336px"))'); await shot('keyboard')
+        bottom=await m('document.getElementById("caption").getBoundingClientRect().bottom'); check(bottom<852-336,f'ô caption nằm trên bàn phím ({bottom:.0f})')
+        await m('document.body.classList.remove("typing")'); await page.click('#editorClose')
+        # video
+        import os
+        r=subprocess.run('which ffmpeg || python3 -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"',shell=True,capture_output=True,text=True)
+        ff=r.stdout.strip().splitlines()[0] if r.stdout.strip() else None
+        if ff:
+            subprocess.run([ff,'-y','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=30:duration=3','-c:v','libvpx','-b:v','600k','/tmp/v.webm'],check=True)
+            await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700); await shot('editor-video')
+            await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled(),'video không dùng hiệu ứng')
+            await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
+            await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!')
+            crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')
+            log=await m('__mock.log'); post=json.loads([r for r in log if 'postMomentV2' in r['url']][-1]['body'])['data']; check('video_url' in post and post['overlays'],'video kèm caption')
+            check(await m('Object.keys(__mock.temps).length')==0,'dọn tệp tạm')
+            await press('Tuyệt vời')
+        else: print('SKIP video (không có ffmpeg)')
+        # photobooth
+        await page.click('#boothOpen'); await page.wait_for_selector('#boothCatalog button'); await page.wait_for_timeout(500); await shot('booth')
+        check(await page.locator('#boothCatalog button').count()==9,'9 khung')
+        await page.click('#boothCatalog button:has-text("Hoa nắng · 4")')
+        for i in range(4):
+            await page.set_input_files('#boothInput',f'/tmp/p{i}.png'); await page.wait_for_timeout(200)
+        await shot('booth-edit')
+        await page.click('#boothSave'); await page.wait_for_timeout(300); check(len(await m('__mock.shared'))==1,'lưu PNG')
+        await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
+        await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
+        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đã gửi!'); await press('Tuyệt vời')
+        # lịch sử
+        await page.click('#historyOpen'); await shot('history')
+        txt=await page.text_content('#historyList')
+        for s in ['Đã gửi','Chưa gửi · lỗi khi tải lên','Chưa xác định','Máy chủ từ chối']: check(s in txt,'lịch sử có "%s"'%s)
+        await page.click('#historyClear'); await press('Xóa'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử')
+        await page.click('#backdrop',position={'x':5,'y':5})
+        # mở lại app vẫn đăng nhập
+        await page.reload(); await safe(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại vẫn đăng nhập')
+        # đăng xuất
+        await page.click('#menuOpen'); await page.click('[data-menu=logout]'); await press('Đăng xuất'); await page.wait_for_selector('#login:not([hidden])')
+        check(await m('!localStorage.getItem("kc.session")'),'đăng xuất xóa phiên')
+        # không nhớ đăng nhập
+        await page.fill('#email','a@b.com'); await page.fill('#password','dung-mat-khau'); await page.uncheck('#remember'); await page.click('#loginButton'); await page.wait_for_selector('#home:not([hidden])')
+        check(await m('!localStorage.getItem("kc.session")'),'không tích nhớ thì không lưu')
+        # token hết hạn
+        await page.click('#menuOpen'); await page.click('[data-menu=logout]'); await press('Đăng xuất')
+        await m('__mock.flags.shortToken=true; __mock.flags.refreshFails=true')
+        await page.fill('#email','a@b.com'); await page.fill('#password','dung-mat-khau'); await page.click('#loginButton')
+        await page.wait_for_function('()=>!document.getElementById("login").hidden && /hết hạn/.test(document.getElementById("loginError").textContent)',timeout=15000)
+        check(True,'phiên hết hạn đưa về đăng nhập')
+        await b.close()
+    server.terminate()
+    print('JS errors:',[e for e in errors if 'Failed to load resource' not in e][:8])
+asyncio.run(main())

@@ -1,0 +1,757 @@
+import { Locket, LocketError } from './locket.js';
+import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst } from './ui.js';
+import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
+import * as motion from './motion.js';
+import { history, OUTCOMES } from './store.js';
+import { initBooth, openBooth, resetBooth } from './booth.js';
+import { call, toTempFile, base64ToBytes } from './bridge.js';
+import { emojiGroups, gradients, backgroundPresets, textPresets } from './presets.js';
+
+const locket = new Locket();
+const VIDEO_LIMIT = 6291455;       // trần dung lượng video của Locket
+const HEX = /^#[0-9a-f]{6}$/i;
+
+const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', target: 'self' };
+let effects = motion.defaults();
+let draft = null;        // { kind: 'image' | 'video' | 'booth', blob, media, crop }
+let busy = false;
+let generation = 0;      // tăng mỗi lần đổi tài khoản, để bỏ kết quả cũ
+
+/* ---------- Đăng nhập ---------- */
+$('passwordToggle').onclick = () => {
+  const reveal = $('password').type === 'password';
+  $('password').type = reveal ? 'text' : 'password';
+  $('passwordToggle').setAttribute('aria-label', reveal ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+};
+
+$('loginForm').onsubmit = async event => {
+  event.preventDefault();
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  if (!email.includes('@') || !password) return showLoginError('Hãy nhập email và mật khẩu hợp lệ.');
+  $('loginButton').disabled = true;
+  $('loginError').hidden = true;
+  $('loginButton').textContent = 'Đang kết nối…';
+  try {
+    await locket.login(email, password, $('remember').checked);
+    $('password').value = '';
+    await magicTransition();
+    enterHome();
+  } catch (error) {
+    showLoginError(error instanceof LocketError ? error.message : 'Đăng nhập không thành công.');
+  } finally {
+    $('loginButton').disabled = false;
+    $('loginButton').textContent = 'Kết nối tài khoản';
+  }
+};
+
+/** Chuyển cảnh sau đăng nhập: thanh tiến trình, dấu tích, pháo tim. Chạm để bỏ qua. */
+function magicTransition() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  return new Promise(resolve => {
+    const overlay = $('magic');
+    const started = performance.now();
+    let done = false, celebrated = false;
+    const finish = () => { if (done) return; done = true; overlay.hidden = true; resolve(); };
+    overlay.classList.remove('done');
+    overlay.hidden = false;
+    overlay.onclick = finish;
+    const step = now => {
+      if (done) return;
+      const value = Math.min(1, Math.max(0, (now - started) / 1700));
+      $('magicFill').style.width = `${value * 100}%`;
+      $('magicPercent').textContent = `${Math.round(value * 100)}%`;
+      $('magicStatus').textContent = value < 0.5 ? 'Đang chuẩn bị không gian của bạn…' : value < 1 ? 'Sắp xong rồi…' : 'Đăng nhập thành công!';
+      if (value === 1 && !celebrated) { celebrated = true; overlay.classList.add('done'); burst(); setTimeout(finish, 600); }
+      if (value < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    setTimeout(finish, 3200); // phòng khi máy tạm dừng hoạt ảnh
+  });
+}
+
+function showLoginError(message) {
+  $('loginError').textContent = message;
+  $('loginError').hidden = false;
+}
+
+function toLogin(message) {
+  generation++;
+  stopCamera();
+  closeSheets();
+  discardDraft();
+  resetBooth();
+  $('modal').hidden = true;
+  account = emptyAccount();
+  paintAccount();
+  $('friendsList').replaceChildren();
+  show('login');
+  if (message) showLoginError(message); else $('loginError').hidden = true;
+}
+
+async function sessionExpired() {
+  await locket.logout();
+  toLogin('Phiên đã hết hạn. Hãy đăng nhập lại.');
+}
+
+/* ---------- Tài khoản và bạn bè ---------- */
+const emptyAccount = () => ({ name: null, email: null, avatar: null, count: null, friends: [] });
+let account = emptyAccount();
+
+const maskEmail = email => {
+  const [name, domain] = String(email || '').split('@');
+  return domain ? `${name.slice(0, 3)}••••@${domain}` : '';
+};
+
+function paintAvatar(node, src, fallback) {
+  node.replaceChildren(src ? el('img', { src, alt: '' }) : fallback);
+}
+
+function paintAccount() {
+  $('accountName').textContent = account.name || 'Tài khoản Locket';
+  $('accountEmail').textContent = maskEmail(account.email || locket.session?.email);
+  $('accountState').textContent = locket.remember ? 'Đã đăng nhập · ghi nhớ trên máy này' : 'Đã đăng nhập · quên khi đóng app';
+  paintAvatar($('avatar'), account.avatar, '✦');
+  paintAvatar($('menuAvatar'), account.avatar, '✦');
+  $('friendCount').textContent = account.count === null ? 'Bạn bè' : `${account.count} người bạn`;
+}
+
+async function loadAccount() {
+  const mine = ++generation;
+  const current = () => mine === generation && locket.loggedIn;
+  paintAccount();
+  $('friendsState').textContent = 'Đang tải danh sách bạn bè…';
+  const profile = locket.profile().then(async data => {
+    if (!current()) return;
+    account.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || null;
+    account.email = data.email || null;
+    paintAccount();
+    const avatar = await locket.image(data.profile_picture_url);
+    if (current()) { account.avatar = avatar; paintAccount(); }
+  });
+  const friends = (async () => {
+    const ids = await locket.friendIds();
+    if (!current()) return;
+    account.count = ids.length;
+    account.friends = ids.map(() => ({ name: null, avatar: null, loaded: false }));
+    paintAccount();
+    paintFriends();
+    let next = 0;
+    const worker = async () => {
+      while (next < ids.length && current()) {
+        const index = next++;
+        try {
+          const data = await locket.userData(ids[index]);
+          const friend = { name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, loaded: true };
+          if (current()) { account.friends[index] = friend; paintFriends(); }
+          friend.avatar = await locket.image(data.profile_picture_url);
+        } catch (_) {
+          if (current()) account.friends[index].loaded = true;
+        }
+        if (current()) paintFriends();
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  })();
+  const results = await Promise.allSettled([profile, friends]);
+  if (!current()) return;
+  if (results.some(r => r.status === 'rejected' && r.reason?.kind === 'auth')) return sessionExpired();
+  if (results[1].status === 'rejected') $('friendsState').textContent = 'Chưa tải được danh sách bạn bè. Bấm "Tải lại".';
+  if (results[0].status === 'rejected') $('accountName').textContent = 'Chưa tải được hồ sơ';
+}
+
+function paintFriends() {
+  $('friendsState').textContent = account.count === 0 ? 'Chưa có bạn bè.' : `${account.count} người bạn`;
+  $('friendsList').replaceChildren(...account.friends.map(friend => {
+    const name = friend.name || (friend.loaded ? 'Không đọc được tên' : 'Đang tải…');
+    const face = el('span');
+    paintAvatar(face, friend.avatar, (friend.name || '?').slice(0, 1).toUpperCase());
+    return el('div', { className: 'friend' }, face, el('div', { textContent: name }));
+  }));
+}
+
+/* ---------- Camera ---------- */
+let stream = null;
+let facing = 'user';
+let cameraRequest = 0;
+let timerSeconds = 0;
+let counting = false;
+
+async function startCamera() {
+  const request = ++cameraRequest;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  $('cameraOff').hidden = true;
+  try {
+    const next = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1440 }, height: { ideal: 1440 } }, audio: false });
+    if (request !== cameraRequest) return next.getTracks().forEach(track => track.stop());
+    stream = next;
+    $('camera').srcObject = next;
+    $('camera').classList.toggle('mirror', facing === 'user');
+    await $('camera').play().catch(() => {});
+  } catch (_) {
+    if (request !== cameraRequest) return;
+    $('cameraMessage').textContent = 'Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh có sẵn bên dưới.';
+    $('cameraOff').hidden = false;
+  }
+}
+
+function stopCamera() {
+  cameraRequest++;
+  stream?.getTracks().forEach(track => track.stop());
+  stream = null;
+  $('camera').srcObject = null;
+}
+
+async function capture() {
+  if (counting) return;
+  const video = $('camera');
+  if (!stream || !video.videoWidth) return toast('Camera chưa sẵn sàng.');
+  counting = true;
+  const request = cameraRequest;
+  for (let left = timerSeconds; left > 0 && request === cameraRequest; left--) {
+    $('countdown').hidden = false;
+    $('countdown').textContent = left;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  $('countdown').hidden = true;
+  counting = false;
+  if (request !== cameraRequest) return;
+  const side = Math.min(video.videoWidth, video.videoHeight);
+  const shot = canvasOf(Math.min(side, 1440), Math.min(side, 1440));
+  const ctx = shot.getContext('2d');
+  if (facing === 'user') { ctx.translate(shot.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(video, (video.videoWidth - side) / 2, (video.videoHeight - side) / 2, side, side, 0, 0, shot.width, shot.height);
+  openEditor({ kind: 'image', media: { element: shot, width: shot.width, height: shot.height } });
+}
+
+$('shutter').onclick = capture;
+$('flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); };
+$('cameraRetry').onclick = startCamera;
+$('timerButton').onclick = () => {
+  timerSeconds = { 0: 3, 3: 10, 10: 0 }[timerSeconds];
+  $('timerLabel').textContent = timerSeconds ? `${timerSeconds}s` : 'Tắt';
+};
+document.addEventListener('visibilitychange', () => {
+  const home = !$('home').hidden;
+  if (document.hidden) { stopCamera(); draft?.media.element.pause?.(); }
+  else if (home) startCamera();
+  else if (draft?.kind === 'video') draft.media.element.play().catch(() => {});
+});
+
+function enterHome(reload = true) {
+  closeSheets();
+  discardDraft();
+  show('home');
+  paintHistoryCount();
+  startCamera();
+  if (reload) { account = emptyAccount(); loadAccount(); }
+}
+
+/* ---------- Chọn tệp ---------- */
+$('pickImage').onclick = () => $('imageInput').click();
+$('pickVideo').onclick = () => $('videoInput').click();
+for (const [input, kind] of [['imageInput', 'image'], ['videoInput', 'video']]) {
+  $(input).onchange = async event => {
+    const blob = event.target.files[0];
+    event.target.value = '';
+    if (!blob) return;
+    modalState({ icon: '⏳', title: 'Đang đọc tệp…' });
+    try {
+      const media = kind === 'image' ? await loadImage(blob) : await loadVideo(blob);
+      $('modal').hidden = true;
+      openEditor({ kind, blob, media });
+    } catch (error) {
+      await ask({ icon: '😵', title: 'Không dùng được tệp', text: error.message, actions: [['Đóng', true, 'primary']] });
+    }
+  };
+}
+
+/* ---------- Trình chỉnh sửa ---------- */
+let frame = 0;
+
+function discardDraft() {
+  cancelAnimationFrame(frame);
+  if (draft?.kind === 'video') {
+    const video = draft.media.element;
+    video.pause();
+    URL.revokeObjectURL(video.src);
+    video.removeAttribute('src');
+    video.load();
+  }
+  draft = null;
+}
+
+function openEditor(next) {
+  stopCamera();
+  closeSheets();
+  discardDraft();
+  draft = { ...next, crop: { zoom: 1, x: 0.5, y: 0.5 } };
+  show('editor');
+  const video = draft.kind === 'video';
+  const booth = draft.kind === 'booth';
+  $('videoBar').hidden = !video;
+  $('cropReset').hidden = booth;
+  $('zoom').disabled = $('zoomOut').disabled = $('zoomIn').disabled = booth;
+  $('zoom').value = 1;
+  $('cropHint').textContent = booth
+    ? 'Ảnh PhotoBooth giữ nguyên bố cục, không cắt thêm.'
+    : 'Kéo khung để căn vị trí, chụm hai ngón để phóng. Phần đang thấy là phần được gửi.';
+  if (video) {
+    draft.media.element.muted = true;
+    draft.media.element.play().catch(() => {});
+    paintVideoBar();
+  }
+  selectTab('text');
+  paintStyle();
+  loop();
+}
+
+const motionAllowed = () => draft?.kind === 'image';
+const motionOn = () => motionAllowed() && effects.effect !== '';
+
+function drawStage() {
+  if (!draft) return;
+  const ctx = $('stageCanvas').getContext('2d');
+  const { sx, sy, side } = cropRect(draft.media.width, draft.media.height, draft.crop);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(draft.media.element, sx, sy, side, side, 0, 0, 1080, 1080);
+}
+
+let lastPaint = 0;
+function loop(now = 0) {
+  if (!draft || $('editor').hidden) return;
+  if (now - lastPaint >= 33) {
+    lastPaint = now;
+    if (draft.kind === 'video') drawStage();
+    if (motionOn()) paintPillMotion(now / 1000);
+  }
+  frame = requestAnimationFrame(loop);
+}
+
+function paintPillMotion(time) {
+  const canvas = $('pillMotion');
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
+  if (!width || !height) return;
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+  motion.drawParticles(ctx, width, height, time, effects);
+}
+
+function paintStyle() {
+  const text = style.caption.trim() ? [style.icon.trim(), style.caption.trim()].filter(Boolean).join(' ') : '';
+  $('pill').hidden = !text;
+  $('pillText').textContent = text;
+  $('pill').style.background = `linear-gradient(110deg,${style.colorA},${style.colorB})`;
+  $('pill').style.color = style.textColor;
+  $('caption').value = style.caption;
+  $('captionCount').textContent = `${Array.from(style.caption).length}/300`;
+  $('icon').value = style.icon;
+  $('startDot').style.background = style.colorA;
+  $('endDot').style.background = style.colorB;
+  for (const button of document.querySelectorAll('[data-emoji]')) button.setAttribute('aria-pressed', String(button.dataset.emoji === style.icon));
+  for (const button of $('backgroundColors').children) button.setAttribute('aria-pressed', String(button.dataset.color === style.colorA && style.colorA === style.colorB));
+  for (const button of $('textColors').children) button.setAttribute('aria-pressed', String(button.dataset.color === style.textColor));
+  for (const button of $('gradients').children) button.setAttribute('aria-pressed', String(button.dataset.a === style.colorA && button.dataset.b === style.colorB));
+  for (const button of $('targets').children) button.setAttribute('aria-selected', String(button.dataset.target === style.target));
+  $('pillMotion').hidden = !motionOn();
+  for (const button of $('effects').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.effect === (motionAllowed() ? effects.effect : '')));
+    button.disabled = !motionAllowed();
+  }
+  $('motionSliders').hidden = !motionOn();
+  $('motionHint').textContent = !motionAllowed()
+    ? 'Hiệu ứng chỉ dùng cho ảnh chụp hoặc ảnh chọn từ máy (không dùng cho video, PhotoBooth).'
+    : motionOn() ? 'Ảnh và caption sẽ được gửi dưới dạng video 5 giây.' : '';
+  drawStage();
+}
+
+function selectTab(name) {
+  for (const button of $('tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
+  for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+}
+$('tabs').onclick = event => event.target.dataset.tab && selectTab(event.target.dataset.tab);
+$('editorClose').onclick = () => { if (!busy) enterHome(false); };
+
+$('caption').oninput = () => {
+  style.caption = Array.from($('caption').value).slice(0, 300).join('');
+  const caret = $('caption').selectionStart;
+  paintStyle();
+  $('caption').setSelectionRange(caret, caret);
+};
+$('icon').oninput = () => { style.icon = $('icon').value.slice(0, 16); paintStyle(); };
+$('emojiClear').onclick = () => { style.icon = ''; paintStyle(); };
+$('targets').onclick = event => {
+  const target = event.target.closest('button')?.dataset.target;
+  if (target) { style.target = target; paintStyle(); }
+};
+
+/* Emoji */
+const emojiButton = emoji => {
+  const button = el('button', { type: 'button', className: 'emoji', textContent: emoji, onclick: () => { style.icon = emoji; paintStyle(); } });
+  button.dataset.emoji = emoji;
+  return button;
+};
+$('emojiQuick').append(...'✨ ❤️ 🥰 💖 🌸 🌙 ⭐ ☕ 🧋 🫶 💜 🎀'.split(' ').map(emojiButton));
+function showEmojiGroup(index) {
+  $('emojiGrid').replaceChildren(...[...new Set(emojiGroups[index][1].split(' '))].map(emojiButton));
+  [...$('emojiCategories').children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+}
+$('emojiCategories').append(...emojiGroups.map(([name], index) => el('button', { type: 'button', className: 'soft', textContent: name, onclick: () => showEmojiGroup(index) })));
+showEmojiGroup(0);
+$('emojiOpen').onclick = () => openSheet('emojiSheet');
+$('emojiDone').onclick = closeSheets;
+
+/* Màu */
+function colorDot(color, label, apply) {
+  const button = el('button', { type: 'button', title: label, onclick: () => { apply(); paintStyle(); } });
+  button.style.background = color;
+  button.setAttribute('aria-label', label);
+  button.dataset.color = color;
+  return button;
+}
+$('backgroundColors').append(...backgroundPresets.map(([c, name]) => colorDot(c, name, () => { style.colorA = style.colorB = c; })));
+$('textColors').append(...textPresets.map(([c, name]) => colorDot(c, name, () => { style.textColor = c; })));
+$('gradients').append(...gradients.map(([name, a, b]) => {
+  const button = colorDot(`linear-gradient(120deg,${a},${b})`, name, () => { style.colorA = a; style.colorB = b; });
+  button.dataset.a = a;
+  button.dataset.b = b;
+  return button;
+}));
+
+const hslHex = (h, s, l) => {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const channel = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); };
+  return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
+};
+const hexHsl = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), delta = max - min, l = (max + min) / 2;
+  let h = 0;
+  if (delta) h = max === r ? ((g - b) / delta + 6) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return [Math.round(h * 60) % 360, Math.round(delta ? delta / (1 - Math.abs(2 * l - 1)) * 100 : 0), Math.round(l * 100)];
+};
+let picking = null;
+function pickColor(color, sliders = true) {
+  if (!picking) return;
+  style[picking.key] = color;
+  if (picking.solid) style.colorB = color;
+  $('colorHex').value = color;
+  $('colorPreview').style.background = color;
+  $('colorApply').disabled = false;
+  if (sliders) hexHsl(color).forEach((value, i) => { $(['hue', 'saturation', 'lightness'][i]).value = value; });
+  for (const cell of $('colorGrid').children) cell.setAttribute('aria-pressed', String(cell.dataset.color === color));
+  paintStyle();
+}
+const gridColors = Array.from({ length: 12 }, (_, i) => hslHex(0, 0, 100 - i * 100 / 11));
+for (const light of [18, 27, 36, 45, 55, 66, 77, 86, 93])
+  for (const hue of [192, 217, 258, 282, 330, 4, 24, 39, 48, 58, 73, 96]) gridColors.push(hslHex(hue, light > 77 ? 80 : 85, light));
+$('colorGrid').append(...gridColors.map(color => {
+  const cell = colorDot(color, `Màu ${color}`, () => {});
+  cell.onclick = () => pickColor(color);
+  return cell;
+}));
+for (const button of document.querySelectorAll('[data-color]:not(.dots button):not(.color-grid button)')) {
+  button.onclick = () => {
+    const key = button.dataset.color;
+    picking = { key, solid: Boolean(button.dataset.solid), original: { colorA: style.colorA, colorB: style.colorB, textColor: style.textColor } };
+    $('colorTitle').textContent = key === 'textColor' ? 'Chọn màu chữ' : picking.solid ? 'Chọn màu nền' : key === 'colorA' ? 'Chọn màu đầu' : 'Chọn màu cuối';
+    openSheet('colorSheet');
+    pickColor(style[key]);
+  };
+}
+for (const id of ['hue', 'saturation', 'lightness'])
+  $(id).oninput = () => pickColor(hslHex(+$('hue').value, +$('saturation').value, +$('lightness').value), false);
+$('colorHex').oninput = () => {
+  let value = $('colorHex').value.trim().toUpperCase();
+  if (value && !value.startsWith('#')) value = `#${value}`;
+  if (HEX.test(value)) pickColor(value); else $('colorApply').disabled = true;
+};
+$('colorTabs').onclick = event => {
+  const tab = event.target.dataset.colorTab;
+  if (!tab) return;
+  for (const button of $('colorTabs').children) button.setAttribute('aria-selected', String(button.dataset.colorTab === tab));
+  $('colorGrid').hidden = tab !== 'grid';
+  $('colorSliders').hidden = tab !== 'sliders';
+};
+function closeColor(keep) {
+  if (picking && !keep) Object.assign(style, picking.original);
+  picking = null;
+  closeSheets();
+  paintStyle();
+}
+$('colorApply').onclick = () => closeColor(true);
+$('colorCancel').onclick = () => closeColor(false);
+$('backdrop').onclick = () => { if (picking) closeColor(false); else closeSheets(); };
+
+/* Hiệu ứng */
+$('effects').append(...motion.EFFECTS.map(([value, label]) => {
+  const button = el('button', { type: 'button', textContent: label, onclick: () => { effects.effect = value; paintStyle(); } });
+  button.dataset.effect = value;
+  return button;
+}));
+$('motionSliders').append(...motion.SLIDERS.map(([key, label, min, max, initial]) => {
+  const input = el('input', { type: 'range', min, max, value: initial, oninput: () => { effects[key] = Number(input.value); } });
+  return el('label', { className: 'slider' }, el('span', { textContent: label }), input);
+}));
+
+/* Cắt, phóng, kéo */
+function setZoom(value) {
+  if (!draft || draft.kind === 'booth' || busy) return;
+  draft.crop.zoom = Math.max(1, Math.min(4, value));
+  settleCrop();
+}
+function settleCrop() {
+  const { cx, cy } = cropRect(draft.media.width, draft.media.height, draft.crop);
+  draft.crop.x = cx;
+  draft.crop.y = cy;
+  $('zoom').value = draft.crop.zoom;
+  $('zoomValue').textContent = `${Math.round(draft.crop.zoom * 100)}%`;
+  drawStage();
+}
+$('zoom').oninput = () => setZoom(Number($('zoom').value));
+$('zoomOut').onclick = () => draft && setZoom(draft.crop.zoom - 0.1);
+$('zoomIn').onclick = () => draft && setZoom(draft.crop.zoom + 0.1);
+$('cropReset').onclick = () => { draft.crop = { zoom: 1, x: 0.5, y: 0.5 }; settleCrop(); };
+
+const touches = new Map();
+$('stage').addEventListener('pointerdown', event => {
+  if (!draft || draft.kind === 'booth' || busy || event.target.closest('.video-bar')) return;
+  touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  $('stage').setPointerCapture(event.pointerId);
+});
+$('stage').addEventListener('pointermove', event => {
+  const before = touches.get(event.pointerId);
+  if (!before || !draft) return;
+  const now = { x: event.clientX, y: event.clientY };
+  if (touches.size === 2) {
+    const other = [...touches].find(([id]) => id !== event.pointerId)[1];
+    const was = Math.hypot(before.x - other.x, before.y - other.y);
+    if (was > 0) setZoom(draft.crop.zoom * Math.hypot(now.x - other.x, now.y - other.y) / was);
+  } else {
+    const { width, height } = draft.media;
+    const scale = $('stage').clientWidth / Math.min(width, height) * draft.crop.zoom;
+    draft.crop.x -= (now.x - before.x) / (width * scale);
+    draft.crop.y -= (now.y - before.y) / (height * scale);
+    settleCrop();
+  }
+  touches.set(event.pointerId, now);
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(name, event => touches.delete(event.pointerId));
+
+/* Video */
+function paintVideoBar() {
+  if (draft?.kind !== 'video') return;
+  const video = draft.media.element;
+  const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const duration = Number.isFinite(video.duration) ? video.duration : 0;
+  $('videoPlay').textContent = video.paused ? 'Phát' : 'Tạm dừng';
+  $('videoSeek').value = duration ? Math.round(video.currentTime / duration * 1000) : 0;
+  $('videoTime').textContent = `${clock(video.currentTime || 0)}/${clock(duration)}`;
+  $('videoMute').textContent = video.muted ? 'Bật tiếng' : 'Tắt tiếng';
+}
+setInterval(paintVideoBar, 250);
+$('videoPlay').onclick = () => { const v = draft.media.element; if (v.paused) v.play().catch(() => {}); else v.pause(); paintVideoBar(); };
+$('videoMute').onclick = () => { draft.media.element.muted = !draft.media.element.muted; paintVideoBar(); };
+$('videoSeek').oninput = () => { const v = draft.media.element; v.currentTime = $('videoSeek').value / 1000 * v.duration; };
+
+/* ---------- Đăng bài ---------- */
+const canvasBase64 = (canvas, quality = 0.92) => canvas.toDataURL('image/jpeg', quality).split(',')[1];
+
+async function webpFromJpeg(base64) {
+  const media = await loadImage(new Blob([base64ToBytes(base64)], { type: 'image/jpeg' }));
+  const canvas = canvasOf(media.width, media.height);
+  canvas.getContext('2d').drawImage(media.element, 0, 0);
+  return encodeWebp(canvas);
+}
+
+const progress = (title, text, value, icon = '🚀') => modalState({ icon, title, text, progress: value, flying: true });
+
+/** Chuẩn bị tệp gửi đi. Trả về { thumbnail, video, caption, icon }. */
+async function prepare(job, temps) {
+  const { kind, media, blob, crop } = job;
+  if (job.motion) {
+    progress('Đang tạo hiệu ứng…', 'Giữ app mở nhé.', 0, '🎞️');
+    const background = cropToCanvas(media, crop, motion.SIDE);
+    await document.fonts.ready;
+    const { canvas, draw } = motion.compose(background, job.style, job.motion);
+    const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps: motion.FPS });
+    temps.push(id);
+    const total = motion.FPS * motion.SECONDS;
+    for (let i = 0; i < total; i++) {
+      draw(i / motion.FPS);
+      await call('writerFrame', { id, data: canvasBase64(canvas) });
+      if (i % 5 === 0) progress('Đang tạo hiệu ứng…', 'Giữ app mở nhé.', i / total, '🎞️');
+    }
+    const video = await call('writerFinish', { id });
+    if (video.size > VIDEO_LIMIT) throw new Error('Video vượt giới hạn 6 MB. Hãy giảm mật độ hiệu ứng.');
+    draw(1);
+    return { thumbnail: await encodeWebp(canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
+  }
+  const text = { caption: job.style.caption.trim(), icon: job.style.icon.trim() };
+  if (kind === 'video') {
+    progress('Đang xử lý video…', 'Cắt khung vuông và nén. Video dài sẽ lâu hơn.', 0, '🎬');
+    const id = await toTempFile(blob, /quicktime/.test(blob.type) ? 'mov' : 'mp4', value => progress('Đang xử lý video…', 'Đang đọc video.', value * 0.4, '🎬'));
+    temps.push(id);
+    progress('Đang xử lý video…', 'Đang cắt và nén, giữ app mở nhé.', 0.6, '🎬');
+    const { cx, cy } = cropRect(media.width, media.height, crop);
+    const video = await call('cropVideo', { id, zoom: crop.zoom, x: cx, y: cy, maxBytes: VIDEO_LIMIT });
+    temps.push(video.id);
+    return { thumbnail: await webpFromJpeg(video.thumbnail), video: { fileId: video.id, size: video.size }, ...text };
+  }
+  progress('Đang chuẩn bị ảnh…', '', 0.1);
+  const canvas = kind === 'booth' ? media.element : cropToCanvas(media, crop);
+  return { thumbnail: await encodeWebp(canvas), video: null, ...text };
+}
+
+async function send() {
+  if (busy || !draft) return;
+  const job = {
+    kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop },
+    style: { ...style }, motion: motionOn() ? { ...effects } : null,
+  };
+  if (job.motion && !job.style.caption.trim()) return toast('Hãy nhập caption hoặc tắt hiệu ứng.');
+  const onlyMe = job.style.target === 'self';
+  const yes = await ask({
+    icon: '💗', title: 'Xác nhận đăng bài',
+    text: `Bạn sắp gửi khoảnh khắc thật lên Locket với chế độ ${onlyMe ? '"Chỉ mình tôi"' : '"Tất cả bạn bè"'}.`,
+    actions: [['Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
+  });
+  if (!yes || busy || !draft) return;
+  busy = true;
+  draft.media.element.pause?.();
+  const temps = [];
+  const actor = locket.session.uid;
+  const entry = history.start(actor, job.motion || job.kind === 'video' ? 'video' : 'image', job.style.target);
+  paintHistoryCount();
+  let stage = 'prepare';
+  let outcome, failure;
+  try {
+    const files = await prepare(job, temps);
+    const id = await locket.post({
+      ...files, colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, private: onlyMe,
+    }, next => {
+      stage = next;
+      progress(next === 'upload' ? 'Đang tải lên…' : 'Đang gửi tới Locket…', 'Đừng đóng app.', next === 'upload' ? 0.7 : 0.9);
+    });
+    outcome = id ? 'confirmed' : 'unknown';
+  } catch (error) {
+    failure = error;
+    outcome = stage === 'prepare' ? 'invalid_media' : stage === 'upload' ? 'not_sent'
+      : error.kind === 'rejected' && !(error.status >= 500) ? 'rejected' : 'unknown';
+  }
+  history.finish(entry, outcome);
+  paintHistoryCount();
+  await Promise.all(temps.map(id => call('tempRemove', { id }).catch(() => {})));
+  busy = false;
+  if (failure?.kind === 'auth') return sessionExpired();
+
+  if (outcome === 'confirmed') {
+    burst();
+    const again = await ask({ icon: '✅', title: 'Đã gửi!', text: 'Máy chủ Locket đã xác nhận. Mở Locket để xem bài.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Đăng lại kiểu khác', true]] });
+    if (!again) return enterHome(false);
+  } else {
+    const uncertain = outcome === 'unknown';
+    const retry = await ask({
+      icon: uncertain ? '🤔' : '🥺',
+      title: uncertain ? 'Chưa chắc đã gửi' : 'Chưa gửi được',
+      text: uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : (failure?.message || 'Thử lại sau nhé.'),
+      actions: uncertain ? [['Đã hiểu', false, 'primary'], ['Tôi đã kiểm tra, gửi lại', true]] : [['Thử lại', true, 'primary'], ['Đóng', false]],
+    });
+    if (retry) return send();
+  }
+  if (draft?.kind === 'video') draft.media.element.play().catch(() => {});
+}
+$('send').onclick = send;
+
+/* ---------- PhotoBooth ---------- */
+initBooth({
+  use: media => { openEditor({ kind: 'booth', media }); },
+  close: () => enterHome(false),
+});
+const toBooth = () => { closeSheets(); stopCamera(); openBooth(); };
+$('boothOpen').onclick = toBooth;
+
+/* ---------- Lịch sử ---------- */
+let historyShown = 20;
+function paintHistoryCount() {
+  $('historyCount').textContent = locket.session ? Math.min(history.list(locket.session.uid).length, 999) : 0;
+}
+function paintHistory() {
+  const rows = history.list(locket.session.uid);
+  $('historyList').replaceChildren(...rows.slice(0, historyShown).map(row => el('article', { className: 'entry' },
+    el('strong', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${row.recipient === 'self' ? 'Chỉ mình tôi' : 'Bạn bè'}` }),
+    el('small', { textContent: new Date(row.at).toLocaleString('vi-VN') }),
+    el('small', { className: row.outcome, textContent: OUTCOMES[row.outcome] || 'Chưa xác định' }))));
+  $('historyState').textContent = rows.length ? '' : 'Chưa có lượt gửi nào.';
+  $('historyMore').hidden = rows.length <= historyShown;
+  $('historyClear').disabled = !rows.length;
+}
+function openHistory() { historyShown = 20; paintHistory(); openSheet('historySheet'); }
+$('historyOpen').onclick = openHistory;
+$('historyMore').onclick = () => { historyShown += 20; paintHistory(); };
+$('historyClear').onclick = async () => {
+  closeSheets();
+  const yes = await ask({ title: 'Xóa lịch sử?', text: 'Chỉ xóa danh sách trong app. Bài trên Locket không bị xóa.', actions: [['Xóa', true, 'primary'], ['Hủy', false]] });
+  if (yes) history.clear(locket.session.uid);
+  paintHistoryCount();
+  openHistory();
+};
+
+/* ---------- Menu, bạn bè, QR ---------- */
+$('menuOpen').onclick = $('accountOpen').onclick = () => openSheet('menuSheet');
+$('friendsOpen').onclick = () => openSheet('friendsSheet');
+$('friendsReload').onclick = loadAccount;
+$('menuSheet').onclick = async event => {
+  const action = event.target.closest('[data-menu]')?.dataset.menu;
+  if (!action) return;
+  closeSheets();
+  if (action === 'booth') toBooth();
+  if (action === 'history') openHistory();
+  if (action === 'friends') openSheet('friendsSheet');
+  if (action === 'qr') openSheet('qrSheet');
+  if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
+  if (action === 'logout') {
+    const yes = await ask({ title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
+    if (yes) { await locket.logout(); toLogin(); }
+  }
+};
+
+const savedQr = (() => { try { return localStorage.getItem('qr'); } catch (_) { return null; } })();
+if (savedQr) $('qrImage').src = savedQr;
+$('qrChange').onclick = () => $('qrInput').click();
+$('qrInput').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const media = await loadImage(file);
+    const scale = Math.min(1, 900 / Math.max(media.width, media.height));
+    const canvas = canvasOf(Math.round(media.width * scale), Math.round(media.height * scale));
+    canvas.getContext('2d').drawImage(media.element, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/png');
+    $('qrImage').src = data;
+    localStorage.setItem('qr', data);
+  } catch (error) { toast(error.message || 'Chưa lưu được ảnh QR.'); }
+};
+
+/* ---------- Bàn phím iOS ---------- */
+window.visualViewport?.addEventListener('resize', () => {
+  const height = Math.round(innerHeight - visualViewport.height);
+  const typing = height > 120;
+  document.documentElement.style.setProperty('--kb', `${typing ? height : 0}px`);
+  document.body.classList.toggle('typing', typing);
+  if (typing) setTimeout(() => { window.scrollTo(0, 0); document.activeElement?.scrollIntoView({ block: 'nearest' }); }, 60);
+});
+
+/* ---------- Khởi động ---------- */
+(async () => {
+  history.recover();
+  let restored = false;
+  try { restored = await locket.restore(); } catch (_) { /* coi như chưa đăng nhập */ }
+  if (restored) enterHome(); else show('login');
+})();
+

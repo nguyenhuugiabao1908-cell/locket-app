@@ -1,0 +1,11 @@
+{
+  "appId": "com.baonguyen.khoanhkhac",
+  "appName": "Khoảnh Khắc",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#17111f",
+    "scrollEnabled": false
+  },
+  "loggingBehavior": "none"
+}
