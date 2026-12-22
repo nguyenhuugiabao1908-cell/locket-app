@@ -7,6 +7,18 @@
   const json = (data, status = 200, headers = {}) => ({ status, headers, data: JSON.stringify(data) });
   const png = color => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 40, 18, 0, 7); x.fill(); x.fillRect(22, 66, 52, 30); return c.toDataURL('image/png').split(',')[1]; };
   const names = ['Sơn Đức', 'Bẻoooo', 'Trường', 'Nguyệt Anh', 'Thảooo', 'Vannei', 'Lâm', 'Ỏoo', 'huy le', 'lic C', 'Cu Moi'];
+  const wrap = v => v === null ? { nullValue: null } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v }
+    : Array.isArray(v) ? { arrayValue: { values: v.map(wrap) } } : typeof v === 'object' ? { mapValue: { fields: fieldsOf(v) } } : /^\d{4}-\d\d-\d\dT/.test(v) ? { timestampValue: v } : { stringValue: v };
+  const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, wrap(v)]));
+  const past = minutes => new Date(Date.now() - minutes * 60000).toISOString();
+  const say = (id, sender, body, minutes, extra = {}) => ({ id, sender, body, created_at: past(minutes), client_token: 'T' + id, reactions: [], ...extra });
+  const chats = window.__mock.chats = {
+    c1: { peer: 'uid-3', unread: 2, seen: past(30), messages: [
+      ...Array.from({ length: 45 }, (_, i) => say('old' + i, i % 3 ? 'uid-3' : 'uid-me', 'Tin cũ số ' + i, 5000 - i)),
+      say('m1', 'uid-3', 'Hôm nay đi đâu chơi thế?', 42), say('m2', 'uid-me', 'Đi cà phê với nhóm nè, quán mới mở gần hồ ấy', 40, { reactions: [{ sender: 'uid-3', emoji: '😍', created_at: past(39) }] }),
+      say('m3', 'uid-me', '☕🥰', 39), say('m4', 'uid-3', '\u200b', 6, { reply_moment: 'mo1', thumbnail_url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/m1?alt=media' }), say('m5', 'uid-3', 'Ảnh xinh quá trời luôn, lần sau rủ mình với nhé!', 5)] },
+    c2: { peer: 'uid-0', unread: 0, seen: past(1400), messages: [say('n1', 'uid-me', 'Mai gửi mình file nha', 1500)] },
+  };
   window.__testNative = {
     async request(o) {
       const url = new URL(o.url);
@@ -23,6 +35,31 @@
         const uid = JSON.parse(o.body).data.user_uid;
         const i = Number(uid.split('-')[1]);
         return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '' } : { uid, first_name: names[i], profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
+      }
+      if (url.hostname === 'firestore.googleapis.com') {
+        const parts = url.pathname.split('/documents/')[1].split('/');
+        if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
+        if (parts[0] === 'conversations' && parts[2] === 'messages') {
+          if (flags.noOrder && url.searchParams.has('orderBy')) return json({ error: { code: 403 } }, 403);
+          const all = [...chats[parts[1]].messages].reverse(), from = Number(url.searchParams.get('pageToken') || 0), size = Number(url.searchParams.get('pageSize'));
+          return json({ documents: all.slice(from, from + size).map(({ id, ...m }) => ({ name: 'x/messages/' + id, fields: fieldsOf(m) })), ...(from + size < all.length && { nextPageToken: String(from + size) }) });
+        }
+      }
+      if (url.hostname === 'api.locketcamera.com' && /ChatMessage|markAsRead/.test(url.pathname)) {
+        const d = JSON.parse(o.body).data, what = url.pathname.slice(1);
+        if (what === 'sendChatMessageV2') {
+          if (flags.chatFails) throw new Error('offline');
+          let id = Object.keys(chats).find(k => chats[k].peer === d.receiver_uid);
+          if (!id) { id = 'c' + (Object.keys(chats).length + 1); chats[id] = { peer: d.receiver_uid, unread: 0, seen: null, messages: [] }; }
+          if (!chats[id].messages.some(m => m.client_token === d.client_token)) chats[id].messages.push({ id: 's' + (++counter), sender: 'uid-me', body: d.msg, created_at: new Date().toISOString(), client_token: d.client_token, reactions: [] });
+          return json({ result: { status: 200, data: { conversation_uid: id } } });
+        }
+        const c = chats[d.conversation_uid || d.conversation_id];
+        if (what === 'markAsRead') c.unread = 0;
+        if (what === 'deleteChatMessage') c.messages = c.messages.filter(m => m.id !== d.message_uid);
+        if (what === 'sendChatMessageReaction') c.messages.find(m => m.id === d.message_id).reactions = [{ sender: 'uid-me', emoji: d.emoji }];
+        if (what === 'removeChatMessageReaction') c.messages.find(m => m.id === d.message_id).reactions = [];
+        return json({ result: { status: 200, data: {} } });
       }
       if (url.hostname === 'firestore.googleapis.com') return json({ documents: names.map((n, i) => ({ name: 'x/friends/uid-' + i })) });
       if (url.hostname === 'firebasestorage.googleapis.com') {

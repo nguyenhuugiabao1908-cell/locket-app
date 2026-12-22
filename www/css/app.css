@@ -234,3 +234,55 @@ body.typing .sheet{bottom:var(--kb);max-height:calc(100dvh - var(--kb) - var(--t
 .shutter-row.cam-row{justify-content:space-evenly;padding:0}
 .cam-row .soft{min-height:52px;font-size:15px}
 .wide-cell{grid-column:1/-1}
+
+/* Tin nhắn */
+.dock{gap:8px}.dock .glass-btn{padding:0 14px;font-size:14px;gap:7px;position:relative}
+.badge-dot{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#ff3b6b;color:#fff;font-size:11.5px;font-weight:750;display:grid;place-items:center;position:absolute;top:-6px;right:-2px;box-shadow:0 0 0 2px rgb(var(--bg-rgb))}
+.menu-tile{position:relative}.menu-tile .badge-dot{top:6px;right:8px}
+.search{margin:12px 0 10px;border-radius:99px;padding-left:18px;-webkit-appearance:none}
+.talk{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;margin-bottom:7px;border-radius:22px;text-align:left;background:var(--glass);border:1px solid rgb(255 255 255/.1)}
+.talk-text{flex:1;min-width:0}.talk strong{display:block;font-weight:700}
+.talk small{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.talk time{font-size:11.5px;color:var(--muted);white-space:nowrap;align-self:flex-start;margin-top:4px}
+.talk.unread{border-color:rgb(var(--b-rgb)/.55);background:rgb(var(--panel-rgb)/.86)}.talk.unread small{color:var(--text);font-weight:650}
+.talk .dot{width:11px;height:11px;border-radius:50%;background:var(--b);box-shadow:0 0 10px var(--b);flex:none}
+.face{width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;overflow:hidden;flex:none;font-weight:750;font-size:19px}
+.face img{width:100%;height:100%;object-fit:cover}
+.friend{width:100%;text-align:left}.friend div{flex:1}.friend small{color:var(--b);font-size:12px;font-weight:650}
+.chat-who{display:flex;gap:10px;align-items:center;min-width:0}.chat-who strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-who .face{width:38px;height:38px;font-size:15px}
+.thread{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 2px;margin-top:6px}
+#chatMore{display:flex;margin:0 auto 10px}
+.photo~#chat .thread{background:rgb(var(--bg-rgb)/.42);border-radius:26px;padding:12px 10px}
+.day{text-align:center;font-size:12px;font-weight:650;color:var(--muted);margin:14px 0 8px}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin-top:3px}.msg.first{margin-top:10px}
+.msg.mine{align-items:flex-end}
+.bubble-text{position:relative;max-width:78%;padding:9px 14px;border-radius:21px;text-align:left;font-size:15.5px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;background:rgb(var(--panel-rgb)/.94);border:1px solid rgb(255 255 255/.12);-webkit-user-select:none;user-select:none}
+.mine .bubble-text{background:var(--accent);color:var(--on);border-color:rgb(255 255 255/.25)}
+.tail .bubble-text{border-bottom-left-radius:7px}.mine.tail .bubble-text{border-bottom-left-radius:21px;border-bottom-right-radius:7px}
+.big .bubble-text{background:none;border-color:transparent;font-size:42px;line-height:1.15;padding:2px 4px}
+.msg small{font-size:11px;color:var(--muted);margin:3px 8px 0}
+.msg.sending .bubble-text{opacity:.65}.msg.failed small{color:#ffb3c6;font-weight:650}
+.moment{display:block;font-weight:650;opacity:.9}
+.reacts{position:absolute;right:-8px;bottom:-11px;font-style:normal;font-size:14px;line-height:1;padding:4px 6px;border-radius:99px;background:rgb(var(--panel-rgb));border:1px solid rgb(255 255 255/.22)}
+.msg:has(.reacts){margin-bottom:11px}
+.chat-quick{display:flex;gap:6px;flex:none;padding:8px 0}
+.chat-quick button{flex:1;height:40px;border-radius:99px;font-size:21px;line-height:1;background:var(--glass);border:1px solid rgb(255 255 255/.12)}
+.composer{display:flex;gap:9px;align-items:flex-end;flex:none}
+.composer textarea{border-radius:24px;padding:12px 18px;min-height:48px;max-height:120px;line-height:1.4}
+.send.small{width:48px;height:48px}.send.small svg{width:23px;height:23px}
+.react-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.react-grid button{height:52px;border-radius:18px;font-size:27px;line-height:1;background:rgb(255 255 255/.07)}
+.msg-preview{max-height:66px;overflow:hidden;padding:10px 14px;border-radius:18px;background:rgb(255 255 255/.07);margin-bottom:12px;overflow-wrap:anywhere}
+body.typing #chat{bottom:var(--kb);padding-bottom:8px}
+body.typing .chat-quick{display:none}
+
+/* Khung PhotoBooth */
+#boothCatalog h4,#boothLibrary>h4{font-size:15px;color:var(--text);margin:18px 0 8px}
+.booth-grid{margin-top:0}
+.booth-grid img{background:repeating-conic-gradient(rgb(255 255 255/.16) 0 25%,rgb(255 255 255/.06) 0 50%) 0 0/16px 16px}
+.booth-grid .loading{animation:breathe .5s ease-in-out infinite alternate}
+.add-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;border-style:dashed!important;border-color:rgb(var(--b-rgb)/.6)!important}
+.add-frame b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:500;line-height:1;color:var(--on);background:var(--accent)}
+#boothSlots{overflow-x:auto}#boothSlots button{min-width:56px}
+.moment-photo{display:block;width:150px;aspect-ratio:1;object-fit:cover;border-radius:16px;margin:2px -6px 4px;background:rgb(255 255 255/.1)}

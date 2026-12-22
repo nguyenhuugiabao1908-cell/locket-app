@@ -7,6 +7,7 @@ import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } fr
 import * as motion from './motion.js';
 import { history, OUTCOMES } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
+import { initChat, startChat, resetChat, openChats, openChat, friendsChanged } from './chat.js';
 import { call, toTempFile, base64ToBytes } from './bridge.js';
 import { emojiGroups, gradients, backgroundPresets, textPresets } from './presets.js';
 
@@ -100,6 +101,7 @@ function toLogin(message) {
   closeSheets();
   discardDraft();
   resetBooth();
+  resetChat();
   $('modal').hidden = true;
   account = emptyAccount();
   paintAccount();
@@ -152,7 +154,7 @@ async function loadAccount() {
     const ids = await locket.friendIds();
     if (!current()) return;
     account.count = ids.length;
-    account.friends = ids.map(() => ({ name: null, avatar: null, loaded: false }));
+    account.friends = ids.map(uid => ({ uid, name: null, avatar: null, loaded: false }));
     paintAccount();
     paintFriends();
     let next = 0;
@@ -161,7 +163,7 @@ async function loadAccount() {
         const index = next++;
         try {
           const data = await locket.userData(ids[index]);
-          const friend = { name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, loaded: true };
+          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, loaded: true };
           if (current()) { account.friends[index] = friend; paintFriends(); }
           friend.avatar = await locket.image(data.profile_picture_url);
         } catch (_) {
@@ -185,8 +187,9 @@ function paintFriends() {
     const name = friend.name || (friend.loaded ? 'Không đọc được tên' : 'Đang tải…');
     const face = el('span');
     paintAvatar(face, friend.avatar, (friend.name || '?').slice(0, 1).toUpperCase());
-    return el('div', { className: 'friend' }, face, el('div', { textContent: name }));
+    return el('button', { type: 'button', className: 'friend', onclick: () => { stopCamera(); openChat(friend.uid); } }, face, el('div', { textContent: name }), el('small', { textContent: 'Nhắn tin' }));
   }));
+  friendsChanged();
 }
 
 /* ---------- Camera ---------- */
@@ -237,7 +240,7 @@ function enterHome(reload = true) {
   show('home');
   paintHistoryCount();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startChat(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -727,6 +730,11 @@ initBooth({
 const toBooth = () => { closeSheets(); stopCamera(); openBooth(); };
 $('boothOpen').onclick = toBooth;
 
+/* ---------- Tin nhắn ---------- */
+initChat({ locket, friends: () => account.friends, expired: sessionExpired, home: () => enterHome(false) });
+const toChats = () => { stopCamera(); openChats(); };
+$('chatsOpen').onclick = toChats;
+
 /* ---------- Lịch sử ---------- */
 let historyShown = 20;
 function paintHistoryCount() {
@@ -765,6 +773,7 @@ $('menuSheet').onclick = async event => {
   closeSheets();
   if (action === 'theme') openSheet('themeSheet');
   if (action === 'booth') toBooth();
+  if (action === 'chats') toChats();
   if (action === 'history') openHistory();
   if (action === 'friends') openSheet('friendsSheet');
   if (action === 'qr') openSheet('qrSheet');

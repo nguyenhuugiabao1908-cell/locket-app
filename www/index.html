@@ -23,6 +23,8 @@
   <symbol id="i-qr" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 18v2"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 4c5 0 9 3.3 9 7.5S17 19 12 19c-.9 0-1.8-.1-2.6-.3L5 21v-4c-1.3-1.3-2-3-2-5.5C3 7.3 7 4 12 4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3s6.5 6.6 6.5 11a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3z"/></symbol>
@@ -81,7 +83,8 @@
     <button class="side" id="flip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
   </div>
   <div class="dock">
-    <button class="glass-btn" id="historyOpen"><span class="count" id="historyCount">0</span> Lịch sử <svg><use href="#i-down"/></svg></button>
+    <button class="glass-btn" id="historyOpen"><span class="count" id="historyCount">0</span> Lịch sử</button>
+    <button class="glass-btn" id="chatsOpen"><svg><use href="#i-chat"/></svg> Tin nhắn<b class="badge-dot" id="chatBadge" hidden></b></button>
     <button class="glass-btn" id="themeOpen"><svg><use href="#i-palette"/></svg> Theme</button>
   </div>
   <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -138,6 +141,26 @@
   </footer>
 </section>
 
+<!-- Tin nhắn -->
+<section id="chats" class="screen scroll" hidden>
+  <header class="topbar"><button class="round" id="chatsClose" aria-label="Về màn chụp"><svg><use href="#i-close"/></svg></button><strong>Tin nhắn</strong><span class="round ghost"></span></header>
+  <input id="chatSearch" class="search" type="search" placeholder="Tìm bạn bè" autocorrect="off" autocapitalize="none">
+  <p class="hint center-text" id="chatsState" role="status"></p>
+  <div id="chatList"></div>
+  <h4 id="chatOthersTitle" hidden>Bạn bè khác</h4>
+  <div id="chatOthers"></div>
+</section>
+<section id="chat" class="screen" hidden>
+  <header class="topbar"><button class="round" id="chatBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="chat-who"><span id="chatFace"></span><strong id="chatName"></strong></div><span class="round ghost"></span></header>
+  <div class="thread" id="chatThread">
+    <button class="soft" id="chatMore" hidden>Xem tin cũ hơn</button>
+    <p class="hint center-text" id="chatEmpty" role="status"></p>
+    <div id="chatRows" role="log"></div>
+  </div>
+  <div class="chat-quick" id="chatQuick"></div>
+  <div class="composer"><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
+</section>
+
 <!-- PhotoBooth: chụp từng ô -->
 <section id="boothCam" class="screen" hidden>
   <header class="topbar"><button class="round" id="camClose" aria-label="Quay lại chọn khung"><svg><use href="#i-close"/></svg></button><strong id="camTitle"></strong><button class="chip-btn" id="camTimer" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="camTimerLabel">Tắt</span></button></header>
@@ -164,8 +187,11 @@
   <header class="topbar"><button class="round" id="boothClose" aria-label="Đóng PhotoBooth"><svg><use href="#i-close"/></svg></button><strong>PhotoBooth</strong><span class="round ghost"></span></header>
   <div id="boothLibrary">
     <p class="hint center-text">Chọn một khung rồi chụp từng ảnh.</p>
-    <div class="booth-grid" id="boothCatalog"></div>
-    <p class="error" id="boothCatalogStatus" hidden></p>
+    <div id="boothCatalog"></div>
+    <h4>🖼️ Khung của tôi</h4>
+    <div class="booth-grid" id="boothMine"></div>
+    <p class="hint">Thêm khung PNG có ô trong suốt, hoặc khung có ô trắng. Khung chỉ lưu trên máy bạn.</p>
+    <input type="file" id="frameInput" accept="image/png,image/webp,image/jpeg" hidden>
   </div>
   <div id="boothEditor" hidden>
     <button class="soft" id="boothBack">← Quay lại khung</button>
@@ -178,7 +204,7 @@
     <div class="grid2">
       <button class="soft" id="boothShoot">Chụp ô này</button><button class="soft" id="boothPick">Chọn từ máy</button>
       <button class="soft" id="boothDelete">Xóa ảnh ô này</button>
-      <button class="soft danger" id="boothDeleteAll">Xóa tất cả ảnh</button><button class="soft wide-cell" id="boothSave">Lưu ảnh PNG</button>
+      <button class="soft danger" id="boothDeleteAll">Xóa tất cả ảnh</button><button class="soft wide-cell" id="boothSave">Lưu ảnh PNG</button><button class="soft danger wide-cell" id="frameDelete" hidden>Xóa khung này</button>
     </div>
     <input type="file" id="boothInput" accept="image/jpeg,image/png,image/webp" hidden>
   </div>
@@ -194,9 +220,10 @@
     <button class="menu-tile" data-menu="booth"><span class="bubble c2"><svg><use href="#i-booth"/></svg></span>PhotoBooth</button>
     <button class="menu-tile" data-menu="history"><span class="bubble c3"><svg><use href="#i-clock"/></svg></span>Lịch sử đăng</button>
     <button class="menu-tile" data-menu="friends"><span class="bubble c4"><svg><use href="#i-friends"/></svg></span>Bạn bè</button>
+    <button class="menu-tile" data-menu="chats"><span class="bubble c6"><svg><use href="#i-chat"/></svg></span>Tin nhắn<b class="badge-dot" id="chatMenuBadge" hidden></b></button>
     <button class="menu-tile" data-menu="qr"><span class="bubble c5"><svg><use href="#i-qr"/></svg></span>Mã QR kết bạn</button>
-    <button class="menu-tile" data-menu="reload"><span class="bubble c6"><svg><use href="#i-flip"/></svg></span>Tải lại tài khoản</button>
   </div>
+  <button class="row" data-menu="reload"><span class="bubble"><svg><use href="#i-flip"/></svg></span>Tải lại tài khoản</button>
   <button class="row" data-menu="update"><span class="bubble"><svg><use href="#i-update"/></svg></span>Kiểm tra cập nhật<small class="version" id="versionLabel"></small></button>
   <button class="row danger" data-menu="logout"><span class="bubble"><svg><use href="#i-logout"/></svg></span>Đăng xuất</button>
 </aside>
@@ -212,6 +239,12 @@
   <h4>Bộ màu có sẵn</h4>
   <div class="theme-presets" id="themePresets"></div>
   <input type="file" id="themeInput" accept="image/*" hidden>
+</aside>
+<aside class="sheet" id="msgSheet" hidden>
+  <i class="grabber"></i>
+  <p class="msg-preview" id="msgPreview"></p>
+  <div class="react-grid" id="msgReacts"></div>
+  <div class="grid2 tight"><button class="soft" id="msgCopy">Chép tin</button><button class="soft danger" id="msgRecall">Thu hồi</button></div>
 </aside>
 <aside class="sheet tall" id="friendsSheet" hidden>
   <i class="grabber"></i>

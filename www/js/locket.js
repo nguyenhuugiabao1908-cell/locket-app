@@ -56,6 +56,19 @@ function parse(response) {
 const failed = value => Boolean(value?.error || value?.errors || value?.success === false
   || (Number.isInteger(value?.status) && value.status >= 400));
 
+/** Đổi kiểu dữ liệu của Firestore sang giá trị thường. */
+function plain(fields) {
+  const value = v => {
+    if (!v || typeof v !== 'object') return null;
+    if ('mapValue' in v) return plain(v.mapValue.fields);
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(value);
+    if ('nullValue' in v) return null;
+    if ('integerValue' in v) return Number(v.integerValue);
+    return Object.values(v)[0];
+  };
+  return Object.fromEntries(Object.entries(fields || {}).map(([k, v]) => [k, value(v)]));
+}
+
 export class Locket {
   constructor() {
     this.session = null;
@@ -218,6 +231,100 @@ export class Locket {
       if (!page) return [...ids];
     }
     throw new LocketError('response', 'Danh sách bạn bè chưa tải hết.');
+  }
+
+  /* ---------- Nhắn tin ---------- */
+
+  async firestore(path, query = '') {
+    const response = await send({
+      url: `${FIRESTORE}/${path.map(encodeURIComponent).join('/')}${query}`, method: 'GET', timeout: 15,
+      headers: { Authorization: `Bearer ${await this.token()}` },
+    });
+    if (response.status === 401) throw new LocketError('auth', 'Phiên đã hết hạn. Hãy đăng nhập lại.', 401);
+    const data = parse(response);
+    if (response.status !== 200 || failed(data)) throw new LocketError('rejected', `Chưa tải được tin nhắn (${response.status}).`, response.status);
+    return data;
+  }
+
+  /** [{ id, peer, unread, seenAt, last: { text, sender, at } }], mới nhất ở đầu. Chỉ lấy chat hai người. */
+  async conversations() {
+    const me = this.session.uid;
+    const documents = [];
+    let page = '';
+    for (let i = 0; i < 10; i++) {
+      const data = await this.firestore(['users', me, 'conversations'], `?pageSize=100${page && `&pageToken=${encodeURIComponent(page)}`}`);
+      documents.push(...(data.documents || []));
+      page = data.nextPageToken || '';
+      if (!page) break;
+    }
+    const list = await Promise.all(documents.map(async doc => {
+      const id = String(doc.name).split('/').pop();
+      const row = plain(doc.fields);
+      let members = row.members;
+      if (!Array.isArray(members)) {
+        try { members = plain((await this.firestore(['conversations', id])).fields).members; } catch (error) { if (error.kind === 'auth') throw error; }
+      }
+      const others = (Array.isArray(members) ? members : []).filter(uid => uid && uid !== me);
+      if (others.length !== 1) return null;
+      const last = row.latest_message;
+      return {
+        id, peer: others[0], unread: Number(row.unread_count || 0) > 0 || row.is_read === false, seenAt: row.other_last_read_at || null,
+        last: last ? { text: last.body || '', sender: last.sender, at: last.created_at } : null,
+      };
+    }));
+    return list.filter(Boolean).sort((a, b) => String(b.last?.at || '').localeCompare(String(a.last?.at || '')));
+  }
+
+  /** Một trang tin nhắn, cũ ở đầu. next là mã để tải trang cũ hơn. */
+  async messages(conversation, next = '') {
+    const path = ['conversations', conversation, 'messages'];
+    const page = next && `&pageToken=${encodeURIComponent(next)}`;
+    let documents, more = null;
+    try {
+      if (this.unsorted) throw new LocketError('rejected', '', 400);
+      const data = await this.firestore(path, `?pageSize=40&orderBy=${encodeURIComponent('created_at desc')}${page}`);
+      documents = data.documents || [];
+      more = data.nextPageToken || null;
+    } catch (error) {
+      if (![400, 403].includes(error.status)) throw error;
+      // Máy chủ không cho sắp xếp: tải như thư viện gốc rồi tự xếp.
+      documents = [];
+      let token = '';
+      for (let i = 0; i < 10; i++) {
+        const data = await this.firestore(path, `?pageSize=200${token && `&pageToken=${encodeURIComponent(token)}`}`);
+        documents.push(...(data.documents || []));
+        token = data.nextPageToken || '';
+        if (!token) break;
+      }
+      this.unsorted = true;
+      const time = doc => doc.fields?.created_at?.timestampValue || doc.createTime || '';
+      documents.sort((a, b) => time(b).localeCompare(time(a)));
+    }
+    const items = documents.map(doc => {
+      const row = plain(doc.fields);
+      return {
+        id: String(doc.name).split('/').pop(), token: row.client_token || null, sender: row.sender, text: row.body || '',
+        at: row.created_at || doc.createTime, moment: Boolean(row.reply_moment || row.moment_uid || row.thumbnail_url), photo: typeof row.thumbnail_url === 'string' ? row.thumbnail_url : null,
+        reactions: (Array.isArray(row.reactions) ? row.reactions : []).filter(r => r?.emoji).map(r => ({ sender: r.sender, emoji: r.emoji })),
+      };
+    });
+    return { items: items.reverse(), next: more };
+  }
+
+  /** clientToken giữ nguyên khi gửi lại, để máy chủ nhận ra cùng một tin. */
+  async sendMessage(receiver, text, clientToken) {
+    const result = await this.api('sendChatMessageV2', {
+      receiver_uid: receiver, msg: text, moment_uid: null, from_memory: false,
+      intensity: { value: '0', '@type': 'type.googleapis.com/google.protobuf.Int64Value' }, client_token: clientToken,
+    });
+    return result.data?.conversation_uid || null;
+  }
+
+  markRead(conversation) { return this.api('markAsRead', { conversation_uid: conversation, send_read_receipt: true }); }
+  deleteMessage(conversation, message) { return this.api('deleteChatMessage', { conversation_uid: conversation, message_uid: message }); }
+  react(conversation, message, emoji) {
+    const target = { conversation_id: conversation, message_id: message };
+    return emoji ? this.api('sendChatMessageReaction', { ...target, emoji }) : this.api('removeChatMessageReaction', target);
   }
 
   /** Ảnh đại diện: chỉ tải từ Firebase Storage hoặc locket.cam. */

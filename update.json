@@ -1,57 +1,132 @@
 {
- "build": 4,
+ "build": 5,
  "minNative": 2,
- "notes": "PhotoBooth chụp từng ảnh, hỏi lại trước khi dùng, chụp đủ thì căn chỉnh",
+ "notes": "Nhắn tin với bạn bè, 24 khung PhotoBooth mới, tự thêm khung của bạn",
  "files": [
   {
-   "path": "booth/hoa-1.png",
-   "size": 53113,
-   "sha256": "f738f2e088c22bbb0cdf43858c3b0aa8feb0f5059fc5d044a238f30f98752b5f"
+   "path": "booth/dau-1.webp",
+   "size": 39276,
+   "sha256": "3ca17b9869ff198d6d8f0e4b5114bebc8a2e87da0b79bbd3eb5ab01b6144d66b"
   },
   {
-   "path": "booth/hoa-2.png",
-   "size": 46269,
-   "sha256": "45e538d414432176e15671f3147e564e44de26ef3f5964a1955cefea6f9c476a"
+   "path": "booth/dau-2.webp",
+   "size": 48508,
+   "sha256": "f9abd327efbbe79bf60dadc797e45b7950df269d6ea982878ada97970e8ae233"
   },
   {
-   "path": "booth/hoa-4.png",
-   "size": 56077,
-   "sha256": "30b7162f387a6562ef57458cda60b6b2e4ec23230c616c63068ca705a8ea477e"
+   "path": "booth/dau-4.webp",
+   "size": 53112,
+   "sha256": "a57ebbf76a9d5365bfcf7d88343f0942ec9be2e3e93f491c5e8db790e4c969e0"
   },
   {
-   "path": "booth/sao-1.png",
-   "size": 42922,
-   "sha256": "908208acea696e9c9e295fde7929f338b78411dec481455c5ccd813899928f78"
+   "path": "booth/long-1.webp",
+   "size": 36904,
+   "sha256": "1a62b661f98061162ed123cc217e671b44b64ba974ebb91232496e006539bb95"
   },
   {
-   "path": "booth/sao-2.png",
-   "size": 41076,
-   "sha256": "1ab6be5698953df7abcb8592eedddf2817a062e4c9eb46124d9b553f75e432c8"
+   "path": "booth/long-2.webp",
+   "size": 39606,
+   "sha256": "cc0893401f9b2db87a7dafdd21047e5d8e6cac3b3493b9ccd560b172d488242e"
   },
   {
-   "path": "booth/sao-4.png",
-   "size": 40110,
-   "sha256": "4c71945e527314edddb2b87c1a40803f1f25380d845a67ed13954d9ae466009c"
+   "path": "booth/long-4.webp",
+   "size": 46064,
+   "sha256": "7fedf6f208ed6d2bf33164db3f4e3e21afa0dde430ea4110822d06fed5de66fd"
   },
   {
-   "path": "booth/tim-1.png",
-   "size": 40249,
-   "sha256": "866e05a9e0fe27f397f73e2b9535d354d273bc5033d3d7ca2a981430b2cab4ba"
+   "path": "booth/may-1.webp",
+   "size": 31290,
+   "sha256": "b3159680f5230a33339342a3f97eb5316599f228e68f7eafb244e34fbdf0196a"
   },
   {
-   "path": "booth/tim-2.png",
-   "size": 37877,
-   "sha256": "6b5263204983d04a9f1467e46903e1fbb097d0fe31f3d19442439bfe2142d461"
+   "path": "booth/may-2.webp",
+   "size": 32666,
+   "sha256": "0c6f3487922d424a9aab13f4be88d1218710c81482d55d8e3a108f49aade71eb"
   },
   {
-   "path": "booth/tim-4.png",
-   "size": 39438,
-   "sha256": "06f168054beb2b080e18407fb6d4e3ab707c868143c7a4ac565848104e2fcc7d"
+   "path": "booth/may-4.webp",
+   "size": 33848,
+   "sha256": "ac84da97f55516372125e9b53b6cc1e226d173fd05e01824798074da8a5f1e35"
+  },
+  {
+   "path": "booth/noel-1.webp",
+   "size": 51756,
+   "sha256": "0868250dcb2d4c647dfc80fbe5fe2eb54eea0f92d30374c2b01025396e4133cf"
+  },
+  {
+   "path": "booth/noel-2.webp",
+   "size": 59284,
+   "sha256": "6c1549d336e6d7739dd7602356f3752821a248bc9b5411e2609d1d7fbb9511e1"
+  },
+  {
+   "path": "booth/noel-4.webp",
+   "size": 63896,
+   "sha256": "78f9fa7c73d98111c9c01e7b2548f962f59ef4ad52bc7f37b10507d206d557a8"
+  },
+  {
+   "path": "booth/phim-1.webp",
+   "size": 21984,
+   "sha256": "dc9a70bb39d911f36c8d7d333d487656820ac906fc3b2380d1fed03a67f0b3f7"
+  },
+  {
+   "path": "booth/phim-2.webp",
+   "size": 23072,
+   "sha256": "46034fd88a2cb5cd87f8cfa57a17cc75d4919fad45efcdaf31c2ebdb18bde3c0"
+  },
+  {
+   "path": "booth/phim-4.webp",
+   "size": 25258,
+   "sha256": "bbd26fa3bbecc25d7cab4f549ae3c397c648ebc40ff5b742a7bb307ace1d23bd"
+  },
+  {
+   "path": "booth/so-1.webp",
+   "size": 27776,
+   "sha256": "5f8bf266eab87303ec7dfca18a8e39e9327dd802631390971895449a593c2b2c"
+  },
+  {
+   "path": "booth/so-2.webp",
+   "size": 31122,
+   "sha256": "1054bfe422a7904b9820b72d4df8151a3741bc58a94cb8a5c0c63f3cf04db4b4"
+  },
+  {
+   "path": "booth/so-4.webp",
+   "size": 36808,
+   "sha256": "b2c070caf82ec3e8e37eec38a53c1fe3364b843fdafec5f5597c29d18532f060"
+  },
+  {
+   "path": "booth/tet-1.webp",
+   "size": 99024,
+   "sha256": "13747eed0d27e124e2255169a4ee104d713d1d85f62227e76e7da663b7500431"
+  },
+  {
+   "path": "booth/tet-2.webp",
+   "size": 92420,
+   "sha256": "541193f5fc60c9429081ee962f916cf6df5851b02c0a1c1f6a4e32cf34a8a7a1"
+  },
+  {
+   "path": "booth/tet-4.webp",
+   "size": 99280,
+   "sha256": "ad1f3ceee2d633fb61a4448c1db1dc62f2b14c683175524657a963420e7117cc"
+  },
+  {
+   "path": "booth/trang-1.webp",
+   "size": 40804,
+   "sha256": "797d7bb002a77a43fd8177424819c79ede1b1004948397ade988412abc9e0585"
+  },
+  {
+   "path": "booth/trang-2.webp",
+   "size": 49606,
+   "sha256": "53b37a3208a2475efa54f88faa0bfa74845325a0721e2443ac346834db39cc12"
+  },
+  {
+   "path": "booth/trang-4.webp",
+   "size": 57402,
+   "sha256": "3e0341a0a2b87bd758e5db2effd87d5075c5d0730ace1868c278a311f3e834f0"
   },
   {
    "path": "css/app.css",
-   "size": 23227,
-   "sha256": "ef5037633cb0b725fa0a2d5f6b83c800415ba090079c525e34d6ea78fbc0a66a"
+   "size": 28374,
+   "sha256": "c401005ab2a868f407ef3a9e6820281fee98455212d6aa5c2f2ad5168a6960dd"
   },
   {
    "path": "css/effects.css",
@@ -70,18 +145,18 @@
   },
   {
    "path": "index.html",
-   "size": 28644,
-   "sha256": "f9663ee9c93a5505c71ebee68e1618410065676534dba1207ba6418bf9812275"
+   "size": 31313,
+   "sha256": "45934ef0c8adca866ff05cbfb8188a738001c8fcbe823eb91bfdc68fa1525ac8"
   },
   {
    "path": "js/app.js",
-   "size": 39527,
-   "sha256": "a0121c833682b2474c0b6d8d191700d278c91ef1ee13b9b5e56130cfc6698a59"
+   "size": 40088,
+   "sha256": "1858888225e8aef41416c553ecce555516f4aeb4d17df4e5b2f01916a8f10a7b"
   },
   {
    "path": "js/booth.js",
-   "size": 17043,
-   "sha256": "920dcb6a7d90772b22f6143ff88a99742c713ace770a8a36f75ca2ec2d2e9f67"
+   "size": 15936,
+   "sha256": "cf050085edddab1712f54770c71cabcf5e425432469898bd739fc0329d3604bc"
   },
   {
    "path": "js/bridge.js",
@@ -94,9 +169,19 @@
    "sha256": "0651c04d573bc25173fccbe3a871036c8b5cf9547bbc7a583a0c0df0fb9d404c"
   },
   {
+   "path": "js/chat.js",
+   "size": 17389,
+   "sha256": "8933c4f5c13408866bdfea83998af1b6941496a9a7f74d19b1ce3852ca0dcc37"
+  },
+  {
+   "path": "js/frames.js",
+   "size": 5541,
+   "sha256": "015a1972561c4c0899bf7a74195213d4e30c1c4c91904e3721cf5c0c8ef6cc3a"
+  },
+  {
    "path": "js/locket.js",
-   "size": 14338,
-   "sha256": "9f7285e69c746367e728a1114f5f3683f24522e734540072f053b046bd1fe561"
+   "size": 19831,
+   "sha256": "ad98230039ebc5c89ad12a820d8d8bc75f2f7fd2b0dca679ec6de07469cd2903"
   },
   {
    "path": "js/media.js",
@@ -151,7 +236,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "7f33e4de1b99fc878a9b0f7d0114955eacc90becb52141f4829a71253f3dac1f"
+   "sha256": "2e45f67b4397d9abe7674faa9865660e0d91dc4e4b21ed25317b847e28e3d64b"
   }
  ]
 }
