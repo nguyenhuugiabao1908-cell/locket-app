@@ -1,4 +1,5 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
+import { applyLook, initLook } from './chatlook.js';
 import { $, el, show, openSheet, closeSheets, toast, ask } from './ui.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
@@ -156,6 +157,7 @@ export function openChat(peer) {
   show('chat');
   $('chatInput').value = '';
   growInput();
+  applyLook(peer);
   paintHead();
   paintThread();
   $('chatThread').scrollTop = $('chatThread').scrollHeight;
@@ -367,6 +369,10 @@ export const friendsChanged = () => env && repaint();
 
 export function initChat(handlers) {
   env = handlers;
+  initLook();
+  $('chatLook').onclick = () => openSheet('lookSheet');
+  $('lookDone').onclick = closeSheets;
+  $('chatCamera').onclick = () => env.camera({ uid: open.peer, name: person(open.peer).name || 'bạn này' });
   $('chatsClose').onclick = () => env.home();
   $('chatBack').onclick = openChats;
   $('chatSearch').oninput = paintList;

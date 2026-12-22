@@ -312,9 +312,9 @@ export class Locket {
   }
 
   /** clientToken giữ nguyên khi gửi lại, để máy chủ nhận ra cùng một tin. */
-  async sendMessage(receiver, text, clientToken) {
+  async sendMessage(receiver, text, clientToken, moment = null) {
     const result = await this.api('sendChatMessageV2', {
-      receiver_uid: receiver, msg: text, moment_uid: null, from_memory: false,
+      receiver_uid: receiver, msg: text || '\u200b', moment_uid: moment, from_memory: false,
       intensity: { value: '0', '@type': 'type.googleapis.com/google.protobuf.Int64Value' }, client_token: clientToken,
     });
     return result.data?.conversation_uid || null;
@@ -391,9 +391,11 @@ export class Locket {
 
   /**
    * Đăng bài. thumbnail = { base64, size }, video = { fileId, size } (nếu là video).
+   * recipients: gửi riêng cho các uid này; để trống thì theo private (chỉ mình tôi hoặc tất cả bạn bè).
    * onStage('upload' | 'post') cho biết đã tới đâu; sau 'post' thì không được tự gửi lại.
    */
-  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe }, onStage) {
+  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe, recipients = [] }, onStage) {
+    if (onlyMe && recipients.length) throw new Error('Người nhận không hợp lệ.');
     onStage?.('upload');
     const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
     const videoUrl = video ? await this.upload('video', video, video.size) : null;
@@ -401,8 +403,8 @@ export class Locket {
       ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
       : [];
     const payload = {
-      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe,
-      recipients: [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
+      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe && !recipients.length,
+      recipients, md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
     };
     if (videoUrl) payload.video_url = videoUrl;
     onStage?.('post');

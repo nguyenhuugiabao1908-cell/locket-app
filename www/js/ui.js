@@ -18,12 +18,13 @@ document.addEventListener('input', event => { if (event.target.type === 'range')
 
 export function show(screen) {
   for (const node of document.querySelectorAll('.screen')) node.hidden = node.id !== screen;
+  document.body.dataset.screen = screen;
 }
 
 export function openSheet(id) {
   closeSheets();
   $('backdrop').hidden = false;
-  $('backdrop').classList.toggle('clear', id === 'themeSheet'); // để thấy theme đổi ngay phía sau
+  $('backdrop').classList.toggle('clear', id === 'themeSheet' || id === 'lookSheet'); // để thấy theme đổi ngay phía sau
   $(id).hidden = false;
 }
 

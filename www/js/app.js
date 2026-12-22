@@ -5,7 +5,7 @@ import { flight } from './publish.js';
 import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
 import * as motion from './motion.js';
-import { history, OUTCOMES } from './store.js';
+import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
 import { initChat, startChat, resetChat, openChats, openChat, friendsChanged } from './chat.js';
 import { call, toTempFile, base64ToBytes } from './bridge.js';
@@ -18,6 +18,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', target: 'self' };
 let effects = motion.defaults();
 let draft = null;        // { kind: 'image' | 'video' | 'booth', blob, media, crop }
+let direct = null;       // { uid, name }: đang chụp để gửi riêng cho một người
 let busy = false;
 let generation = 0;      // tăng mỗi lần đổi tài khoản, để bỏ kết quả cũ
 
@@ -100,6 +101,7 @@ function toLogin(message) {
   stopCamera();
   closeSheets();
   discardDraft();
+  setDirect(null);
   resetBooth();
   resetChat();
   $('modal').hidden = true;
@@ -187,7 +189,7 @@ function paintFriends() {
     const name = friend.name || (friend.loaded ? 'Không đọc được tên' : 'Đang tải…');
     const face = el('span');
     paintAvatar(face, friend.avatar, (friend.name || '?').slice(0, 1).toUpperCase());
-    return el('button', { type: 'button', className: 'friend', onclick: () => { stopCamera(); openChat(friend.uid); } }, face, el('div', { textContent: name }), el('small', { textContent: 'Nhắn tin' }));
+    return el('button', { type: 'button', className: 'friend', onclick: () => { setDirect(null); stopCamera(); openChat(friend.uid); } }, face, el('div', { textContent: name }), el('small', { textContent: 'Nhắn tin' }));
   }));
   friendsChanged();
 }
@@ -301,6 +303,7 @@ function openEditor(next) {
   $('zoom').disabled = $('zoomOut').disabled = $('zoomIn').disabled = booth;
   setRange($('zoom'), 1);
   $('zoomValue').textContent = '100%';
+  $('editorTitle').textContent = direct ? `Gửi ${direct.name}` : 'Gửi đến…';
   $('cropHint').textContent = booth
     ? 'Ảnh PhotoBooth giữ nguyên bố cục, không cắt thêm.'
     : 'Kéo khung để căn vị trí, chụm hai ngón để phóng. Phần đang thấy là phần được gửi.';
@@ -660,14 +663,15 @@ async function send() {
     kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop },
     style: { ...style }, motion: motionOn() ? { ...effects } : null,
   };
+  const only = direct && { ...direct };
   if (job.motion && !job.style.caption.trim()) return toast('Hãy nhập caption hoặc tắt hiệu ứng.');
-  const onlyMe = job.style.target === 'self';
+  const onlyMe = !only && job.style.target === 'self';
   previewPost(job);
   const yes = await ask({
-    stage: 'photo', pals: true, title: 'Xác nhận đăng bài 💗',
-    chip: onlyMe ? '🔒 Chế độ: Chỉ mình tôi' : '👥 Chế độ: Tất cả bạn bè',
-    text: `Bạn sắp gửi khoảnh khắc thật lên Locket cho ${onlyMe ? 'chỉ mình bạn xem' : 'tất cả bạn bè'}. Sẵn sàng chưa?`,
-    actions: [['Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
+    stage: 'photo', pals: true, title: only ? 'Gửi ảnh này nhé? 💌' : 'Xác nhận đăng bài 💗',
+    chip: only ? `💌 Gửi riêng: ${only.name}` : onlyMe ? '🔒 Chế độ: Chỉ mình tôi' : '👥 Chế độ: Tất cả bạn bè',
+    text: only ? `Chỉ ${only.name} nhận được, trong tin nhắn và trên Locket.` : `Bạn sắp gửi khoảnh khắc thật lên Locket cho ${onlyMe ? 'chỉ mình bạn xem' : 'tất cả bạn bè'}. Sẵn sàng chưa?`,
+    actions: [[only ? 'Gửi ngay ✨' : 'Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
   });
   cancelAnimationFrame(previewFrame);
   if (!yes || busy || !draft) return;
@@ -675,14 +679,14 @@ async function send() {
   draft.media.element.pause?.();
   const temps = [];
   const actor = locket.session.uid;
-  const entry = history.start(actor, job.motion || job.kind === 'video' ? 'video' : 'image', job.style.target);
+  const entry = history.start(actor, job.motion || job.kind === 'video' ? 'video' : 'image', only ? 'one' : job.style.target);
   paintHistoryCount();
-  let stage = 'prepare';
-  let outcome, failure;
+  let stage = 'prepare', momentId = null;
+  let outcome, failure, attached = true;
   try {
     const files = await prepare(job, temps);
     const id = await locket.post({
-      ...files, colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, private: onlyMe,
+      ...files, colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, private: onlyMe, recipients: only ? [only.uid] : [],
     }, next => {
       if ($('modal').dataset.stage !== 'flight') { modalState({ ...FLYING, step: 1 }); flight.start(); }
       stage = next;
@@ -690,6 +694,7 @@ async function send() {
       modalState({ ...FLYING, text: uploading ? 'Đang tải lên, đừng đóng app nhé 💗' : 'Sắp tới nơi rồi, đang gửi đi ✨', step: uploading ? 1 : 2 });
       flight.to(uploading ? 0.6 : 0.9);
     });
+    momentId = id;
     outcome = id ? 'confirmed' : 'unknown';
   } catch (error) {
     failure = error;
@@ -697,6 +702,11 @@ async function send() {
       : error.kind === 'rejected' && !(error.status >= 500) ? 'rejected' : 'unknown';
   }
   history.finish(entry, outcome);
+  if (outcome === 'confirmed' && only) {
+    // Ảnh đã tới người nhận; bước này chỉ gắn nó vào cuộc trò chuyện, nên lỗi ở đây không được đăng lại ảnh.
+    modalState({ ...FLYING, text: 'Đang đưa vào tin nhắn 💌', step: 2 });
+    try { await locket.sendMessage(only.uid, '', crypto.randomUUID().toUpperCase(), momentId); } catch (_) { attached = false; }
+  }
   if (outcome === 'confirmed') { modalState({ ...FLYING, text: 'Tới nơi rồi!', step: 2 }); await flight.dock(); } else flight.stop();
   paintHistoryCount();
   await Promise.all(temps.map(id => call('tempRemove', { id }).catch(() => {})));
@@ -705,6 +715,12 @@ async function send() {
 
   if (outcome === 'confirmed') {
     burst();
+    if (only) {
+      await ask({ stage: 'flight', tone: 'success', pals: true, title: 'Gửi xong rồi nè! 💌', text: `${only.name} đã nhận được ảnh của bạn.`, note: attached ? '' : 'Ảnh đã lên Locket của bạn ấy, nhưng chưa hiện trong tin nhắn. Không cần gửi lại.', actions: [['Về tin nhắn', true, 'primary']] });
+      discardDraft();
+      setDirect(null);
+      return openChat(only.uid);
+    }
     const again = await ask({ stage: 'flight', tone: 'success', pals: true, title: 'Đăng thành công rồi nè! 💖', text: 'Khoảnh khắc của bạn đã tới Locket. Mở Locket để xem nhé! ✨', note: 'Máy chủ Locket đã xác nhận.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Đăng lại kiểu khác', true]] });
     if (!again) return enterHome(false);
   } else {
@@ -731,8 +747,18 @@ const toBooth = () => { closeSheets(); stopCamera(); openBooth(); };
 $('boothOpen').onclick = toBooth;
 
 /* ---------- Tin nhắn ---------- */
-initChat({ locket, friends: () => account.friends, expired: sessionExpired, home: () => enterHome(false) });
-const toChats = () => { stopCamera(); openChats(); };
+function setDirect(person) {
+  direct = person;
+  $('friendsOpen').hidden = Boolean(person);
+  $('directPill').hidden = !person;
+  $('directName').textContent = person ? `Gửi ${person.name}` : '';
+  $('targets').hidden = Boolean(person);
+  $('directTarget').hidden = !person;
+  $('directTargetName').textContent = person ? `Chỉ gửi cho ${person.name}` : '';
+}
+$('directPill').onclick = () => { const { uid } = direct; setDirect(null); stopCamera(); openChat(uid); };
+initChat({ locket, friends: () => account.friends, expired: sessionExpired, home: () => enterHome(false), camera: person => { setDirect(person); enterHome(false); } });
+const toChats = () => { setDirect(null); stopCamera(); openChats(); };
 $('chatsOpen').onclick = toChats;
 
 /* ---------- Lịch sử ---------- */
@@ -743,7 +769,7 @@ function paintHistoryCount() {
 function paintHistory() {
   const rows = history.list(locket.session.uid);
   $('historyList').replaceChildren(...rows.slice(0, historyShown).map(row => el('article', { className: 'entry' },
-    el('strong', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${row.recipient === 'self' ? 'Chỉ mình tôi' : 'Bạn bè'}` }),
+    el('strong', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${RECIPIENTS[row.recipient] || 'Bạn bè'}` }),
     el('small', { textContent: new Date(row.at).toLocaleString('vi-VN') }),
     el('small', { className: row.outcome, textContent: OUTCOMES[row.outcome] || 'Chưa xác định' }))));
   $('historyState').textContent = rows.length ? '' : 'Chưa có lượt gửi nào.';

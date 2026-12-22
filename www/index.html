@@ -24,6 +24,7 @@
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M9 12h9"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 4c5 0 9 3.3 9 7.5S17 19 12 19c-.9 0-1.8-.1-2.6-.3L5 21v-4c-1.3-1.3-2-3-2-5.5C3 7.3 7 4 12 4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 8h3l1.5-2.5h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 8z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
@@ -66,6 +67,7 @@
   <header class="topbar">
     <button class="round" id="menuOpen" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
     <button class="pill-btn" id="friendsOpen"><svg><use href="#i-friends"/></svg><span id="friendCount">Bạn bè</span></button>
+    <button class="pill-btn direct" id="directPill" aria-label="Thôi gửi riêng, về tin nhắn" hidden><svg><use href="#i-send"/></svg><span id="directName"></span><svg class="x"><use href="#i-close"/></svg></button>
     <button class="round avatar" id="accountOpen" aria-label="Tài khoản"><span id="avatar">✦</span></button>
   </header>
   <div class="viewfinder">
@@ -137,6 +139,7 @@
   </div>
   <footer class="send-bar">
     <div class="segments target" id="targets"><button data-target="self" aria-selected="true"><svg><use href="#i-lock"/></svg>Chỉ mình tôi</button><button data-target="friends" aria-selected="false"><svg><use href="#i-friends"/></svg>Tất cả bạn bè</button></div>
+    <div class="direct-target" id="directTarget" hidden><svg><use href="#i-chat"/></svg><span id="directTargetName"></span></div>
     <button class="send" id="send" aria-label="Đăng lên Locket"><svg><use href="#i-send"/></svg></button>
   </footer>
 </section>
@@ -151,14 +154,15 @@
   <div id="chatOthers"></div>
 </section>
 <section id="chat" class="screen" hidden>
-  <header class="topbar"><button class="round" id="chatBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="chat-who"><span id="chatFace"></span><strong id="chatName"></strong></div><span class="round ghost"></span></header>
+  <div id="chatBack2" aria-hidden="true"></div>
+  <header class="topbar"><button class="round" id="chatBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="chat-who"><span id="chatFace"></span><strong id="chatName"></strong></div><button class="round" id="chatLook" aria-label="Tùy chỉnh khung tin nhắn"><svg><use href="#i-palette"/></svg></button></header>
   <div class="thread" id="chatThread">
     <button class="soft" id="chatMore" hidden>Xem tin cũ hơn</button>
     <p class="hint center-text" id="chatEmpty" role="status"></p>
     <div id="chatRows" role="log"></div>
   </div>
   <div class="chat-quick" id="chatQuick"></div>
-  <div class="composer"><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
+  <div class="composer"><button class="round cam" id="chatCamera" aria-label="Chụp ảnh gửi bạn này"><svg><use href="#i-camera"/></svg></button><textarea id="chatInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button class="send small" id="chatSend" aria-label="Gửi tin nhắn"><svg><use href="#i-send"/></svg></button></div>
 </section>
 
 <!-- PhotoBooth: chụp từng ô -->
@@ -239,6 +243,17 @@
   <h4>Bộ màu có sẵn</h4>
   <div class="theme-presets" id="themePresets"></div>
   <input type="file" id="themeInput" accept="image/*" hidden>
+</aside>
+<aside class="sheet" id="lookSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2>Khung tin nhắn</h2><button class="soft" id="lookDone">Xong</button></header>
+  <div class="look-row frames" id="lookFrames"></div>
+  <div id="lookColorRow"><h4>Màu tin của bạn</h4><div class="dots" id="lookColors"></div></div>
+  <h4>Hình nền</h4><div class="look-row" id="lookBacks"></div>
+  <label class="slider line"><span>Cỡ chữ</span><input type="range" id="lookSize" min="13" max="21" step="1"></label>
+  <div class="grid2 tight"><button class="soft" id="lookAll">Dùng cho mọi người</button><button class="soft" id="lookReset">Về mặc định</button></div>
+  <p class="hint">Chỉ bạn thấy trên máy này, người kia vẫn thấy tin nhắn bình thường.</p>
+  <input type="file" id="lookInput" accept="image/*" hidden>
 </aside>
 <aside class="sheet" id="msgSheet" hidden>
   <i class="grabber"></i>

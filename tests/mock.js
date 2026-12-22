@@ -51,7 +51,7 @@
           if (flags.chatFails) throw new Error('offline');
           let id = Object.keys(chats).find(k => chats[k].peer === d.receiver_uid);
           if (!id) { id = 'c' + (Object.keys(chats).length + 1); chats[id] = { peer: d.receiver_uid, unread: 0, seen: null, messages: [] }; }
-          if (!chats[id].messages.some(m => m.client_token === d.client_token)) chats[id].messages.push({ id: 's' + (++counter), sender: 'uid-me', body: d.msg, created_at: new Date().toISOString(), client_token: d.client_token, reactions: [] });
+          if (!chats[id].messages.some(m => m.client_token === d.client_token)) chats[id].messages.push({ id: 's' + (++counter), sender: 'uid-me', body: d.msg, created_at: new Date().toISOString(), client_token: d.client_token, reactions: [], ...(d.moment_uid && { reply_moment: d.moment_uid, thumbnail_url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/m9?alt=media' }) });
           return json({ result: { status: 200, data: { conversation_uid: id } } });
         }
         const c = chats[d.conversation_uid || d.conversation_id];

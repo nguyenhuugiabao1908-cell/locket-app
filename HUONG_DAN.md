@@ -63,6 +63,8 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Lịch sử đăng, xem thêm, xóa | Nút Lịch sử |
 | PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
 | Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, hoặc chạm tên trong Bạn bè |
+| Chụp ảnh gửi riêng một người | Tin nhắn → mở cuộc trò chuyện → nút máy ảnh |
+| Khung tin nhắn, màu, cỡ chữ, hình nền từng người | Tin nhắn → mở cuộc trò chuyện → nút bảng màu |
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |

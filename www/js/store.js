@@ -1,6 +1,7 @@
 // Lịch sử gửi bài và cài đặt, lưu trên máy.
 const HISTORY = 'history.v1';
 const LIMIT = 2000;
+export const RECIPIENTS = { self: 'Chỉ mình tôi', friends: 'Bạn bè', one: 'Gửi riêng một người' };
 export const OUTCOMES = {
   sending: 'Đang xử lý', confirmed: 'Đã gửi (máy chủ xác nhận)', rejected: 'Máy chủ từ chối',
   unknown: 'Chưa xác định · mở Locket kiểm tra', not_sent: 'Chưa gửi · lỗi khi tải lên',

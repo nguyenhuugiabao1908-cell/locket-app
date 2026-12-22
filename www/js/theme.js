@@ -36,6 +36,9 @@ const hueOf = ([r, g, b]) => {
   return (60 * (max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4)) % 360;
 };
 
+/** Màu chữ dễ đọc trên dải màu a → b. */
+export const onColor = (a, b) => (luminance(mix(rgb(a), rgb(b), 0.5)) > 0.34 ? '#1c1022' : '#ffffff');
+
 /** Hai màu nổi nhất của ảnh và màu nền tối cùng tông. */
 export function colorsOf(source) {
   const canvas = canvasOf(48, 48);
@@ -80,7 +83,7 @@ function apply() {
   root.setProperty('--bg-rgb', triplet(G));
   root.setProperty('--panel-rgb', triplet(mix(G, mix(A, B, 0.3), 0.13)));
   root.setProperty('--muted', hex(mix([200, 192, 212], mix(A, B, 0.5), 0.16)));
-  root.setProperty('--on', luminance(mix(A, B, 0.5)) > 0.34 ? '#1c1022' : '#ffffff');
+  root.setProperty('--on', onColor(a, b));
   $('wallImage').style.backgroundImage = usingPhoto ? `url("${photo}")` : 'none';
   $('wallImage').style.filter = usingPhoto && settings.blur ? `blur(${settings.blur}px)` : 'none';
   $('wall').classList.toggle('photo', Boolean(usingPhoto));

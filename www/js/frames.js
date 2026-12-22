@@ -3,8 +3,8 @@ import { canvasOf, loadImage } from './media.js';
 
 export const SIZE = 1080;
 export const THEMES = [
-  ['noel', '🎄 Giáng sinh'], ['tet', '🧧 Tết 2027'], ['may', '☁️ Ngày thật xinh'], ['dau', '🍓 Ngọt như dâu'],
-  ['long', '🦖 Khủng long nhí'], ['trang', '🌙 Dưới ánh trăng'], ['so', '📒 Hội bạn thân'], ['phim', '🎞️ Phim nhựa'],
+  ['noel', '🎄 Giáng sinh'], ['tet', '🧧 Tết'], ['may', '☁️ Trên mây'], ['dau', '🍓 Tiệm bánh dâu'],
+  ['cung', '🐾 Thú cưng'], ['bien', '🐳 Biển hè'], ['long', '🦖 Khủng long nhí'], ['trang', '🌙 Đêm trăng'],
 ];
 export const LAYOUTS = [[4, '4 ảnh'], [2, '2 ảnh dọc'], [1, '1 ảnh']];
 

@@ -1,194 +1,133 @@
-"""Vẽ bộ khung PhotoBooth (www/booth/*.webp). Cần: playwright, pillow và thư mục phông @fontsource.
-   python3 tools/khung.py /thu/muc/phong"""
-import asyncio, base64, io, math, random, sys
+"""Vẽ khung PhotoBooth (www/booth/*.webp) và nhãn dán khung tin nhắn (www/img/nd/*.webp).
+   Cần playwright và pillow:  python3 tools/khung.py"""
+import asyncio, io, math, random, sys
 from pathlib import Path
 from PIL import Image
 from playwright.async_api import async_playwright
+sys.path.insert(0, str(Path(__file__).parent))
+import nhan_dan as N
+from nhan_dan import *
 
 ROOT = Path(__file__).resolve().parent.parent
-FONTS = Path(sys.argv[1])
 S = 1080
-WIN = {1: [(78, 78, 924, 806)],
-       2: [(58, 58, 468, 836), (554, 58, 468, 836)],
-       4: [(58, 58, 468, 404), (554, 58, 468, 404), (58, 490, 468, 404), (554, 490, 468, 404)]}
+X, Y, W, H, GAP = 74, 78, 932, 896, 40
+w2, h2 = (W-GAP)/2, (H-GAP)/2
+WIN = {1: [(X, Y, W, H)], 2: [(X, Y, w2, H), (X+w2+GAP, Y, w2, H)],
+       4: [(X, Y, w2, h2), (X+w2+GAP, Y, w2, h2), (X, Y+h2+GAP, w2, h2), (X+w2+GAP, Y+h2+GAP, w2, h2)]}
+# Viền trắng kiểu nhãn dán cắt sẵn + bóng nhẹ.
+CUT = lambda k, r: f'<filter id="{k}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="{r}"/><feComponentTransfer result="o"><feFuncA type="linear" slope="16" intercept="-1"/></feComponentTransfer><feFlood flood-color="#fff"/><feComposite in2="o" operator="in" result="w"/><feDropShadow in="w" dx="0" dy="4" stdDeviation="4" flood-color="#3a1c30" flood-opacity=".32" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+SOFT = '<filter id="soft" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#3a1c30" flood-opacity=".25"/></filter>'
 
-def fonts():
-    out = ''
-    for family, name, weight in [('Baloo', 'baloo-2', 800), ('Script', 'dancing-script', 700), ('Mono', 'space-mono', 700)]:
-        for subset, area in [('vietnamese', 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+1EA0-1EF9'), ('latin', 'U+0000-00FF,U+2000-206F')]:
-            data = base64.b64encode(next(FONTS.rglob(f'{name}-{subset}-{weight}-normal.woff2')).read_bytes()).decode()
-            out += f"@font-face{{font-family:{family};font-weight:{weight};src:url(data:font/woff2;base64,{data});unicode-range:{area}}}"
+def put(x, y, s, body, r=0): return f'<g filter="url(#{"cut" if s >= .7 else "cut2"})">{T(x, y, s, body, r)}</g>'
+def edge(win, step):
+    """Các điểm cách đều trên chu vi ô ảnh bo góc."""
+    x, y, w, h = win; r = 62; pts = []
+    for ax, ay, dx, dy, n, cx, cy, a in [(x+r, y, 1, 0, w-2*r, x+w-r, y+r, -90), (x+w, y+r, 0, 1, h-2*r, x+w-r, y+h-r, 0), (x+w-r, y+h, -1, 0, w-2*r, x+r, y+h-r, 90), (x, y+h-r, 0, -1, h-2*r, x+r, y+r, 180)]:
+        pts += [(ax+dx*t, ay+dy*t) for t in [n*i/40 for i in range(40)]] + [(cx+r*math.cos(math.radians(a+k*4.5)), cy+r*math.sin(math.radians(a+k*4.5))) for k in range(20)]
+    length = 2*(w+h-4*r)+2*math.pi*r; n = max(8, round(length/step)); out = []; pts.append(pts[0]); gone = 0; goal = 0
+    for (a, b), (c, d) in zip(pts, pts[1:]):
+        seg = math.hypot(c-a, d-b)
+        while goal <= gone+seg+1e-6 and len(out) < n:
+            t = (goal-gone)/seg if seg else 0; out.append((a+(c-a)*t, b+(d-b)*t)); goal += length/n
+        gone += seg
     return out
-
-def g(x, y, s, body, r=0): return f'<g transform="translate({x} {y}) rotate({r}) scale({s})">{body}</g>'
-def text(x, y, size, value, font, fill, stroke=None, sw=0, r=0, extra=''):
-    outline = f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round" paint-order="stroke"' if stroke else ''
-    return f'<text transform="translate({x} {y}) rotate({r})" text-anchor="middle" font-family="{font}" font-size="{size}" fill="{fill}" {outline} {extra}>{value}</text>'
-def star(r, fill, k=.45, n=5):
-    p = [(math.sin(i*math.pi/n)*(r if i % 2 == 0 else r*k), -math.cos(i*math.pi/n)*(r if i % 2 == 0 else r*k)) for i in range(2*n)]
-    return f'<polygon points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in p)}" fill="{fill}" stroke="{fill}" stroke-width="{r*.22:.1f}" stroke-linejoin="round"/>'
-def spark(r, fill): return f'<path d="M0 {-r}Q{r*.14} {-r*.14} {r} 0Q{r*.14} {r*.14} 0 {r}Q{-r*.14} {r*.14} {-r} 0Q{-r*.14} {-r*.14} 0 {-r}Z" fill="{fill}"/>'
-def heart(r, fill, stroke='none', sw=0): return f'<path transform="scale({r/12})" d="M0 10C-15 0-12-11-5.500-11-2.500-11-.5-9 0-7 .5-9 2.500-11 5.500-11 12-11 15 0 0 10Z" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"/>'
-def flower(r, petal, center, n=5):
-    return ''.join(f'<ellipse transform="rotate({i*360/n})" cx="0" cy="{-r*.56}" rx="{r*.4}" ry="{r*.5}" fill="{petal}"/>' for i in range(n)) + f'<circle r="{r*.28}" fill="{center}"/>'
-def cloud_shape(fill, op=1): return f'<path d="M-60 26C-86 26-88-6-62-10-60-40-22-50-4-30 10-46 44-38 44-12 72-16 82 26 52 26Z" fill="{fill}" opacity="{op}"/>'
-def leaf(l, fill): return f'<path d="M0 0C{l*.35} {-l*.35} {l*.8} {-l*.25} {l} 0 {l*.8} {l*.25} {l*.35} {l*.35} 0 0Z" fill="{fill}"/>'
-
-INK = '#4a2b3f'
-def eyes(dx, y, r=6, ink=INK): return ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{ink}"/><circle cx="{x+r*.35}" cy="{y-r*.4}" r="{r*.36}" fill="#fff"/>' for x in (-dx, dx))
-def cheeks(dx, y, fill, rx=10): return ''.join(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{rx*.6}" fill="{fill}"/>' for x in (-dx, dx))
-def smile(y, w=7, ink=INK, open_=False):
-    if open_: return f'<path d="M{-w} {y}Q0 {y+w*2.6} {w} {y}Z" fill="#c2405f" stroke="{ink}" stroke-width="3" stroke-linejoin="round"/>'
-    return f'<path d="M{-w*1.5} {y}q{w*.75} {w} {w*1.5} 0q{w*.75} {w} {w*1.5} 0" fill="none" stroke="{ink}" stroke-width="3.400" stroke-linecap="round"/>'
-def paws(dx, y, fill, ink=INK): return ''.join(f'<ellipse cx="{x}" cy="{y}" rx="17" ry="12" fill="{fill}" stroke="{ink}" stroke-width="3.600"/>' for x in (-dx, dx))
-
-# Nhân vật: gốc toạ độ ở mép dưới, đang ló đầu lên.
-def axo(hat=''):
-    gills = ''.join(f'<path d="M{s*52} {-52+i*17}q{s*22} {-16+i*9} {s*34} {-34+i*24}" fill="none" stroke="#f0659f" stroke-width="12" stroke-linecap="round"/>' for s in (-1, 1) for i in range(3))
-    return gills + f'<path d="M0-98C42-98 64-74 64-40 64-10 44 6 0 6S-64-10-64-40C-64-74-42-98 0-98Z" fill="#ffd0e2" stroke="{INK}" stroke-width="4"/>' + cheeks(40, -30, '#ff9cc4') + eyes(28, -48, 7) + smile(-34, 8) + paws(34, 2, '#ffc0d8') + hat
-def cloud():
-    return ('<path d="M-6-84c0-12 2-18 2-26" stroke="#4f9d6b" stroke-width="6" fill="none"/><path d="M-4-108c-14 0-23-9-24-21 16-2 26 6 24 21z" fill="#8fe3a8" stroke="#4f9d6b" stroke-width="3.500"/><path d="M-4-108c12 2 22-4 26-16-14-4-24 4-26 16z" fill="#b9f3c6" stroke="#4f9d6b" stroke-width="3.500"/>'
-        f'<path d="M-68 8C-100 8-106-34-76-38-74-72-34-94-2-78 22-98 66-82 66-44 104-46 108 8 72 8Z" fill="#fff" stroke="#6d5aa5" stroke-width="4"/>' + cheeks(40, -18, '#ffb3d3') + '<path d="M-34-34q8 8 16 0M18-34q8 8 16 0" stroke="#40306b" stroke-width="4.500" fill="none" stroke-linecap="round"/>' + smile(-22, 6, '#40306b'))
-def bear():
-    f, d = '#d9a67a', '#f6dcc0'
-    return (''.join(f'<circle cx="{x}" cy="-88" r="23" fill="{f}" stroke="{INK}" stroke-width="4"/><circle cx="{x}" cy="-86" r="11" fill="#ffb7c5"/>' for x in (-48, 48))
-        + f'<path d="M0-104C46-104 70-78 70-42 70-8 46 8 0 8S-70-8-70-42C-70-78-46-104 0-104Z" fill="{f}" stroke="{INK}" stroke-width="4"/><ellipse cx="0" cy="-26" rx="29" ry="22" fill="{d}"/>'
-        + eyes(33, -48, 6.500) + cheeks(48, -28, '#ff9fae') + f'<ellipse cx="0" cy="-37" rx="9" ry="6.500" fill="{INK}"/>' + smile(-25, 6) + paws(40, 3, f) + g(2, -104, .62, berry(), -8))
-def berry():
-    seeds = ''.join(f'<ellipse cx="{x}" cy="{y}" rx="2.600" ry="4" fill="#ffe9a8"/>' for x, y in [(-16, -4), (0, 4), (16, -4), (-9, 16), (9, 16), (0, 28)])
-    return f'<path d="M0 44C-28 30-40 4-30-12-20-24 20-24 30-12 40 4 28 30 0 44Z" fill="#ff5470" stroke="{INK}" stroke-width="3.600"/>{seeds}<path d="M-28-14Q-16-30 0-20 16-30 28-14 14-8 0-14-14-8-28-14Z" fill="#6fc36b" stroke="{INK}" stroke-width="3.400" stroke-linejoin="round"/><path d="M0-20q2-12 9-15" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/>'
-def cat():
-    f, k = '#3b3357', '#1d1833'
-    return (f'<path d="M-62-62L-58-122-22-96M62-62L58-122 22-96" fill="{f}" stroke="{k}" stroke-width="4" stroke-linejoin="round"/><path d="M-50-84l1-22 15 11zM50-84l-1-22-15 11z" fill="#ff9fc6"/>'
-        f'<path d="M0-100C44-100 68-76 68-42 68-10 46 8 0 8S-68-10-68-42C-68-76-44-100 0-100Z" fill="{f}" stroke="{k}" stroke-width="4"/>'
-        + ''.join(f'<ellipse cx="{x}" cy="-46" rx="12" ry="14" fill="#ffe27a"/><ellipse cx="{x}" cy="-46" rx="5" ry="11" fill="{k}"/><circle cx="{x+3}" cy="-52" r="3" fill="#fff"/>' for x in (-29, 29))
-        + '<path d="M-5-30h10l-5 6z" fill="#ff9fc6"/>' + smile(-23, 6, '#f3e9ff') + cheeks(47, -24, '#8a5f9f') + paws(38, 3, f, k) + g(0, -90, .8, star(12, '#ffe27a')))
-def dino():
-    f = '#8ed081'
-    return (''.join(f'<path d="M{x-14} {y}L{x} {y-24}L{x+14} {y+3}Z" fill="#ffb35c" stroke="{INK}" stroke-width="3.600" stroke-linejoin="round"/>' for x, y in [(-36, -88), (-6, -101), (26, -96)])
-        + f'<path d="M-4-102C44-104 72-78 72-42 72-8 46 8 0 8S-68-8-68-42C-68-76-44-101-4-102Z" fill="{f}" stroke="{INK}" stroke-width="4"/><path d="M-44-6C-36-34 40-34 48-6 34 10-30 10-44-6Z" fill="#dff5c9"/>'
-        + eyes(30, -52, 7.500) + cheeks(48, -34, '#ff9f9a') + '<circle cx="-7" cy="-38" r="2.600" fill="#4a2b3f"/><circle cx="7" cy="-38" r="2.600" fill="#4a2b3f"/>' + smile(-26, 9, open_=True) + paws(40, 3, f))
-def goat():
-    horn = lambda s: f'<path d="M{s*22}-92C{s*26}-132 {s*66}-138 {s*70}-104 {s*58}-118 {s*42}-112 {s*44}-84Z" fill="#e5b567" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
-    return (horn(-1) + horn(1) + ''.join(f'<path d="M{s*56}-66C{s*84}-78 {s*104}-62 {s*104}-46 {s*86}-36 {s*68}-40 {s*58}-48Z" fill="#fff4e6" stroke="{INK}" stroke-width="4"/>' for s in (-1, 1))
-        + f'<path d="M0-98C40-98 62-74 62-42 62-10 42 8 0 8S-62-10-62-42C-62-74-40-98 0-98Z" fill="#fffaf0" stroke="{INK}" stroke-width="4"/>'
-        + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="{INK}" stroke-width="3.400"/>' for x, y, r in [(-24, -94, 16), (24, -94, 16), (0, -101, 19)]) + '<path d="M-36-88Q0-66 36-88L30-98H-30Z" fill="#fff"/>'
-        + eyes(26, -48, 6.500) + cheeks(40, -28, '#ffa9a0') + f'<path d="M-7-32h14l-7 8z" fill="#e88b93"/>' + smile(-23, 6) + paws(36, 3, '#fff4e6'))
-SANTA = f'<g transform="translate(6 -92) rotate(12)"><path d="M-46 4C-40-40-8-66 34-58 52-52 58-34 60-16 40-30 34-26 44 4Z" fill="#e23b4e" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><rect x="-54" y="-6" width="106" height="21" rx="10" fill="#fff" stroke="{INK}" stroke-width="4"/><circle cx="62" cy="-10" r="13" fill="#fff" stroke="{INK}" stroke-width="4"/></g>'
-
 class Frame:
-    def __init__(self, layout, seed): self.n, self.win, self.rng = layout, WIN[layout], random.Random(seed)
-    def free(self, x, y, m): return all(not (a-m < x < a+w+m and b-m < y < b+h+m) for a, b, w, h in self.win)
-    def scatter(self, count, margin, gap, make):
-        """Rải hoạ tiết trong phần viền, không chồng lên ô ảnh hay lên nhau."""
-        put, out = [], ''
-        for _ in range(count*60):
-            if len(put) >= count: break
-            x, y = self.rng.uniform(8, S-8), self.rng.uniform(8, S-8)
-            if self.free(x, y, margin) and all(math.hypot(x-a, y-b) > gap for a, b in put):
-                put.append((x, y)); out += g(round(x), round(y), round(self.rng.uniform(.75, 1.2), 2), make(self.rng, len(put)), round(self.rng.uniform(-25, 25)))
+    def __init__(self, n, seed): self.n, self.win, self.rng = n, WIN[n], random.Random(seed)
+    def rects(self, attrs, grow=0): return ''.join(f'<rect x="{x-grow}" y="{y-grow}" width="{w+2*grow}" height="{h+2*grow}" rx="{62+grow}" {attrs}/>' for x, y, w, h in self.win)
+    def puffs(self, step, lo, hi, fill, dy=0): 
+        r = random.Random(7); return ''.join(C(round(x), round(y+dy), round(r.uniform(lo, hi)), fill) for win in self.win for x, y in edge(win, step))
+    def beads(self, step, make): return ''.join(T(x, y, 1, make(i)) for win in self.win for i, (x, y) in enumerate(edge(win, step)))
+    def scatter(self, count, gap, make, margin=4):
+        put_, out = [], ''
+        for _ in range(count*80):
+            if len(put_) >= count: break
+            x, y = self.rng.uniform(6, S-6), self.rng.uniform(6, S-6)
+            if all(not (a-margin < x < a+w+margin and b-margin < y < b+h+margin) for a, b, w, h in self.win) and all(math.hypot(x-a, y-b) > gap for a, b in put_):
+                put_.append((x, y)); out += T(x, y, self.rng.uniform(.75, 1.2), make(len(put_)), self.rng.uniform(-25, 25))
         return out
-    def rects(self, r, attrs, grow=0): return ''.join(f'<rect x="{a-grow}" y="{b-grow}" width="{w+2*grow}" height="{h+2*grow}" rx="{r+grow}" {attrs}/>' for a, b, w, h in self.win)
-    def build(self, back, r, border, front, defs=''):
-        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}"><defs>{defs}<mask id="m"><rect width="{S}" height="{S}" fill="#fff"/>{self.rects(r, "fill=black")}</mask></defs><g mask="url(#m)">{back}{border}</g>{front}</svg>'.replace('fill=black', 'fill="#000"')
-
-def grad(id_, *stops, a=(0, 0, 0, 1)): return f'<linearGradient id="{id_}" x1="{a[0]}" y1="{a[1]}" x2="{a[2]}" y2="{a[3]}">' + ''.join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops) + '</linearGradient>'
-FULL = f'<rect width="{S}" height="{S}" fill="%s"/>'
-SHADE = '<filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#2a1430" flood-opacity=".28"/></filter>'
-def lift(x): return f'<g filter="url(#s)">{x}</g>'
-
-def may(f):
-    rain = ''.join(f'<circle cx="1010" cy="1090" r="{190-i*20}" fill="none" stroke="{c}" stroke-width="21"/>' for i, c in enumerate(['#ff9aa8', '#ffc48a', '#ffe999', '#aee8b5', '#a5d4ff', '#cdb8ff']))
-    back = FULL % 'url(#a)' + rain + f.scatter(9, 24, 190, lambda r, i: cloud_shape('#fff', .85)) + f.scatter(26, 26, 62, lambda r, i: [star(11, '#ffe07a'), spark(17, '#fff'), heart(10, '#ffa9cf')][i % 3])
-    front = text(540, 1012, 82, 'Ngày thật xinh', 'Script', '#6b5cc9', '#fff', 16)
-    front += lift(g(178, 1000 if f.n == 1 else 1000, 1.120, cloud())) + lift(g(930, 1020, 1.160, axo()))
-    front += g(66, 70, 1.1, spark(34, '#fff')) + g(1016, 470, 1, star(20, '#ffe07a'), 14) + (g(540, 476, 1.1, heart(24, '#ff8dbd', '#fff', 1.6)) if f.n == 4 else '')
-    return f.build(back, 44, f.rects(44, 'fill="none" stroke="#fff" stroke-width="16"', 4), front, SHADE + grad('a', (0, '#9fd3ff'), (.55, '#cfe0ff'), (1, '#ffd3ea')))
-
-def dau(f):
-    plaid = '<pattern id="p" width="72" height="72" patternUnits="userSpaceOnUse"><rect width="72" height="72" fill="#fff3f6"/><rect width="36" height="72" fill="#ff9db5" opacity=".42"/><rect width="72" height="36" fill="#ff9db5" opacity=".42"/></pattern>'
-    lace = f.rects(40, 'fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-dasharray="0 37.500"', 2) + f.rects(40, 'fill="none" stroke="#ff7f9f" stroke-width="5" stroke-dasharray="2 13" stroke-linecap="round"', 11)
-    front = lift(g(540, 1000, 1, f'<path d="M-262-40Q-286 8-262 56H262Q286 8 262-40Z" fill="#fff" stroke="#ff7f9f" stroke-width="7"/>')) + text(540, 1030, 74, 'Ngọt như dâu', 'Baloo', '#f0466c')
-    front += lift(g(136, 1032, 1.160, bear())) + lift(g(930, 985, 1.250, berry(), 14)) + lift(g(1010, 1010, .8, berry(), -18))
-    front += g(56, 74, .86, berry(), -20) + g(1024, 82, .74, berry(), 22) + g(1036, 500, .9, flower(38, '#fff', '#ffd45e')) + g(40, 520, .8, flower(38, '#fff', '#ffd45e'))
-    if f.n > 1: front += lift(g(540, 476 if f.n == 4 else 330, 1, heart(38, '#ff5c80', '#fff', 1.8)))
-    return f.build(FULL % 'url(#p)', 40, lace, front, SHADE + plaid)
-
-def trang(f):
-    back = FULL % 'url(#a)' + f.scatter(60, 20, 38, lambda r, i: [star(7, '#ffe9a3'), spark(15, '#fff'), '<circle r="3.500" fill="#cdbdff"/>'][i % 3])
-    back += ''.join(f'<path d="M0 {y}Q270 {y-70} 540 {y}T1080 {y}V1080H0Z" fill="{c}"/>' for y, c in [(1000, '#4b3a8c'), (1040, '#35296b')])
-    moon = f'<circle r="74" fill="#ffe9a3"/><circle cx="30" cy="-16" r="62" fill="#5b479f"/>'
-    front = text(540, 1012, 86, 'Dưới ánh trăng', 'Script', '#ffeeb5', '#2a1f5c', 14) + lift(g(920, 1030, 1.150, cat()))
-    front += g(140, 985, 1, f'<g filter="url(#s)"><path d="M20-78A80 80 0 1 0 78 38 66 66 0 0 1 20-78Z" fill="#ffe08a"/></g>') + g(150, 985, .55, eyes(16, -6, 5, '#8a5a1f') + cheeks(30, 8, '#ffb36b'), -10).replace('scale(0.55)', 'scale(.01)')
-    front += g(64, 72, 1.2, star(24, '#ffe08a'), -12) + g(1014, 470, 1, spark(30, '#fff')) + (g(540, 476, 1.2, star(22, '#ffe08a'), 8) if f.n == 4 else '')
-    for x, l in [(300, 34), (760, 22)]: front += f'<path d="M{x} 0V{l}" stroke="#ffe9a3" stroke-width="3"/>' + g(x, l+12, .8, star(14, '#ffe9a3'))
-    return f.build(back, 34, f.rects(34, 'fill="none" stroke="#cbb8ff" stroke-width="8"', 5) + f.rects(34, 'fill="none" stroke="#ffe9a3" stroke-width="4" stroke-dasharray="1 16" stroke-linecap="round"', 17), front, SHADE + grad('a', (0, '#241a52'), (.6, '#4a3692'), (1, '#7a4fa8')))
-
-def phim(f):
-    holes = ''.join(f'<rect x="{x}" y="{y}" width="34" height="20" rx="6" fill="#f4efe4"/>' for y in (14, 1046) for x in range(18, 1080, 58))
-    n = {1: ['24'], 2: ['24', '25'], 4: ['24', '25', '26', '27']}[f.n]
-    mark = ''.join(text(a+w-34, b+h-20, 30, k, 'Mono', '#ff9d3c', extra='opacity=".92"') for k, (a, b, w, h) in zip(n, f.win))
-    front = holes + mark + text(540, 984, 62, 'KHOẢNH KHẮC', 'Mono', '#ffb055', extra='letter-spacing="6"') + text(540, 1026, 26, '▶ 24A   ISO 400   KK 2026   ▶ 25', 'Mono', '#e2703a', extra='letter-spacing="3" xml:space="preserve"')
-    leak = '<rect width="1080" height="1080" fill="url(#l)"/><rect width="1080" height="1080" fill="url(#l2)"/>'
-    return f.build(FULL % '#171311' + leak, 14, f.rects(14, 'fill="none" stroke="#3b302a" stroke-width="5"', 3), front, SHADE
-        + '<radialGradient id="l" cx="1" cy=".9" r=".5"><stop offset="0" stop-color="#ff6a2b" stop-opacity=".62"/><stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/></radialGradient><radialGradient id="l2" cx="0" cy=".1" r=".42"><stop offset="0" stop-color="#ffb12b" stop-opacity=".4"/><stop offset="1" stop-color="#ffb12b" stop-opacity="0"/></radialGradient>')
-
-def so(f):
-    grid = '<pattern id="p" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#fffaf0"/><path d="M36 0V36H0" fill="none" stroke="#bcd5e8" stroke-width="2"/></pattern>'
-    tape = lambda c, d: f'<g opacity=".9"><path d="M-74-19l6 6-6 7 6 6-6 7 6 6-6 6H74l-6-6 6-6-6-7 6-6-6-7 6-6z" fill="{c}"/>' + ''.join(f'<circle cx="{x}" cy="0" r="6" fill="{d}"/>' for x in range(-54, 60, 27)) + '</g>'
-    cols = [('#ffc2d4', '#fff'), ('#b9e3c6', '#fff'), ('#ffe08f', '#fff'), ('#c5ccff', '#fff')]
-    paper = f.rects(10, 'fill="#fff" filter="url(#s)"', 15)
-    front = ''.join(lift(g(a+(70 if i % 2 == 0 else w-70), b-4, 1, tape(*cols[i]), -14 if i % 2 == 0 else 13)) for i, (a, b, w, h) in enumerate(f.win))
-    front += text(540, 1014, 88, 'Hội bạn thân', 'Script', '#3d4a6b') + '<path d="M330 1040q52-14 104 0t104 0 104 0 104 0" fill="none" stroke="#ff8fab" stroke-width="7" stroke-linecap="round"/>'
-    front += g(130, 990, 1.250, flower(48, '#ff9db5', '#ffe08f'), 8) + g(215, 1024, .8, flower(38, '#9fc9ff', '#fff')) + g(930, 985, 1.2, star(42, '#ffd45e'), 12) + g(1010, 1030, 1, heart(26, '#ff7f9f'), -14) + g(850, 1034, .9, spark(26, '#8f9bff'))
-    front += f'<path d="M24 420q-14 10 0 22t0 22 0 22" fill="none" stroke="#8f9bff" stroke-width="6" stroke-linecap="round"/>' + g(1046, 480, .8, heart(24, '#ffb35c'), 12)
-    return f.build(FULL % 'url(#p)' + paper, 8, '', front, SHADE + grid)
+    def stickers(self, big, mid, small):
+        """big: 4 góc (dưới trái, dưới phải, trên trái, trên phải); mid: cạnh và khe; small: chèn thêm."""
+        a = [(128, 958, 1.5, -4), (952, 958, 1.5, 4), (92, 100, 1.02, -12), (988, 100, 1.02, 12)]
+        m = [(268, 1010, .92, 8), (812, 1012, .92, -8), (404, 1024, .8, -8), (678, 1024, .8, 8), (540, 1018, .95, 0), (46, 402, .74, -10), (1034, 402, .74, 10), (44, 700, .74, 8), (1036, 700, .74, -8), (246, 52, .68, 8), (834, 52, .68, -8), (540, 48, .74, 0)]
+        k = [(338, 1044, .4, 0), (742, 1044, .4, 0), (472, 1052, .4, 14), (610, 1052, .4, -14), (36, 552, .44, 0), (1044, 552, .44, 0), (36, 250, .42, 10), (1044, 250, .42, -10), (394, 34, .42, 0), (686, 34, .42, 0), (40, 838, .42, 12), (1040, 838, .42, -12)]
+        if self.n > 1: m.append((540, 526 if self.n == 4 else 372, .98, 0)); k += [(540, 250 if self.n == 4 else 640, .46, 8), (540, 790, .46, -8)]
+        if self.n == 4: k += [(300, 526, .46, -8), (780, 526, .46, 8), (420, 526, .3, 0), (660, 526, .3, 0)]
+        out = ''.join(put(x, y, s, small[i % len(small)], r) for i, (x, y, s, r) in enumerate(k))
+        order = [5, 6, 7, 8, 9, 10, 11, 2, 3, 0, 1, 4, 12]
+        out += ''.join(put(*m[i][:3], mid[i % len(mid)], m[i][3]) for i in order if i < len(m))
+        return out + ''.join(put(x, y, s*(b[1] if isinstance(b, tuple) else 1), b[0] if isinstance(b, tuple) else b, r) for (x, y, s, r), b in zip(a[2:]+a[:2], big[2:]+big[:2]))
+    def build(self, back, border, front):
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}"><defs>{CUT("cut", 4.2)}{CUT("cut2", 2.6)}{SOFT}{"".join(N.DEFS.values())}<mask id="m"><rect width="{S}" height="{S}" fill="#fff"/>{self.rects("fill=#000", -9).replace("fill=#000", "fill=\"#000\"")}</mask></defs><g mask="url(#m)">{back}{border}</g>{front}</svg>'
+def bg(*c): return f'<rect width="{S}" height="{S}" fill="{lg(*c)}"/>'
+def waves(rows): return ''.join(P(f'M0 {y}' + ''.join(f'q{30*k} {-26*k} {60*k} 0' if i % 1 == 0 else '' for i in range(int(1080/(60*k))+2)) + 'V1080H0Z', c) for y, c, k in rows)
+def pattern(size, body, rot=0): 
+    k = f'p{abs(hash(body)) % 10**8}'; N.DEFS[k] = f'<pattern id="{k}" width="{size}" height="{size}" patternUnits="userSpaceOnUse" patternTransform="rotate({rot})">{body}</pattern>'
+    return f'<rect width="{S}" height="{S}" fill="url(#{k})"/>'
 
 def noel(f):
-    back = FULL % 'url(#a)' + f.scatter(42, 16, 40, lambda r, i: ['<circle r="7" fill="#fff" opacity=".9"/>', '<g stroke="#fff" stroke-width="3.400" stroke-linecap="round" opacity=".9">' + ''.join(f'<path transform="rotate({k*60})" d="M0 0V-17M0-10l-5-5M0-10l5-5"/>' for k in range(6)) + '</g>'][i % 2])
-    back += '<path d="M0 1006Q180 940 380 985T760 975 1080 990V1080H0Z" fill="#fff"/><path d="M0 1044Q300 1000 560 1036T1080 1030V1080H0Z" fill="#e4eefb"/>'
-    tree = ''.join(f'<path d="M0 {y-70}L{-w} {y}Q0 {y+18} {w} {y}Z" fill="{c}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>' for y, w, c in [(0, 66, '#2f8a57'), (-42, 53, '#37a067'), (-82, 38, '#45b577')]) + g(0, -152, 1, star(17, '#ffd45e')) + ''.join(f'<circle cx="{x}" cy="{y}" r="7" fill="{c}"/>' for x, y, c in [(-28, -8, '#ff5c6c'), (12, 0, '#ffd45e'), (34, -14, '#7cc7ff'), (-14, -50, '#ffd45e'), (20, -48, '#ff5c6c'), (0, -90, '#7cc7ff')])
-    gift = lambda a, b: f'<rect x="-34" y="-46" width="68" height="50" rx="7" fill="{a}" stroke="{INK}" stroke-width="4"/><path d="M0-46V4" stroke="{b}" stroke-width="12"/><path d="M0-48C-30-76-40-48 0-48 40-48 30-76 0-48Z" fill="{b}" stroke="{INK}" stroke-width="3.500"/>'
-    bulbs = ''
-    for i in range(16):
-        x = 34+i*67.500; y = 20+13*math.sin(i*1.570+.8)
-        bulbs += g(x, y, 1, f'<rect x="-6" y="-6" width="12" height="10" rx="2" fill="#2c4a3a"/><ellipse cy="15" rx="10" ry="14" fill="{["#ff5c6c", "#ffd45e", "#6fd08c", "#7cc7ff"][i%4]}"/><ellipse cx="-3" cy="10" rx="2.600" ry="4.500" fill="#fff" opacity=".75"/>', 6*math.sin(i*2))
-    front = '<path d="M0 8Q135 34 270 10T540 10 810 10 1080 10" fill="none" stroke="#2c4a3a" stroke-width="5"/>' + bulbs + text(552, 1016, 72, 'Giáng sinh an lành', 'Script', '#d22c43', '#fff', 16)
-    front += lift(g(112, 1040, 1, tree)) + lift(g(952, 1034, 1.060, axo(SANTA))) + lift(g(206, 1056, .66, gift('#ffd45e', '#e23b4e'), -5))
-    return f.build(back, 34, f.rects(34, 'fill="none" stroke="#fff" stroke-width="18"', 5) + f.rects(34, 'fill="none" stroke="#e23b4e" stroke-width="18" stroke-dasharray="20 20"', 5), front, SHADE + grad('a', (0, '#a3192f'), (.7, '#c4283f'), (1, '#8f1730')))
+    back = bg('#ff8f8f', '#cf3049') + f.scatter(46, 44, lambda i: [flake('#fff', 7).replace('stroke-width="7"', 'stroke-width="7" opacity=".9"') if False else T(0, 0, .3, flake('#fff', 9)), C(0, 0, 7, '#fff', o=.85), C(0, 0, 4, '#fff', o=.8)][i % 3])
+    snow = f.puffs(30, 21, 29, '#d9e8f7', 5) + f.puffs(30, 20, 28, '#fff')
+    lights = f.beads(74, lambda i: C(0, 0, 9, ['#ff6f7f', '#ffd257', '#6fd097', '#7cc5ff'][i % 4]) + C(-3, -3, 3, '#fff', o=.8))
+    ground = P('M0 1000C160 940 330 1010 540 985S900 950 1080 1000V1080H0Z', '#fff') + P('M0 1050C240 1010 460 1062 700 1034S980 1030 1080 1046V1080H0Z', '#dfeaf7')
+    return f.build(back+ground, f'<g filter="url(#soft)">{snow}</g>'+lights, f.stickers([santa(), deer(), bell(), T(0, 6, 1, sock())], [snowman(), tree(), gift(), ginger(), T(0, 0, 1, gift('#ffd98a', '#f2a63d', '#e8465a')), cane(), ball('#8fd6ff', '#3f8fdc'), ginger(), cane(), ball(), ball('#ffe08a', '#eda52f'), holly(), T(0, 0, 1, holly())], [star(), T(0, 0, 1.1, flake('#8cc8f5', 8)), mitten(), heart('#ff9aa5', '#e2405a'), cane(), star()]))
 
 def tet(f):
-    pat = '<pattern id="p" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#c9202f"/><path d="M0 30A30 30 0 0 1 60 30M10 30A20 20 0 0 1 50 30M20 30A10 10 0 0 1 40 30M-30 60A30 30 0 0 1 30 60M-20 60A20 20 0 0 1 20 60M30 60A30 30 0 0 1 90 60M40 60A20 20 0 0 1 80 60" fill="none" stroke="#e6a63a" stroke-width="2.500" opacity=".5"/></pattern>'
-    mai = flower(40, '#ffd23f', '#d9641e'); dao = flower(40, '#ffa6bd', '#c22f55')
-    branch = lambda b, c: '<path d="M0 0C40 14 70 46 86 96M34 14C62 6 92 10 118 26M66 52C88 44 108 48 124 62" fill="none" stroke="#6b3a24" stroke-width="8" stroke-linecap="round"/>' + ''.join(g(x, y, s, v, r) for x, y, s, v, r in [(20, 6, .8, b, 0), (84, 92, .95, b, 20), (118, 26, .7, c, 10), (62, 40, .62, c, 40), (124, 64, .62, b, 5)])
-    lantern = f'<path d="M0-62V-40" stroke="#e6a63a" stroke-width="4"/><ellipse rx="40" ry="34" fill="#ff4b3e" stroke="#7d1220" stroke-width="4"/><path d="M-17-31Q-28 0-17 31M17-31Q28 0 17 31M0-34V34" fill="none" stroke="#ffc65c" stroke-width="3.500"/><rect x="-19" y="-42" width="38" height="11" rx="4" fill="#ffc65c" stroke="#7d1220" stroke-width="3"/><rect x="-19" y="31" width="38" height="11" rx="4" fill="#ffc65c" stroke="#7d1220" stroke-width="3"/><path d="M-8 43V66M0 43V72M8 43V66" stroke="#ffc65c" stroke-width="4" stroke-linecap="round"/>'
-    front = g(0, 0, 1.050, branch(mai, dao)) + f'<g transform="translate(1080 0) scale(-1.05 1.05)">{branch(dao, mai)}</g>'
-    front += text(506, 992, 70, 'Chúc mừng năm mới', 'Script', '#ffe08a', '#7d1220', 14) + text(506, 1042, 34, 'ĐINH MÙI 2027', 'Baloo', '#fff3c9', '#7d1220', 9, extra='letter-spacing="7"')
-    front += lift(g(938, 1034, 1.060, goat())) + lift(g(118, 978, 1.050, lantern)) + (lift(g(540, 476, 1, mai)) if f.n == 4 else '')
-    return f.build(FULL % 'url(#p)', 26, f.rects(26, 'fill="none" stroke="#7d1220" stroke-width="20"', 5) + f.rects(26, 'fill="none" stroke="#ffd06b" stroke-width="8"', 8), front, SHADE + pat)
+    fan = ''.join(L(f'M{-r} 0A{r} {r} 0 0 1 {r} 0', '#ffd98a', 2.6, .5) for r in (12, 22, 32))
+    back = bg('#ff7f6b', '#c81f38') + pattern(72, T(36, 36, 1, fan)+T(0, 72, 1, fan)+T(72, 72, 1, fan)+T(0, 0, 1, fan)+T(72, 0, 1, fan))
+    border = f'<g filter="url(#soft)">{f.puffs(38, 24, 24, "#fff0c4")}</g>' + f.puffs(38, 17, 17, '#ffd36b') + f.rects('fill="none" stroke="#fff6dc" stroke-width="22"') + f.rects('fill="none" stroke="#e8983a" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"', 1)
+    front = put(172, 96, 1.7, branch(mai(), dao()), 24) + put(908, 96, 1.7, f'<g transform="scale(-1 1)">{branch(dao(), mai())}</g>', -24)
+    return f.build(back, border, front + f.stickers([lion(), goat(), T(0, 0, .01, ''), T(0, 0, .01, '')], [chung(), quat(), T(0, 0, 1, melon()), lixi(), lixi2(), pops(), pops(), lantern(), lantern(), T(0, 0, .01, ''), T(0, 0, .01, ''), T(0, 8, .9, lantern()), lixi2()], [ingot(), coins(), mai(), dao(), dao(), mai()]))
+
+def may(f):
+    back = bg('#a9d8ff', '#ffdcec') + f.scatter(12, 170, lambda i: T(0, 0, .9, cloudy(face=False)).replace('opacity="1"', 'opacity=".75"', 1), 10) + f.scatter(34, 56, lambda i: [T(0, 0, .22, star()), T(0, 0, .5, spark()), C(0, 0, 5, '#fff', o=.9)][i % 3])
+    border = f'<g filter="url(#soft)">{f.puffs(34, 22, 33, "#cfe4fb", 6)}{f.puffs(34, 21, 32, "#fff")}</g>'
+    return f.build(back, border, f.stickers([axo(), (cloudy(), 1.05), sun(), balloon()], [bird(), umbrella(), star(face=True), plane(), rainbow(), balloon(), T(0, 0, 1, bird()), cloudy('#fff', '#ffd9ea'), star(face=True), plane(), cloudy(), rainbow(), T(0, 0, .9, sun())], [star(), heart(), star('#d9c6ff', '#a98bf0'), cloudy(face=False), heart('#bfe0ff', '#6fb0f0'), star()]))
+
+def dau(f):
+    back = pattern(72, '<rect width="72" height="72" fill="#fff4f7"/><rect width="36" height="72" fill="#ffb3c7" opacity=".5"/><rect width="72" height="36" fill="#ffb3c7" opacity=".5"/>')
+    border = f'<g filter="url(#soft)">{f.puffs(41, 25, 25, "#fff")}</g>' + f.beads(41, lambda i: C(0, 0, 6, '#ffb3c7')) + f.rects('fill="none" stroke="#fff" stroke-width="20"') + f.rects('fill="none" stroke="#ff8fab" stroke-width="4" stroke-dasharray="12 11" stroke-linecap="round"', -1)
+    return f.build(back, border, f.stickers([bear(), (bunny(), .96), T(0, 0, 1.1, bow()), T(0, 0, 1.1, bow())], [milk(), cup(), T(0, 0, 1, macaron()), macaron('#d8f0b8', '#a3d17a'), cake(), cone(), jar(), berry(True), berry(True), berry(), berry(), heart(), berry(True)], [flower(), heart(), berry(), T(0, 0, 1, flower(('#fff', '#ffd0df'))), macaron('#e3d3ff', '#b79bf0'), heart('#ffc3d4', '#ff8fae')]))
 
 def long_(f):
-    check = '<pattern id="p" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="#e4f7c8"/><rect width="40" height="40" fill="#bfe6a0"/><rect x="40" y="40" width="40" height="40" fill="#bfe6a0"/></pattern>'
-    foot = '<g fill="#7fc46b" opacity=".75"><ellipse cy="8" rx="15" ry="13"/><circle cx="-14" cy="-10" r="6"/><circle cy="-15" r="6.500"/><circle cx="14" cy="-10" r="6"/></g>'
-    egg = f'<path d="M0-62C28-62 44-22 44 4 44 28 24 42 0 42S-44 28-44 4C-44-22-28-62 0-62Z" fill="#fff7e2" stroke="{INK}" stroke-width="4"/>' + ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"/>' for x, y, r, c in [(-16, -18, 9, '#ff9f9a'), (15, 0, 11, '#8ed081'), (-14, 18, 8, '#ffcf6b'), (10, -36, 6, '#9fc9ff')])
-    palm = '<path d="M0 0C-6-40-2-70 8-100" stroke="#a56b3c" stroke-width="14" fill="none" stroke-linecap="round"/>' + ''.join(g(8, -100, 1, leaf(72, c), r) for r, c in [(-160, '#3f9d57'), (-120, '#55b56a'), (-60, '#55b56a'), (-15, '#3f9d57'), (35, '#55b56a'), (150, '#55b56a')])
-    back = FULL % 'url(#p)' + f.scatter(12, 28, 120, lambda r, i: foot) + '<path d="M0 1010Q270 960 540 1000T1080 992V1080H0Z" fill="#7cc46a"/><path d="M0 1046Q300 1010 600 1044T1080 1036V1080H0Z" fill="#5fae55"/>'
-    front = text(540, 1008, 84, 'Khủng long nhí', 'Baloo', '#fff', '#3c7a3f', 18) + lift(g(140, 1036, 1.180, dino())) + lift(g(904, 1012, .92, egg, 10)) + lift(g(1010, 1056, 1.2, palm))
-    front += g(1036, 480, .9, foot, 20) + g(58, 66, 1, star(24, '#ffcf6b'), -10) + (g(540, 476, 1.1, foot) if f.n == 4 else '')
-    return f.build(back, 46, f.rects(46, 'fill="none" stroke="#fff" stroke-width="18"', 5) + f.rects(46, 'fill="none" stroke="#4d9a4b" stroke-width="5" stroke-dasharray="22 14" stroke-linecap="round"', 6), front, SHADE + check)
+    back = bg('#d9f5b8', '#8ed39a') + f.scatter(22, 92, lambda i: T(0, 0, .5, foot('#fff')).replace('opacity="1"', 'opacity=".5"')) + P('M0 1006C200 950 380 1020 560 985S900 965 1080 1004V1080H0Z', '#7cc97c') + P('M0 1050C260 1014 500 1064 760 1034S1000 1036 1080 1046V1080H0Z', '#5fb56b')
+    bush = f'<g filter="url(#soft)">{f.puffs(36, 21, 31, "#5fb56b", 5)}{f.puffs(36, 20, 30, "#8fdc86")}</g>' + f.beads(58, lambda i: T(0, 0, .2, leaf('#d5f7b5', '#a8e08a'), i*47) + (T(6, 4, .17, flower()) if i % 3 == 0 else '')) + f.rects('fill="none" stroke="#f4ffe4" stroke-width="16"', -3)
+    return f.build(back, bush, f.stickers([dino(), (tri(), .98), T(0, 6, 1, palm()), T(0, 6, 1, f'<g transform="scale(-1 1)">{palm()}</g>')], [egg(), volcano(), shroom(), T(0, 0, 1, egg()), longneck(), shroom('#ffd08a', '#f29b45'), egg(), longneck(), shroom(), sun(), T(0, 0, 1, dino('#ffd3e2', '#f590b4', '#8fd6e8')), dino('#c8dcff', '#7fa8f0', '#ffd36b'), T(0, 0, 1, dino('#ffd3e2', '#f590b4', '#8fd6e8'))], [foot('#f7a96b'), flower(), star(), leaf(), foot('#6fb8e8'), heart()]))
 
-THEMES = {'may': may, 'dau': dau, 'long': long_, 'trang': trang, 'so': so, 'phim': phim, 'noel': noel, 'tet': tet}
+def trang(f):
+    back = bg('#4a3a96', '#b27fd0') + f.scatter(64, 38, lambda i: [T(0, 0, .16, star()), T(0, 0, .44, spark('#fff6d0')), C(0, 0, 4, '#e6dbff'), C(0, 0, 3, '#fff')][i % 4]) + P('M0 1010C160 960 300 1024 520 990S900 960 1080 1006V1080H0Z', '#8f6cc4', o=.9) + P('M0 1050C260 1014 500 1064 760 1034S1000 1036 1080 1046V1080H0Z', '#7456ad')
+    border = f'<g filter="url(#soft)">{f.puffs(34, 20, 30, "#a68be0", 5)}{f.puffs(34, 19, 29, "#d9caff")}</g>' + f.beads(88, lambda i: T(0, 0, .2, star()) if i % 2 == 0 else C(0, 0, 5, '#fff'))
+    return f.build(back, border, f.stickers([cat(), moon(), T(0, 0, 1, cloudy('#efe6ff', '#c3aef0')), planet()], [potion(), shroom('#d3b8ff', '#9a74e0'), T(0, 0, 1, star(face=True)), rocket(), owl(), T(0, 0, 1, star(face=True)), planet(), rocket(), potion(), cloudy('#efe6ff', '#c3aef0'), star(face=True), moon(), owl()], [star(), T(0, 0, 1.1, spark('#ffe9a3')), heart('#e3c8ff', '#b088f0'), star('#ffd3e6', '#f590b8'), star(), T(0, 0, 1.1, spark('#ffe9a3'))]))
+
+def cung(f):
+    back = bg('#ffe9cf', '#ffc9b5') + f.scatter(26, 84, lambda i: T(0, 0, .46, paw('#fff', '#fff')).replace('opacity="1"', 'opacity=".6"'))
+    border = f'<g filter="url(#soft)">{f.puffs(46, 27, 27, "#e8a873")}</g>' + f.puffs(46, 22, 22, '#ffd9a8') + f.beads(46, lambda i: C(0, 0, 4.5, '#e8a873', o=.8)) + f.rects('fill="none" stroke="#fffaf2" stroke-width="20"', -2)
+    return f.build(back, border, f.stickers([shiba(), orange(), T(0, 12, .9, bunny()), hamster()], [bone(), fish(), yarn(), paw(), T(0, 6, .9, hamster()), paw(), yarn(), fish('#ffd0a8', '#f58f5a'), bone(), T(0, 0, 1, yarn()), fish(), bow('#a9dcff', '#5aa3e8'), T(0, 0, 1, paw())], [heart(), paw(), star(), flower(), bone(), heart('#ffd0a8', '#f58f5a')]))
+
+def bien(f):
+    back = bg('#b5ecff', '#5cbcec') + f.scatter(30, 60, lambda i: C(0, 0, 9, 'none', '#fff', 3, .7) + C(-3, -3, 2.5, '#fff', o=.9)) + waves([(930, '#8adcf2', 2), (962, '#5fc4ea', 1.6)]) + P('M0 1024C200 984 420 1042 640 1008S960 996 1080 1022V1080H0Z', '#ffe8b8') + ''.join(C(random.Random(i).uniform(0, 1080), random.Random(i+99).uniform(1040, 1076), 3, '#e8c48a') for i in range(40))
+    border = f'<g filter="url(#soft)">{f.puffs(30, 20, 20, "#fff")}</g>' + f.puffs(30, 14, 14, '#d5f3ff') + f.rects('fill="none" stroke="#fff" stroke-width="18"', -2) + f.rects('fill="none" stroke="#f2b77a" stroke-width="7" stroke-dasharray="15 9" stroke-linecap="round"', -2)
+    return f.build(back, border, f.stickers([whale(), crab(), sun(), T(0, 6, 1, palm())], [coco(), turtle(), starfish(), shell(), ring(), fish(), shell('#e3d3ff', '#a98bf0'), T(0, 0, 1, fish('#ffd98a', '#ff9f4a')), starfish(), shades(), umbrella(), T(0, 0, 1, bird()), ring()], [shell('#fff', '#ffd3b8'), T(0, 0, 1, fish('#ffc3d4', '#f5708f')), star(), shell(), heart(), T(0, 0, 1, fish('#c8f0b0', '#6fc08a'))]))
+
+THEMES = {'noel': noel, 'tet': tet, 'may': may, 'dau': dau, 'long': long_, 'trang': trang, 'cung': cung, 'bien': bien}
+# Nhãn dán cho khung tin nhắn và nút: tên -> hình.
+SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': santa, 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart}
 async def main():
-    out = ROOT / 'www/booth'
-    for old in list(out.glob('*.png')) + list(out.glob('*.webp')): old.unlink()
+    only = sys.argv[1:]
+    out = ROOT / 'www/booth'; small = ROOT / 'www/img/nd'; small.mkdir(parents=True, exist_ok=True)
+    if not only: [p.unlink() for p in list(out.iterdir()) + list(small.iterdir())]
     async with async_playwright() as p:
         b = await p.chromium.launch(); page = await b.new_page(viewport={'width': S, 'height': S})
+        async def draw(svg, path, box, quality):
+            await page.set_content(f'<style>*{{margin:0}}svg{{display:block}}</style>{svg}')
+            im = Image.open(io.BytesIO(await page.screenshot(omit_background=True, clip={'x': 0, 'y': 0, 'width': box, 'height': box})))
+            im.save(path, quality=quality, method=6, alpha_quality=100)
         for t, (name, make) in enumerate(THEMES.items()):
-            for n in (1, 2, 4):
-                await page.set_content(f'<style>{fonts()}*{{margin:0}}svg{{display:block}}</style>{make(Frame(n, t*10+n))}')
-                await page.evaluate('document.fonts.ready'); await page.wait_for_timeout(60)
-                im = Image.open(io.BytesIO(await page.screenshot(omit_background=True)))
-                im.save(out / f'{name}-{n}.webp', quality=88, method=6, alpha_quality=100)
+            if only and name not in only: continue
+            for n in (1, 2, 4): N.reset(); await draw(make(Frame(n, t*10+n)), out / f'{name}-{n}.webp', S, 86)
+        for name, make in SMALL.items():
+            if only: break
+            N.reset(); body = make()
+            await draw(f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-94 -94 188 188"><defs>{CUT("cut", 3.6)}{"".join(N.DEFS.values())}</defs><g filter="url(#cut)">{body}</g></svg>', small / f'{name}.webp', 160, 88)
         await b.close()
-    print(sum(f.stat().st_size for f in out.iterdir())//1024, 'KB')
+    print(sum(f.stat().st_size for f in out.iterdir())//1024, 'KB khung,', sum(f.stat().st_size for f in small.iterdir())//1024, 'KB nhãn dán')
 if __name__ == '__main__': asyncio.run(main())
