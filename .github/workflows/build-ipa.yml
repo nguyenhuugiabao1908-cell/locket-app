@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
+    paths-ignore: [khoa-app.json]
 
 jobs:
   ipa:
@@ -19,7 +20,7 @@ jobs:
       - run: npx cap sync ios
       - name: Kiểm thử phần cập nhật trong app
         run: |
-          swiftc ios/App/App/WebUpdate.swift tests/update-test.swift -o /tmp/update-test
+          swiftc ios/App/App/WebUpdate.swift ios/App/App/AppLock.swift tests/update-test.swift -o /tmp/update-test
           /tmp/update-test
       - name: Build
         run: |
@@ -66,9 +67,17 @@ jobs:
           sleep 25
           xcrun simctl io "$UDID" screenshot man-hinh.png
           xcrun simctl spawn "$UDID" launchctl list | grep khoanhkhac
+          swiftc tests/doc-chu.swift -o /tmp/doc-chu
+          /tmp/doc-chu man-hinh.png "ket noi"
+          # Màn hình khóa: tham số này chỉ bật khóa cho lần mở thử.
+          xcrun simctl terminate "$UDID" com.baonguyen.khoanhkhac
+          xcrun simctl launch "$UDID" com.baonguyen.khoanhkhac -kk.locked YES
+          sleep 12
+          xcrun simctl io "$UDID" screenshot man-hinh-khoa.png
+          /tmp/doc-chu man-hinh-khoa.png "bi khoa"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: man-hinh-may-ao
-          path: man-hinh.png
+          path: man-hinh*.png
           if-no-files-found: ignore

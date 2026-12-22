@@ -1,0 +1,40 @@
+name: Khóa hoặc mở app
+
+on:
+  workflow_dispatch:
+    inputs:
+      viec:
+        description: Bạn muốn làm gì?
+        type: choice
+        options:
+          - Mở lại app
+          - Khóa app với tất cả mọi người
+        required: true
+      loi_nhan:
+        description: Lời nhắn hiện trên màn hình khóa (không bắt buộc)
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency: khoa-app
+
+jobs:
+  doi-trang-thai:
+    name: Đổi trạng thái
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ghi khoa-app.json
+        env:
+          VIEC: ${{ inputs.viec }}
+          LOI_NHAN: ${{ inputs.loi_nhan }}
+        run: |
+          if [ "$VIEC" = "Khóa app với tất cả mọi người" ]; then KHOA=true; else KHOA=false; fi
+          jq -n --argjson khoa "$KHOA" --arg loiNhan "$LOI_NHAN" '{khoa: $khoa, loiNhan: $loiNhan}' > khoa-app.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add khoa-app.json
+          git diff --cached --quiet || { git commit -m "$VIEC"; git push; }
+          echo "### $VIEC: xong" >> "$GITHUB_STEP_SUMMARY"

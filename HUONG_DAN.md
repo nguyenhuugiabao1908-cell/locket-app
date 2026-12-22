@@ -34,6 +34,15 @@ Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai
 - Ai ghi được vào repo này thì đưa được code vào app. **Bật xác thực 2 bước cho GitHub.**
 - Người sửa code: sửa trong `www/`, chạy `node tools/release.mjs "ghi chú"` rồi đẩy lên.
 
+## Khóa app từ xa
+
+Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions** → **Khóa hoặc mở app** → **Run workflow** → chọn **Khóa app với tất cả mọi người** (ghi lời nhắn nếu muốn) → **Run workflow**. Chỉ người có quyền ghi vào repo mới bấm được.
+
+- Máy nào mở app và có mạng sẽ bị khóa sau vài phút: hiện màn hình "App đã bị khóa", đăng xuất, không gọi được Locket. Tắt mạng hay mở lại app vẫn khóa.
+- Khóa **tất cả** máy, kể cả máy của bạn. Muốn dùng lại: chạy lại, chọn **Mở lại app**, rồi đăng nhập lại.
+- Chỉ có tác dụng với IPA từ bản 3 trở đi. Đừng xóa, đổi tên hay chuyển repo sang riêng tư, vì app sẽ không đọc được lệnh khóa.
+- Repo đang công khai, nên người biết lập trình có thể lấy code, gỡ phần khóa rồi tự build app khác.
+
 ## Chức năng và chỗ tìm
 
 | Chức năng | Ở đâu trong app |

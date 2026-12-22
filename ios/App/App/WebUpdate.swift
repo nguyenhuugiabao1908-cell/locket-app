@@ -11,7 +11,7 @@ struct UpdateError: LocalizedError {
 /// Chỉ dùng Foundation và CryptoKit để kiểm thử được trên máy Mac (tests/update-test.swift).
 final class WebUpdate {
     /// Tăng số này khi phần Swift đổi theo cách mà giao diện mới cần đến.
-    static let nativeVersion = 1
+    static let nativeVersion = 2
 
     struct File: Codable { let path: String; let sha256: String; let size: Int }
     struct Manifest: Codable { let build: Int; let minNative: Int; let notes: String; let files: [File] }

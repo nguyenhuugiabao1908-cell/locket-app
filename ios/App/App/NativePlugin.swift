@@ -15,6 +15,109 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativePlugin())
     }
+
+    // MARK: - Khóa app từ xa
+
+    private let lock = AppLock(defaults: .standard)
+    private var lockView: UIView?
+    private var lockMessage: UILabel?
+    private var lockButton: UIButton?
+    private var lockTimer: Timer?
+    private let lockSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.timeoutIntervalForRequest = 15
+        return URLSession(configuration: configuration)
+    }()
+
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        applyLock()
+        checkLock()
+        NotificationCenter.default.addObserver(self, selector: #selector(checkLock),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
+        lockTimer = Timer.scheduledTimer(withTimeInterval: 120, repeats: true) { [weak self] _ in self?.checkLock() }
+    }
+
+    @objc private func checkLock() {
+        let address = "https://raw.githubusercontent.com/nguyenhuugiabao1908-cell/locket-app/main/khoa-app.json?v=\(Int(Date().timeIntervalSince1970))"
+        guard let url = URL(string: address) else { return }
+        lockButton?.isEnabled = false
+        lockSession.dataTask(with: url) { [weak self] data, response, _ in
+            let valid = (response as? HTTPURLResponse)?.statusCode == 200
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.lock.update(with: valid ? data : nil)
+                self.lockButton?.isEnabled = true
+                self.applyLock()
+            }
+        }.resume()
+    }
+
+    /// Phủ một màn hình iOS lên trên trang web, nên phần giao diện không tự gỡ được.
+    private func applyLock() {
+        guard lock.isLocked else {
+            guard let shown = lockView else { return }
+            shown.removeFromSuperview()
+            lockView = nil
+            webView?.reload()
+            return
+        }
+        lockMessage?.text = lock.message
+        guard lockView == nil else { return }
+        NativePlugin.forgetSessions()
+        webView?.endEditing(true)
+        webView?.setCameraCaptureState(.none, completionHandler: nil)
+        webView?.setMicrophoneCaptureState(.none, completionHandler: nil)
+        presentedViewController?.dismiss(animated: false)
+
+        let cover = UIView()
+        cover.backgroundColor = UIColor(red: 23 / 255, green: 17 / 255, blue: 31 / 255, alpha: 1)
+        cover.accessibilityViewIsModal = true
+        let icon = UIImageView(image: UIImage(systemName: "lock.fill"))
+        icon.tintColor = UIColor(red: 1, green: 126 / 255, blue: 200 / 255, alpha: 1)
+        icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 54, weight: .semibold)
+        icon.contentMode = .scaleAspectFit
+        let title = UILabel()
+        title.text = "App đã bị khóa"
+        title.font = .systemFont(ofSize: 26, weight: .bold)
+        title.textColor = .white
+        let message = UILabel()
+        message.text = lock.message
+        message.font = .systemFont(ofSize: 16)
+        message.textColor = UIColor(white: 1, alpha: 0.75)
+        for label in [title, message] {
+            label.numberOfLines = 0
+            label.textAlignment = .center
+        }
+        var style = UIButton.Configuration.filled()
+        style.title = "Kiểm tra lại"
+        style.cornerStyle = .capsule
+        style.baseBackgroundColor = UIColor(red: 165 / 255, green: 92 / 255, blue: 248 / 255, alpha: 1)
+        style.baseForegroundColor = .white
+        style.contentInsets = NSDirectionalEdgeInsets(top: 13, leading: 28, bottom: 13, trailing: 28)
+        let button = UIButton(configuration: style, primaryAction: UIAction { [weak self] _ in self?.checkLock() })
+
+        let stack = UIStackView(arrangedSubviews: [icon, title, message, button])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 16
+        stack.setCustomSpacing(28, after: message)
+        // Trang web là view gốc của màn hình này, nên lớp phủ nằm ngay trên nó.
+        for item in [cover, stack] { item.translatesAutoresizingMaskIntoConstraints = false }
+        cover.addSubview(stack)
+        view.addSubview(cover)
+        NSLayoutConstraint.activate([
+            cover.topAnchor.constraint(equalTo: view.topAnchor), cover.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            cover.leadingAnchor.constraint(equalTo: view.leadingAnchor), cover.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            stack.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: cover.leadingAnchor, constant: 32),
+            stack.trailingAnchor.constraint(equalTo: cover.trailingAnchor, constant: -32)
+        ])
+        lockView = cover
+        lockMessage = message
+        lockButton = button
+    }
 }
 
 extension WebUpdate {
@@ -67,6 +170,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     private static let keychainService = "com.baonguyen.khoanhkhac"
     private static let tempLimit: UInt64 = 130 * 1024 * 1024
 
+    private let lock = AppLock(defaults: .standard)
     private var session: URLSession!
     private var writers: [String: FrameWriter] = [:]
     private let tempDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("kk", isDirectory: true)
@@ -90,6 +194,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     }
 
     @objc func request(_ call: CAPPluginCall) {
+        guard !lock.isLocked else { call.reject("App đã bị khóa"); return }
         guard let text = call.getString("url"), let url = URL(string: text),
               url.scheme == "https", let host = url.host, Self.allowedHosts.contains(host),
               url.port == nil || url.port == 443, url.user == nil, url.password == nil else {
@@ -211,6 +316,11 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
 
     // MARK: - Keychain
 
+    /// Đăng xuất khỏi app khi bị khóa.
+    static func forgetSessions() {
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService] as CFDictionary)
+    }
+
     private func keychainQuery(_ key: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
@@ -234,6 +344,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     }
 
     @objc func secureSet(_ call: CAPPluginCall) {
+        guard !lock.isLocked else { call.reject("App đã bị khóa"); return }
         guard let key = call.getString("key"), let value = call.getString("value") else { call.reject("Thiếu dữ liệu"); return }
         SecItemDelete(keychainQuery(key) as CFDictionary)
         var item = keychainQuery(key)

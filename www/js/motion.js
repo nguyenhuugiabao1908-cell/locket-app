@@ -17,24 +17,101 @@ const particles = Array.from({ length: 56 }, (_, i) => ({
   x: random(i * 4 + 1), phase: random(i * 4 + 2), size: 0.45 + random(i * 4 + 3) * 0.85, speed: 0.55 + random(i * 4 + 4) * 0.9,
 }));
 
+/* Bông tuyết và mặt trời được vẽ sẵn một lần rồi xoay, thu phóng khi rơi. */
+const SPRITE = 160;
+const sprites = new Map();
+
+function snowflake(ctx, light) {
+  const arms = (width, color) => {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      const at = (r, side = 0) => [Math.cos(a) * r - Math.sin(a) * side, Math.sin(a) * r + Math.cos(a) * side];
+      ctx.moveTo(0, 0);
+      ctx.lineTo(...at(66));
+      for (const [r, reach] of [[28, 15], [46, 17]]) {
+        ctx.moveTo(...at(r + reach * 0.8, reach));
+        ctx.lineTo(...at(r));
+        ctx.lineTo(...at(r + reach * 0.8, -reach));
+      }
+    }
+    ctx.stroke();
+  };
+  arms(17, `hsla(212, 95%, ${18 + light * 24}%, .55)`); // viền sậm để nổi trên nền sáng
+  arms(9.5, `hsl(196, 100%, ${38 + light * 36}%)`);
+}
+
+function sun(ctx, light) {
+  const glow = ctx.createRadialGradient(0, 0, 24, 0, 0, 78);
+  glow.addColorStop(0, `hsla(46, 100%, ${40 + light * 24}%, .34)`);
+  glow.addColorStop(1, 'hsla(46, 100%, 60%, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(-80, -80, 160, 160);
+  ctx.fillStyle = `hsl(42, 100%, ${30 + light * 25}%)`;
+  for (let i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.rotate(i * Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(42, -13);
+    ctx.lineTo(i % 2 ? 66 : 76, 0);
+    ctx.lineTo(42, 13);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  const face = ctx.createRadialGradient(-10, -12, 3, 0, 0, 35);
+  face.addColorStop(0, `hsl(54, 100%, ${50 + light * 32}%)`);
+  face.addColorStop(1, `hsl(45, 100%, ${32 + light * 24}%)`);
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.arc(0, 0, 34, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function sprite(effect, light) {
+  const key = `${effect}-${Math.round(light * 20)}`;
+  if (!sprites.has(key)) {
+    if (sprites.size > 40) sprites.clear();
+    const canvas = canvasOf(SPRITE, SPRITE);
+    const ctx = canvas.getContext('2d');
+    ctx.translate(SPRITE / 2, SPRITE / 2);
+    (effect === 'snow' ? snowflake : sun)(ctx, light);
+    sprites.set(key, canvas);
+  }
+  return sprites.get(key);
+}
+
 export function drawParticles(ctx, width, height, time, config) {
   if (!rates[config.effect]) return;
   const rain = config.effect === 'rain';
-  const sun = config.effect === 'sun';
   const speed = config.speed / 100, scale = config.size / 100, opacity = config.opacity / 100, light = config.light / 100;
   const fall = time * speed * rates[config.effect];
   const unit = Math.max(4, Math.min(height, width * 0.3));
+  const image = rain ? null : sprite(config.effect, light);
   ctx.save();
+  ctx.imageSmoothingQuality = 'high';
+  if (config.effect === 'sun') {
+    // Nắng hắt từ góc trên bên trái, sáng tối nhẹ theo nhịp.
+    const warm = ctx.createRadialGradient(0, 0, 0, 0, 0, width * 0.6);
+    warm.addColorStop(0, `hsla(48, 100%, ${40 + light * 30}%, ${opacity * (0.7 + 0.12 * Math.sin(time * 1.6))})`);
+    warm.addColorStop(1, 'hsla(44, 100%, 60%, 0)');
+    ctx.globalCompositeOperation = 'screen';
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = 'source-over';
+  }
   for (let i = 0; i < config.density; i++) {
     const p = particles[i];
     const phase = p.phase + fall * p.speed;
     const y = (phase % 1) * (height + 2 * unit) - unit;
     const x = p.x * width + (rain ? -y * 0.16 : Math.sin(phase * 4 + i) * unit * 0.24);
-    const radius = unit * p.size * scale * 0.053;
-    ctx.globalAlpha = opacity * (0.3 + p.size * 0.25);
-    ctx.fillStyle = `hsl(199, 85%, ${45 + light * 48}%)`;
     if (rain) {
-      ctx.strokeStyle = ctx.fillStyle;
+      const radius = unit * p.size * scale * 0.053;
+      ctx.globalAlpha = opacity * (0.3 + p.size * 0.25);
+      ctx.strokeStyle = `hsl(199, 85%, ${45 + light * 48}%)`;
       ctx.lineWidth = Math.max(0.65, radius * 0.7);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -42,16 +119,13 @@ export function drawParticles(ctx, width, height, time, config) {
       ctx.lineTo(x - radius, y + radius * 4.4);
       ctx.stroke();
     } else {
-      if (sun) {
-        ctx.beginPath();
-        ctx.arc(x, y, radius * 1.9, 0, Math.PI * 2);
-        ctx.globalAlpha *= 0.26;
-        ctx.fill();
-        ctx.globalAlpha = opacity * (0.18 + 0.31 * (1 + Math.sin(i + time * 2)) / 2);
-      }
-      ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fill();
+      const side = unit * (0.13 + p.size * 0.2) * scale * (config.effect === 'sun' ? 1.34 : 1);
+      ctx.globalAlpha = Math.min(1, opacity * (1.05 + p.size * 0.35));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.phase * 6 + time * speed * (i % 2 ? 0.7 : -0.5));
+      ctx.drawImage(image, -side / 2, -side / 2, side, side);
+      ctx.restore();
     }
   }
   ctx.restore();
@@ -75,9 +149,9 @@ function wrap(ctx, text, maxWidth) {
   });
 }
 
-/* Tỉ lệ viên caption lấy theo khung xem trước của bản web (chữ 16–18px trên khung 313–379px). */
-const FONT = 54;
-const MIN_FONT = 32;
+/* Cỡ chữ trên khung 1080px, bằng cỡ bản web dùng khi ghép video. */
+const FONT = 44;
+const MIN_FONT = 28;
 const fontOf = size => `700 ${size}px system-ui, -apple-system, "Apple Color Emoji", sans-serif`;
 
 function pillPath(x, y, width, height) {

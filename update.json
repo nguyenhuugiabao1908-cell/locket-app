@@ -1,7 +1,7 @@
 {
- "build": 2,
- "minNative": 1,
- "notes": "Caption động giống web, màn đăng bài mới, theme bằng ảnh, giao diện mới",
+ "build": 3,
+ "minNative": 2,
+ "notes": "Tuyết xanh có cánh, mặt trời vàng, caption gọn hơn, thêm khóa app từ xa",
  "files": [
   {
    "path": "booth/hoa-1.png",
@@ -70,8 +70,8 @@
   },
   {
    "path": "index.html",
-   "size": 26652,
-   "sha256": "60de5b4a76ab495b7621704bf235e2dacbfe967bd5d75082eb3a257cd89cdd81"
+   "size": 26704,
+   "sha256": "b122a6b6391ba563ea7c3b47ec927474efce11bbc05420d5a439c21e4184d744"
   },
   {
    "path": "js/app.js",
@@ -100,8 +100,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 6657,
-   "sha256": "ef41f3724d5b54af69c1aa6756273bbe9659b429e2c44bb027ace773a8da7755"
+   "size": 9408,
+   "sha256": "0d1c57c6289b78c3fb1d18f0a5d37a35c25bd2b8724c097917e04940bbc4edc9"
   },
   {
    "path": "js/presets.js",
@@ -146,7 +146,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "9fd40538b3389221134373232ba392a6c83b48484c89eb547ffb8084e0f88676"
+   "sha256": "5a51c30f04fecfba340cc7cdd5164b683659aedac2e3eda97accd9475e5aa51d"
   }
  ]
 }

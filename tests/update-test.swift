@@ -1,5 +1,5 @@
 // Kiểm thử phần cập nhật trong app, chạy trên máy Mac:
-//   swiftc ios/App/App/WebUpdate.swift tests/update-test.swift -o /tmp/update-test && /tmp/update-test
+//   swiftc ios/App/App/WebUpdate.swift ios/App/App/AppLock.swift tests/update-test.swift -o /tmp/update-test && /tmp/update-test
 import CryptoKit
 import Foundation
 
@@ -100,6 +100,18 @@ struct UpdateTest {
         failed = false
         do { _ = try restarted.install(try restarted.check()) } catch { failed = true }
         check(failed, "bản cần IPA mới thì không cài")
+
+        // Khóa từ xa
+        let lock = AppLock(defaults: defaults)
+        check(!lock.isLocked, "bình thường không khóa")
+        lock.update(with: Data(#"{"khoa": true, "loiNhan": "Hết hạn chia sẻ"}"#.utf8))
+        check(lock.isLocked && lock.message == "Hết hạn chia sẻ", "chủ app bật khóa thì khóa, có lời nhắn")
+        lock.update(with: nil)
+        lock.update(with: Data("404: Not Found".utf8))
+        check(AppLock(defaults: defaults).isLocked, "mất mạng hoặc mở lại app vẫn khóa")
+        lock.update(with: Data(#"{"khoa": false, "loiNhan": ""}"#.utf8))
+        lock.update(with: Data("lỗi".utf8))
+        check(!lock.isLocked, "chủ app mở lại thì dùng được, GitHub lỗi không tự khóa")
 
         try write(release(5), to: bundled)
         check(makeUpdater().startup() == nil && !files.fileExists(atPath: root.path), "cài IPA mới hơn thì bỏ bản đã tải")

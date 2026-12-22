@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		AA11BB22CC33DD4400000003 /* WebUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000004 /* WebUpdate.swift */; };
+		AA11BB22CC33DD4400000005 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000006 /* AppLock.swift */; };
 		AA11BB22CC33DD4400000001 /* NativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000002 /* NativePlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */ = {isa = PBXBuildFile; productRef = 4D22ABE82AF431CB00220026 /* CapApp-SPM */; };
@@ -22,6 +23,7 @@
 
 /* Begin PBXFileReference section */
 		AA11BB22CC33DD4400000004 /* WebUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebUpdate.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000006 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		AA11BB22CC33DD4400000002 /* NativePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePlugin.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
@@ -71,6 +73,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				AA11BB22CC33DD4400000002 /* NativePlugin.swift */,
 				AA11BB22CC33DD4400000004 /* WebUpdate.swift */,
+				AA11BB22CC33DD4400000006 /* AppLock.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -168,6 +171,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				AA11BB22CC33DD4400000001 /* NativePlugin.swift in Sources */,
 				AA11BB22CC33DD4400000003 /* WebUpdate.swift in Sources */,
+				AA11BB22CC33DD4400000005 /* AppLock.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
