@@ -1,7 +1,7 @@
 {
- "build": 7,
+ "build": 8,
  "minNative": 2,
- "notes": "Sửa lỗi: ảnh gửi trong tin nhắn không còn lên màn chung, có camera riêng",
+ "notes": "Ảnh trong tin nhắn: người nhận xem được, thử trước bằng hình mẫu",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -230,8 +230,8 @@
   },
   {
    "path": "js/chat.js",
-   "size": 19162,
-   "sha256": "4dc32aeeebe288728369253ae530a6b63cefb56025eb10324723aecf352359c0"
+   "size": 22316,
+   "sha256": "d1133dce92b7d2bdae27acc11d4090a213004ec807b66d4cf8271b26e9245979"
   },
   {
    "path": "js/chatcam.js",
@@ -250,8 +250,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 20258,
-   "sha256": "41e8f65facb539d3b342c02cbb177d16dcf002593461874a9a6d2b5a6a1d037e"
+   "size": 21801,
+   "sha256": "576a37ec9fd4cccda810b247b0a2c95c1e47d2045003f0f4f7aeb0d802d49935"
   },
   {
    "path": "js/media.js",
@@ -306,7 +306,7 @@
   {
    "path": "version.json",
    "size": 12,
-   "sha256": "83f4bcd62438b243e0771561d16969b249ec2cdbe387bfc4d32ba3d01140e660"
+   "sha256": "fda390e1e9b9e8b317bb5f8c7352b1c61a25b3d98f414803e9bdf22fb73c1cc1"
   }
  ]
 }

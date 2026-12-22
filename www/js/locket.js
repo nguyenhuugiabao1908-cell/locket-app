@@ -235,9 +235,9 @@ export class Locket {
 
   /* ---------- Nhắn tin ---------- */
 
-  async firestore(path, query = '') {
+  async firestore(path, query = '', base = FIRESTORE) {
     const response = await send({
-      url: `${FIRESTORE}/${path.map(encodeURIComponent).join('/')}${query}`, method: 'GET', timeout: 15,
+      url: `${base}/${path.map(encodeURIComponent).join('/')}${query}`, method: 'GET', timeout: 15,
       headers: { Authorization: `Bearer ${await this.token()}` },
     });
     if (response.status === 401) throw new LocketError('auth', 'Phiên đã hết hạn. Hãy đăng nhập lại.', 401);
@@ -321,12 +321,36 @@ export class Locket {
   }
 
   /**
-   * Đưa ảnh lên để gắn vào tin nhắn. Locket chỉ nhận ảnh trong chat qua một khoảnh khắc,
-   * nên khoảnh khắc này luôn ở chế độ "chỉ mình tôi": không ai khác thấy nó trên màn Locket.
+   * Đưa ảnh lên để gắn vào tin nhắn, chỉ cho đúng một người nhận.
+   * Không dùng được chế độ "chỉ mình tôi": người nhận sẽ thấy "Locket này đã bị xóa".
+   * Đăng xong đọc lại phạm vi người xem; nếu Locket mở cho mọi người thì xóa ngay.
    */
-  chatPhoto(thumbnail) {
-    return this.post({ thumbnail, video: null, caption: '', icon: '', colors: [], textColor: '#FFFFFF', private: true });
+  async chatPhoto(thumbnail, receiver) {
+    if (!receiver) throw new Error('Thiếu người nhận.');
+    const id = await this.post({ thumbnail, video: null, caption: '', icon: '', colors: [], textColor: '#FFFFFF', private: false, only: receiver });
+    if (id && (await this.audience(id)) === 'all') {
+      await this.deleteMoment(id);
+      const error = new LocketError('rejected', 'Locket mở ảnh này cho mọi người nên app đã xóa ngay.');
+      error.leaked = true;
+      throw error;
+    }
+    return id;
   }
+
+  /** 'all' | 'limited' | null (không đọc được). Lấy từ lịch sử bài của chính mình. */
+  async audience(moment) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const data = await this.firestore(['history', this.session.uid, 'entries'], `?pageSize=8&orderBy=${encodeURIComponent('date desc')}`, FIRESTORE.replace('(default)', 'locket'));
+        const row = (data.documents || []).map(doc => ({ id: String(doc.name).split('/').pop(), ...plain(doc.fields) })).find(r => r.canonical_uid === moment || r.id === moment);
+        if (row) return typeof row.sent_to_all === 'boolean' ? (row.sent_to_all ? 'all' : 'limited') : null;
+      } catch (error) { if (error.kind === 'auth') throw error; return null; }
+      await new Promise(resolve => setTimeout(resolve, 600));
+    }
+    return null;
+  }
+
+  deleteMoment(moment) { return this.api('deleteMomentV2', { moment_uid: moment, canonical_uid: moment }); }
 
   markRead(conversation) { return this.api('markAsRead', { conversation_uid: conversation, send_read_receipt: true }); }
   deleteMessage(conversation, message) { return this.api('deleteChatMessage', { conversation_uid: conversation, message_uid: message }); }
@@ -401,7 +425,8 @@ export class Locket {
    * Đăng bài. thumbnail = { base64, size }, video = { fileId, size } (nếu là video).
    * onStage('upload' | 'post') cho biết đã tới đâu; sau 'post' thì không được tự gửi lại.
    */
-  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe }, onStage) {
+  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe, only = null }, onStage) {
+    if (only && onlyMe) throw new Error('Người nhận không hợp lệ.');
     onStage?.('upload');
     const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
     const videoUrl = video ? await this.upload('video', video, video.size) : null;
@@ -409,8 +434,8 @@ export class Locket {
       ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
       : [];
     const payload = {
-      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe,
-      recipients: [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
+      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe && !only,
+      recipients: only ? [only] : [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
     };
     if (videoUrl) payload.video_url = videoUrl;
     onStage?.('post');
