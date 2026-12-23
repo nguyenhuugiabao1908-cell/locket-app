@@ -4,7 +4,7 @@ import XCTest
 final class ThuTienIch: XCTestCase {
     private let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     private let app = XCUIApplication(bundleIdentifier: "com.baonguyen.khoanhkhac")
-    private let folder = "/tmp/tienich"
+    private let folder = ProcessInfo.processInfo.environment["THUMUC"] ?? "/tmp/tienich"
 
     private func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png")) }
     private func note(_ name: String) { try? home.debugDescription.write(toFile: "\(folder)/\(name).txt", atomically: true, encoding: .utf8) }

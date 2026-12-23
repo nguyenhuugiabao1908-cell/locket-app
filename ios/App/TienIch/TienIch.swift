@@ -95,7 +95,8 @@ struct MiniProvider: TimelineProvider {
     }
 
     private func make(_ context: Context) async -> (entry: MiniEntry, trouble: Bool) {
-        let art = paper(context), pixels = max(art.size.width, art.size.height) * art.scale, state = await feed.state(from: MiniStore.load())
+        let art = paper(context), pixels = max(art.size.width, art.size.height) * art.scale, package = MiniStore.load(), state = await feed.state(from: package)
+        if state.problem == .locked || package == nil && MiniStore.isEmpty { MiniMedia.forget() } // bị khóa hoặc đã đăng xuất: không giữ ảnh của bạn bè
         if let post = state.post, let data = await MiniMedia.photo(post), let photo = MiniArt.shrink(data, to: pixels) {
             var avatar: UIImage?
             if let url = state.avatar, let data = await MiniMedia.avatar(url) { avatar = MiniArt.shrink(data, to: 120) }
@@ -155,6 +156,7 @@ enum MiniMedia {
         return data
     }
 
+    static func forget() { try? FileManager.default.removeItem(at: folder) }
     static func photo(_ post: MiniPost) async -> Data? { await keep("anh", post.id, post.photo) }
     static func avatar(_ url: URL) async -> Data? { await keep("mat", url.absoluteString, url) }
 

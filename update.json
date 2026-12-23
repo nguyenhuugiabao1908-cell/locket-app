@@ -1,7 +1,7 @@
 {
- "build": 18,
+ "build": 19,
  "minNative": 2,
- "notes": "thử tiện ích",
+ "notes": "Ô ảnh nhỏ của bạn bè trong Menu với 8 khung, và xem được ai đã xem, ai thả cảm xúc vào bài của bạn. App iPhone có thêm tiện ích màn hình chính (cần cài IPA mới).",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 64656,
-   "sha256": "0408cde7e36de54a15362866a93472e049c0c3e2c7259d919c8609386257279c"
+   "size": 65291,
+   "sha256": "928f4883cf1fb5ca5641e0d923497775dd67e22c97beb754e58b2a9870e3045c"
   },
   {
    "path": "css/effects.css",
@@ -640,8 +640,8 @@
   },
   {
    "path": "js/mini.js",
-   "size": 5569,
-   "sha256": "1fc04941f08fee244f24743ce2946f7de2c441a7f906783902ea5663fada0796"
+   "size": 5502,
+   "sha256": "43312d0639149b3fcbf0dd19f76975cbe9841b4ffb2d14f6f1b7f047b3618ed8"
   },
   {
    "path": "js/motion.js",
@@ -715,8 +715,8 @@
   },
   {
    "path": "js/widget.js",
-   "size": 8134,
-   "sha256": "1d0e4efd0e139d88224732aa08fac22591489d2c9626b89a72404721271e1307"
+   "size": 8503,
+   "sha256": "791249eac24155649e8520914b5a6f3079520a463744ec5d611882b00bc32bc1"
   },
   {
    "path": "mini/dau-n.webp",
@@ -826,7 +826,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "176fd2393202576bbb6a78f21bb3b1cf741c7b0871297cbabe20d147597b1a9d"
+   "sha256": "2fa0728454b5fa5fcf75be9e6ee452e3bdeba68bac1aabf14ed7ef2f1dc6ec46"
   }
  ]
 }

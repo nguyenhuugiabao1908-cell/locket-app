@@ -1,5 +1,5 @@
 // Kiểm phần đọc dữ liệu của tiện ích màn hình chính bằng máy chủ giả. Chạy trên máy Mac:
-// swiftc -parse-as-library ios/App/Shared/MiniFeed.swift tests/tienich-test.swift -o /tmp/tienich-test && /tmp/tienich-test
+// swiftc -parse-as-library ios/App/Shared/*.swift tests/tienich-test.swift -o /tmp/tienich-test && /tmp/tienich-test
 import Foundation
 
 @main
@@ -71,6 +71,9 @@ struct Tests {
         let texts = kinds.map { MiniFeed.caption([["data": $0]], nil) }
         check("caption giờ, đánh giá, nhạc", texts[0]?.icon == "🕐" && texts[1]?.text == "★★★★☆" && texts[2]?.text == "Bó Hoa - Nhóm Thử" && MiniFeed.caption(nil, " cũ ")?.text == "cũ" && MiniFeed.caption([], "") == nil, texts)
         check("đọc ngày các kiểu", MiniFeed.date(1766494000) == MiniFeed.date(["_seconds": 1766494000]) && MiniFeed.date(1766494000000.0) == MiniFeed.date(1766494000) && MiniFeed.date("2026-12-23T12:20:00Z") != nil && MiniFeed.date("hôm qua") == nil)
+        let plist = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>Entitlements</key><dict><key>com.apple.security.application-groups</key><array><string>group.a</string><string>group.b</string></array></dict></dict></plist>"
+        let signed = Data([0x30, 0x82, 0x00, 0xff]) + Data(plist.utf8) + Data([0xa0, 0x00, 0x3c])
+        check("tên App Group trong hồ sơ ký", MiniStore.groups(in: signed) == ["group.a", "group.b"] && MiniStore.groups(in: Data("không phải hồ sơ".utf8)).isEmpty && MiniStore.groups(in: Data(plist.replacingOccurrences(of: "Entitlements", with: "Khac").utf8)).isEmpty)
         print(bad == 0 ? "TẤT CẢ ĐẠT" : "\(bad) mục hỏng")
         exit(bad == 0 ? 0 : 1)
     }

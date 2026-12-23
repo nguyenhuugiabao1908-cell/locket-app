@@ -70,7 +70,7 @@ export function paintMenuMini() { paintWidget(); refreshStreak(); loadFrames().t
 
 export async function openWidget() {
   openSheet('widgetSheet');
-  $('widgetSheet').scrollTop = 0;
+  $('miniFrames').scrollTop = 0;
   paintWidget();
   refreshStreak();
   await loadFrames();
@@ -100,6 +100,7 @@ async function showHow() {
   const close = [['Đã hiểu', true, 'primary']];
   if (kind() === 'web') return void await ask({ sticker: 'tenlua', around: ['sao', 'may', 'tim', 'no'], title: 'Chỉ có trên app iPhone', text: 'Tiện ích ngoài màn hình chính chỉ có trên app. Trên web bạn vẫn đổi khung và xem ảnh mới ở đây nhé.', actions: close });
   if (kind() === 'old') return void await ask({ sticker: 'qua', around: ['gau', 'sao', 'tenlua', 'may'], title: 'Cần cài IPA mới', text: 'IPA bạn đang dùng chưa có phần tiện ích. Cài đè IPA mới bằng cùng chứng chỉ, không cần xóa app.', actions: close });
+  if (!env.locket.remember) return void await ask({ sticker: 'gau', around: ['tim', 'sao', 'may', 'no'], title: 'Cần nhớ đăng nhập', text: 'Tiện ích tự lấy ảnh lúc app đang tắt nên cần phiên đăng nhập nằm trên máy. Đăng xuất rồi đăng nhập lại, nhớ bật ô "Nhớ đăng nhập trên máy này" nhé.', actions: close });
   await sync(true);
   closeSheets();
   openSheet('widgetHelp');

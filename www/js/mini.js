@@ -5,7 +5,7 @@ import { canvasOf } from './media.js';
 import { face } from './people.js';
 import { drawThumb } from './remote.js';
 
-const FLAME = '<svg viewBox="0 0 24 24"><path d="M12.4 2.200c.5 3.500 6.100 5.700 6.100 11.700a6.500 6.500 0 0 1-13 0c0-2.200 1-3.900 2.300-5.200.1 1.700.8 2.700 1.800 3.100-.5-3.600.5-7.200 2.800-9.600z"/></svg>'.replace(/(\.\d)00/g, '$1');
+const FLAME = '<svg viewBox="0 0 24 24"><path d="M12.4 2.2c.5 3.5 6.1 5.7 6.1 11.7a6.5 6.5 0 0 1-13 0c0-2.2 1-3.9 2.3-5.2.1 1.7.8 2.7 1.8 3.1-.5-3.6.5-7.2 2.8-9.6z"/></svg>';
 const percent = value => `${(value * 100).toFixed(2)}%`;
 
 /** [{ id, name, win: [x, y, rộng, cao, bo góc], inset: [trên, phải, dưới, trái, phải của caption], foot, hash }], tính theo cạnh ô. */

@@ -8,12 +8,21 @@ enum MiniStore {
     static let kind = "AnhBanBe"
     private static let service = "com.baonguyen.khoanhkhac.tienich"
     private static let account = "goi"
-    private static let group = "group.com.baonguyen.khoanhkhac"
-    private static let file = "tienich.json"
 
-    private static var folder: URL? {
-        guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else { return nil }
-        return root.appendingPathComponent(file)
+    /// Tệp gói trong những App Group mà chữ ký cho dùng. Chứng chỉ mua ngoài thường được cấp nhóm tên khác, tên đó ghi trong hồ sơ đi cùng app.
+    private static let files: [URL] = {
+        let here = Bundle.main.bundleURL // tiện ích nằm ở App.app/PlugIns/TienIch.appex, có công cụ ký chỉ để hồ sơ ở app
+        let profiles = [here, here.deletingLastPathComponent().deletingLastPathComponent()].compactMap { try? Data(contentsOf: $0.appendingPathComponent("embedded.mobileprovision")) }
+        var names = ["group.com.baonguyen.khoanhkhac"]
+        for name in profiles.flatMap({ groups(in: $0) }) where !names.contains(name) { names.append(name) }
+        return names.compactMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)?.appendingPathComponent("\(service).json") }
+    }()
+
+    /// Tên các App Group ghi trong hồ sơ ký, là một tệp plist nằm giữa chữ ký số.
+    static func groups(in profile: Data) -> [String] {
+        guard let start = profile.range(of: Data("<?xml".utf8)), let end = profile.range(of: Data("</plist>".utf8), in: start.lowerBound..<profile.endIndex),
+              let box = (try? PropertyListSerialization.propertyList(from: profile.subdata(in: start.lowerBound..<end.upperBound), format: nil)) as? [String: Any] else { return [] }
+        return (box["Entitlements"] as? [String: Any])?["com.apple.security.application-groups"] as? [String] ?? []
     }
 
     private static func query(_ access: String? = nil) -> [String: Any] {
@@ -43,7 +52,7 @@ enum MiniStore {
     /// Ghi vào mọi chỗ ghi được. Trả về "K" khi có Keychain, "G" khi có App Group.
     @discardableResult
     static func save(_ data: Data) -> String {
-        clear()
+        SecItemDelete(query() as CFDictionary)
         var places = ""
         func add(_ access: String?) -> OSStatus {
             var item = query(access)
@@ -59,7 +68,7 @@ enum MiniStore {
                 for name in ["\(team).*", "\(team).com.baonguyen.khoanhkhac"] where name != mine { _ = add(name) }
             }
         }
-        if let folder = folder, (try? data.write(to: folder, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil { places += "G" }
+        if files.filter({ (try? data.write(to: $0, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil }).count > 0 { places += "G" }
         return places
     }
 
@@ -74,8 +83,9 @@ enum MiniStore {
             guard SecItemCopyMatching(search as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { continue }
             if best == nil || copy.date > best!.date { best = (copy.date, data) }
         }
-        if let folder = folder, let data = try? Data(contentsOf: folder) {
-            let date = (try? FileManager.default.attributesOfItem(atPath: folder.path)[.modificationDate] as? Date) ?? .distantPast
+        for file in files {
+            guard let data = try? Data(contentsOf: file) else { continue }
+            let date = (try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date) ?? .distantPast
             if best == nil || date > best!.date { best = (date, data) }
         }
         return best?.data
@@ -83,12 +93,18 @@ enum MiniStore {
 
     static func clear() {
         SecItemDelete(query() as CFDictionary)
-        if let folder = folder { try? FileManager.default.removeItem(at: folder) }
+        for file in files { try? FileManager.default.removeItem(at: file) }
     }
 
-    /// Mã ngắn để nhìn ảnh chụp màn hình là biết tiện ích đọc được chỗ nào: K là số bản trong Keychain (hoặc mã lỗi), G là App Group.
+    /// Chắc chắn không có gói nào, khác với lúc máy chưa mở khóa lần đầu nên chưa đọc được.
+    static var isEmpty: Bool {
+        let (status, list) = copies()
+        return list.isEmpty && (status == errSecSuccess || status == errSecItemNotFound) && !files.contains { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// Mã ngắn để nhìn ảnh chụp màn hình là biết tiện ích đọc được chỗ nào: K là số bản trong Keychain (hoặc mã lỗi), G là số App Group.
     static func report() -> String {
         let (status, list) = copies()
-        return "K\(status == errSecSuccess || status == errSecItemNotFound ? "\(list.count)" : "\(status)") G\(folder == nil ? 0 : 1)"
+        return "K\(status == errSecSuccess || status == errSecItemNotFound ? "\(list.count)" : "\(status)") G\(files.count)"
     }
 }

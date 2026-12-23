@@ -106,14 +106,14 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - iPhone chỉ cho mỗi tiện ích khoảng 40–70 lần làm mới một ngày, nên ảnh mới hiện sau chừng 15–60 phút. Mở app thì đổi ngay. Tiện ích của Locket thật nhanh hơn vì họ gửi được thông báo tới máy.
 - Số bài chưa xem tính theo app này, có thể lệch với Locket thật.
 - Khóa app từ xa thì tiện ích cũng khóa. Đăng xuất thì tiện ích hết ảnh.
-- Tiện ích không hiện ảnh mà có dòng nhỏ như `K0 G0`: đó là mã cho biết nó đọc được dữ liệu của app không. Chụp lại để người sửa code xem. `K0 G0` nghĩa là chữ ký chưa cho app và tiện ích dùng chung dữ liệu.
+- Tiện ích không hiện ảnh mà có dòng nhỏ như `K0 G0`: đó là mã cho biết nó đọc được dữ liệu của app không (K: số bản trong Keychain, G: số App Group). Chụp lại để người sửa code xem. `K0 G0` nghĩa là chữ ký chưa cho app và tiện ích dùng chung dữ liệu.
 - Ô trắng hoặc không tìm thấy trong danh sách: công cụ ký đã bỏ phần tiện ích.
 
 ## Cần biết
 
 - Locket có thể thay đổi máy chủ bất cứ lúc nào làm app ngừng gửi được. Dùng app ngoài cũng có thể bị Locket hạn chế tài khoản.
 - Giữ app mở khi đang tạo hiệu ứng hoặc nén video.
-- Đăng xuất hoặc "không nhớ đăng nhập" sẽ không giữ phiên. Phiên được cất trong Keychain của iPhone, mật khẩu không được lưu.
+- Đăng xuất hoặc "không nhớ đăng nhập" sẽ không giữ phiên. Phiên được cất trong Keychain của iPhone, mật khẩu không được lưu. App khác trên máy mà ký bằng cùng chứng chỉ thì về lý thuyết đọc được Keychain chung này, nên đừng ký app lạ bằng chứng chỉ đó.
 
 ## Cho người sửa code
 
