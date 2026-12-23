@@ -16,9 +16,14 @@ await until('mở app', () => !$('login').hidden);
 $('email').value = 'a@b.com'; $('password').value = 'dung-mat-khau'; $('loginButton').click();
 await until('đăng nhập', () => !$('home').hidden);
 await until('thẻ bài mới nhất', () => document.querySelectorAll('#peekShots canvas.ready').length === 3 && $('peekName').textContent === 'Nguyệt Anh');
-$('feedOpen').click(); await wait(80);
-const moving = getComputedStyle($('feed')).transform;
-check('hai màn trượt vào nhau', !$('home').hidden && !$('feed').hidden && moving !== 'none', moving);
+// Hai màn phải trượt dần: ghi lại vị trí theo từng nhịp vẽ. Máy bật "giảm chuyển động" thì app chủ ý chuyển ngay, nên giả như không bật để thử được.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, real = window.matchMedia.bind(window);
+window.matchMedia = query => (query.includes('reduced-motion') ? { matches: false } : real(query));
+const slide = [], started = performance.now(), both = [];
+$('feedOpen').click();
+while (performance.now() - started < 430) { const y = new DOMMatrix(getComputedStyle($('feed')).transform).m42; if (slide.at(-1) !== y) slide.push(y); both.push(!$('home').hidden && !$('feed').hidden); await new Promise(done => { const timer = setTimeout(done, 40); requestAnimationFrame(() => { clearTimeout(timer); done(); }); }); }
+const steps = slide.map(Math.round);
+check('hai màn trượt vào nhau', both[0] && steps.length >= 4 && steps[0] > 300 && steps.every((y, i) => !i || y <= steps[i - 1]), JSON.stringify(steps));
 await until('vào màn bài', () => document.body.dataset.screen === 'feed' && $('home').hidden && !$('feed').style.transform);
 const pages = $('feedPages'), h = pages.getBoundingClientRect().height, at = () => Math.round(pages.scrollTop / h);
 await until('ảnh đầu tiên hiện', () => !pages.children[0].querySelector('.waiting') && pages.children[0].querySelector('img').naturalWidth > 0);
@@ -37,7 +42,7 @@ $('feedMode').click(); await until('lưới vẽ được ảnh nhỏ', () => do
 check('lưới 4 cột', new Set([...document.querySelectorAll('.cell')].map(c => Math.round(c.getBoundingClientRect().left))).size === 4);
 $('feedWho').click(); await wait(300); [...document.querySelectorAll('.mate')].find(m => m.textContent.includes('Nguyệt Anh')).click(); await until('lọc một người', () => document.querySelectorAll('#feedGrid .cell').length === 11);
 $('feedClose').click(); await until('về màn chụp', () => document.body.dataset.screen === 'home' && $('feed').hidden && !$('home').style.transform);
-return JSON.stringify({ good: good.length, bad });
+return JSON.stringify({ good: good.length, bad, giamChuyenDong: reduced, truot: steps });
 """
 
 final class Page: NSObject, WKNavigationDelegate {
