@@ -59,7 +59,7 @@ async def main():
         await a.click('.person'); await a.wait_for_function('()=>document.getElementById("postsTitle").textContent==="Bài của Bảo Nguyễn"')
         # khóa
         await a.fill('#lockMessage','Mai mở lại nhé'); await a.click('#lockButton'); await a.click('#askYes'); await a.wait_for_function('()=>document.getElementById("lockTitle").textContent==="Trang đang khóa"'); await page.reload(); await page.wait_for_selector('#webLock'); check('Mai mở lại nhé' in await page.text_content('#webLock'),'khóa trang thì ai cũng bị chặn'); await shot('web-khoa')
-        await a.click('#lockButton'); await a.wait_for_function('()=>document.getElementById("lockTitle").textContent==="Trang đang mở"'); await page.click('#webLock button'); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở khóa thì dùng lại được')
+        await a.click('#lockButton'); await a.wait_for_function('()=>document.getElementById("lockTitle").textContent==="Trang đang mở"'); await page.click('#webLock button'); await page.wait_for_selector('#webLock',state='detached'); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở khóa thì dùng lại được')
         # mất mạng vẫn mở được giao diện
         await page.wait_for_function('()=>navigator.serviceWorker.controller'); await ctx.set_offline(True); await page.reload(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mất mạng vẫn mở được giao diện'); await ctx.set_offline(False)
         r=await a.evaluate('(async()=>{const r=[];for(let i=0;i<8;i++)r.push((await fetch("/api/admin/login",{method:"POST",body:JSON.stringify({password:"do"+i})})).status);return r})()'); check(r[-1]==429 and 403 in r,f'dò mật khẩu quản trị bị chặn {r}')
