@@ -90,7 +90,7 @@ export class Mini {
     if (text.scrollWidth > text.clientWidth) { // hơi dài thì bớt lề, thu chữ lại cho vừa; dài hẳn mới cắt bớt
       text.classList.add('tight');
       const pad = 2 * parseFloat(getComputedStyle(text).paddingLeft), fit = Math.min(1, (text.clientWidth - pad) / (text.scrollWidth - pad) * .985);
-      text.style.setProperty('--fit', fit * (paper ? 12.6 : 11.2) > 8.5 ? fit.toFixed(3) : .92);
+      text.style.setProperty('--fit', fit * (paper ? 12.6 : 11.2) > 8.3 ? fit.toFixed(3) : .92);
     }
   }
 }

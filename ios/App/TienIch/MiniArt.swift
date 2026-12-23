@@ -136,16 +136,15 @@ struct MiniArt {
 
         let start = left + side + 3.5 * unit
         let ink = paper == nil ? (post.caption?.colors.isEmpty == false ? Self.color(post.caption?.color ?? "#FFFFFF") : .white) : Self.color("#5B4650")
-        let line = words.replacingOccurrences(of: "\n", with: " "), letter = (paper == nil ? 11.2 : 12.6) * unit, weight: UIFont.Weight = paper == nil ? .semibold : .bold
-        let wide = { (points: CGFloat) -> CGFloat in attributed(line, points, weight, ink).size().width }
-        var pad = (paper == nil ? 7.5 : 3) * unit, chosen = letter
-        if wide(letter) > right - start - pad * 2 {
+        let line = words.replacingOccurrences(of: "\n", with: " "), letter = (paper == nil ? 11.2 : 12.6) * unit
+        var pad = (paper == nil ? 7.5 : 3) * unit, text = attributed(line, letter, paper == nil ? .semibold : .bold, ink)
+        if text.size().width > right - start - pad * 2 {
             // Hơi dài thì bớt lề, thu chữ lại cho vừa (đo từng nấc vì chữ nhỏ của iPhone giãn rộng hơn); dài hẳn mới cắt bớt.
             pad = (paper == nil ? 6 : 1.5) * unit
-            let sizes = stride(from: CGFloat(1), through: 0.67, by: -0.03).map { $0 * letter }.filter { $0 > 8.5 * unit }
-            chosen = sizes.first { wide($0) <= right - start - pad * 2 } ?? 0.92 * letter
+            let sizes = stride(from: CGFloat(1), through: 0.65, by: -0.03).map { $0 * letter }.filter { $0 > 8.3 * unit }
+            text = sizes.map { attributed(line, $0, .semibold, ink) }.first { $0.size().width <= right - start - pad * 2 } ?? attributed(line, 0.92 * letter, .semibold, ink)
         }
-        let text = attributed(line, chosen, weight, ink), full = text.size(), room = max(0, right - start - pad * 2)
+        let full = text.size(), room = max(0, right - start - pad * 2)
         let rect = CGRect(x: start, y: middle - tallness / 2, width: min(room, ceil(full.width)) + pad * 2, height: tallness)
         if paper == nil {
             let colors = (post.caption?.colors ?? []).map(Self.color)

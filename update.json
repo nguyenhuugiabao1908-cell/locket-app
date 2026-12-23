@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 65433,
-   "sha256": "616f6672e56bfb5df8c8da89d81b68ce6e190cca0e33f3d4ca527a0a71ed9fc5"
+   "size": 65449,
+   "sha256": "61939471166c1c79e0028bf24645c95036ab432d978144e785519b384ca2a0f1"
   },
   {
    "path": "css/effects.css",
@@ -641,7 +641,7 @@
   {
    "path": "js/mini.js",
    "size": 5922,
-   "sha256": "7a9a7d325fb8a729edbe4942a9ce221ec371c73b7e6d0bd6e3dcfe47190be032"
+   "sha256": "fac9b265c4dd51b492a2ad502faf990f67f71bdefb9c574937ce632f9ff95209"
   },
   {
    "path": "js/motion.js",
