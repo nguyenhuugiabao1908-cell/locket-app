@@ -686,7 +686,7 @@ const playerOf = (job, background) => (job.music ? createPlayer(job.music.clip, 
 /** Dựng video từng khung hình: hiệu ứng rơi, đĩa xoay, lời chạy. */
 async function prepareMotion(job, temps) {
   const seconds = job.music?.clip.seconds || motion.SECONDS;
-  const { side, fps } = motion.plan(seconds);
+  const fps = motion.rateFor(seconds);
   const total = Math.round(seconds * fps);
   const title = job.music ? 'Đang ghép lời nhạc…' : 'Đang ghép hiệu ứng…';
   let cancelled = false;
@@ -701,8 +701,8 @@ async function prepareMotion(job, temps) {
   const background = job.kind === 'booth' ? job.media.element : cropToCanvas(job.media, job.crop, motion.SIDE);
   await motion.ready(job.style, job.motion, job.music?.clip);
   const player = playerOf(job, background);
-  const { canvas, draw } = motion.compose(background, job.style, job.motion, player, side);
-  const { id } = await call('writerStart', { width: side, height: side, fps });
+  const { canvas, draw } = motion.compose(background, job.style, job.motion, player);
+  const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps });
   temps.push(id);
   const preview = $('modalPreview').getContext('2d');
   started = performance.now();
@@ -723,13 +723,18 @@ async function prepareMotion(job, temps) {
   let video = await call('writerFinish', { id });
   if (video.size > VIDEO_LIMIT) {
     studio('Đang nén video cho nhẹ…', 'Giữ app mở thêm chút nhé 🎬', 1);
-    video = await call('cropVideo', { id, zoom: 1, x: 0.5, y: 0.5, maxBytes: VIDEO_LIMIT });
-    temps.push(video.id);
+    // Phần iOS hạ xuống 720 khi còn dưới 0,8 Mbps, làm chữ và đĩa bị nhòe. Xin vừa đủ mức đó để giữ cỡ 1080,
+    // rồi kiểm tra lại dung lượng thật; lỡ vượt trần thì mới nén theo mức cũ.
+    const sharp = Math.ceil(801_000 * seconds / 8 / 0.9);
+    for (const maxBytes of [Math.max(VIDEO_LIMIT, sharp), VIDEO_LIMIT]) {
+      video = await call('cropVideo', { id, zoom: 1, x: 0.5, y: 0.5, maxBytes });
+      temps.push(video.id);
+      if (video.size <= VIDEO_LIMIT) break;
+    }
   }
   // Ảnh bìa lấy lúc câu đầu đang hiện rõ.
-  const cover = side === motion.SIDE ? { canvas, draw } : motion.compose(background, job.style, job.motion, player);
-  cover.draw(job.music ? job.music.clip.cues[0].end * (job.music.options.text === 'fade' || job.music.options.text === 'slide' ? 0.5 : 0.78) : 1);
-  return { thumbnail: await encodeWebp(cover.canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
+  draw(job.music ? job.music.clip.cues[0].end * (job.music.options.text === 'fade' || job.music.options.text === 'slide' ? 0.5 : 0.78) : 1);
+  return { thumbnail: await encodeWebp(canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
 }
 
 /** Chuẩn bị tệp gửi đi. Trả về { thumbnail, video, caption, icon }. */

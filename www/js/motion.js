@@ -315,16 +315,13 @@ export function paintOverlay(ctx, pill, time, config, player = null) {
   pill?.draw(ctx, time, full ? null : config);
 }
 
-/** Độ mịn và cỡ khung theo độ dài: đoạn dài thì giảm nhẹ để tạo nhanh và vẫn nhẹ dưới 6 MB. */
-export function plan(seconds) {
-  return { side: seconds > 30 ? 720 : SIDE, fps: Math.round(Math.min(FPS, Math.max(20, 1200 / seconds))) };
-}
+/** Số khung hình mỗi giây. Luôn giữ cỡ 1080 cho chữ nét; đoạn dài thì bớt khung để tạo nhanh và dồn dung lượng cho độ nét. */
+export const rateFor = seconds => Math.round(Math.min(FPS, Math.max(20, 900 / seconds)));
 
 /** Ảnh nền + viên caption + đĩa nhạc: { canvas, draw(time) }. Dùng cho xem trước khi đăng và cho video. */
-export function compose(background, style, config, player = null, side = SIDE) {
-  const canvas = canvasOf(side, side);
+export function compose(background, style, config, player = null) {
+  const canvas = canvasOf(SIDE, SIDE);
   const ctx = canvas.getContext('2d', { alpha: false });
-  ctx.scale(side / SIDE, side / SIDE);
   ctx.imageSmoothingQuality = 'high';
   const pill = createPill(style, player?.height);
   const draw = time => {

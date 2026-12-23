@@ -118,8 +118,9 @@ function textSprite(cue, font, color, room, gap) {
   const rise = font.family ? (ctx.measureText('H').actualBoundingBoxAscent + ctx.measureText('x').actualBoundingBoxAscent) / 4 : 0;
   ctx.textBaseline = font.family ? 'alphabetic' : 'middle';
   ctx.fillStyle = ctx.strokeStyle = color;
-  ctx.shadowColor = '#211328aa';
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = '#21132899'; // bóng gọn dưới chân chữ, không tỏa ra để chữ khỏi nhòe
+  ctx.shadowBlur = 2;
+  ctx.shadowOffsetY = 2;
   ctx.lineJoin = 'round';
   ctx.lineWidth = size * font.scale * (font.bold || 0);
   lines.forEach((line, i) => {

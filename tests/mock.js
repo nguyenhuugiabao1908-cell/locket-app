@@ -86,8 +86,8 @@
     async tempRemove({ id }) { delete temps[id]; delete writers[id]; },
     async cropVideo(args) {
       window.__mock.crop = args;
-      const id = 'v' + (++counter); temps[id] = 12345;
-      return { id, size: 12345, thumbnail: (() => { const c = document.createElement('canvas'); c.width = c.height = 320; c.getContext('2d').fillRect(0, 0, 320, 320); return c.toDataURL('image/jpeg').split(',')[1]; })() };
+      const id = 'v' + (++counter), size = flags.cropOver && args.maxBytes > 6291455 ? 6.5e6 : 12345; temps[id] = size; (window.__mock.crops ||= []).push(args.maxBytes);
+      return { id, size, thumbnail: (() => { const c = document.createElement('canvas'); c.width = c.height = 320; c.getContext('2d').fillRect(0, 0, 320, 320); return c.toDataURL('image/jpeg').split(',')[1]; })() };
     },
     async writerStart(a) { const id = 'w' + (++counter); writers[id] = { ...a, frames: 0, sample: {} }; return { id }; },
     async writerFrame({ id, data }) { const w = writers[id]; await new Promise(r => setTimeout(r, flags.slowFrame || 0)); if ([0, 45, 149].includes(w.frames) || w.frames % 60 === 30) w.sample[w.frames] = data; w.frames++; },

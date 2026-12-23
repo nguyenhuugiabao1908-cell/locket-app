@@ -69,10 +69,12 @@ async def run(page,m,shot,check,press,wait_title):
     await page.click('#musicRange'); await page.wait_for_selector('#musicLinesStep:not([hidden])'); check(await page.locator('.lyric.on').count()==3,'Đổi đoạn nhớ chỗ đang chọn')
     await page.click('.lyric >> nth=0'); await page.click('#linesMax'); await page.click('#linesUse'); await m('__mock.flags.bigMotion=true;__mock.crop=null'); await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=music]'); await page.wait_for_timeout(500); await shot('nhac-caption')
     t=time.time(); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); t=time.time()-t
-    w=await m('({f:__mock.lastWriter.frames,w:__mock.lastWriter.width,fps:__mock.lastWriter.fps,c:__mock.crop,s:__mock.lastWriter.sample})'); check(w['w']==720 and 1000<w['f']<=1260 and w['c'] and w['c']['maxBytes']==6291455,f"đoạn dài gần 60 giây: {w['f']} khung {w['fps']} fps, nén lại dưới 6 MB ({t:.0f} giây trên máy thử)")
+    w=await m('({f:__mock.lastWriter.frames,w:__mock.lastWriter.width,fps:__mock.lastWriter.fps,c:__mock.crop,s:__mock.lastWriter.sample})'); crops=await m('__mock.crops.slice(-1)'); check(w['w']==1080 and w['fps']==20 and 1000<w['f']<=1200 and len(crops)==1 and crops[0]*7.2/(w['f']/20)>=800000,f"đoạn dài gần 60 giây: {w['f']} khung {w['fps']} fps, nén mà vẫn giữ cỡ 1080 ({t:.0f} giây trên máy thử)")
     for k in ['30','630','930']:
         if k in w['s']: open(f'/tmp/nhac-dai-{k}.jpg','wb').write(base64.b64decode(w['s'][k]))
-    await m('__mock.flags.bigMotion=false'); await press('Đăng lại kiểu khác')
+    await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden'); await m('__mock.flags.cropOver=true;__mock.crops=[]'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
+    crops=await m('__mock.crops'); check(len(crops)==2 and crops[1]==6291455,'nén 1080 mà vẫn quá 6 MB thì nén lại theo mức cũ')
+    await m('__mock.flags.bigMotion=false;__mock.flags.cropOver=false'); await press('Đăng lại kiểu khác')
     # nhạc cùng hiệu ứng rơi và phông riêng
     await page.click('[data-tab=motion]'); await page.click('#effects [data-effect=tim]'); await page.click('#effectArea [data-area=caption]'); await page.click('[data-tab=text]'); await page.fill('#caption',''); await page.click('#fonts [data-font=baybuom]'); await page.wait_for_timeout(900); await page.click('[data-tab=music]'); await shot('nhac-hieuung')
     await page.click('[data-tab=motion]'); await page.click('#effects button:has-text("Tắt")'); await page.click('[data-tab=text]'); await page.click('#fonts [data-font=""]')

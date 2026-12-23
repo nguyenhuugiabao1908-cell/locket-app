@@ -1,7 +1,7 @@
 {
- "build": 12,
+ "build": 13,
  "minNative": 2,
- "notes": "Tab Nhạc: chọn đoạn lời chạy theo nhịp cạnh đĩa xoay in ảnh của bạn, dài tới 60 giây",
+ "notes": "Chữ và đĩa trong video nhạc nét hơn, đoạn dài vẫn giữ cỡ đầy đủ",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -465,8 +465,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 50015,
-   "sha256": "54068a88ca50d163d16e92478b16f4ed7a1fcf57089b374f2cef88c0f9d2af42"
+   "size": 50309,
+   "sha256": "5629d796f87d25efa7b9cf477bd78d87f3a446b85b22f82dfabcb9a792beee12"
   },
   {
    "path": "js/booth.js",
@@ -520,8 +520,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 14324,
-   "sha256": "816b5627ff56f52db930c68d605c186cd98236925efb1cfe6238c27c49dffce8"
+   "size": 14253,
+   "sha256": "92743b4c06c014b704da08398584074940ee9bca498b11765fb0a0d53fdf7a4b"
   },
   {
    "path": "js/music.js",
@@ -530,8 +530,8 @@
   },
   {
    "path": "js/player.js",
-   "size": 13922,
-   "sha256": "9152e337cac99e572d755f4ed6032461063daab8f5f296ff4ebbe3e8db34f5ec"
+   "size": 14024,
+   "sha256": "4a5ade8b924dd54aec6ea6b27f9bc03b6f66193d55e2d6a740700678b8432de4"
   },
   {
    "path": "js/presets.js",
@@ -576,7 +576,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "9984b2fc923b2c4da9c26a960f54db728137e423d8a63fdf13cbbd898c285303"
+   "sha256": "d014a0c2bfcade19633acc47439622c95b1d881f9892f569dbe4ae54654348c4"
   }
  ]
 }
