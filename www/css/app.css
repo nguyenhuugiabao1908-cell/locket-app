@@ -319,7 +319,8 @@ body.typing .chat-quick{display:none}
 .add-frame{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:118px;border-style:dashed!important;border-color:rgb(var(--b-rgb)/.6)!important}
 .add-frame b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:500;line-height:1;color:var(--on);background:var(--accent)}
 #boothSlots{overflow-x:auto}#boothSlots button{min-width:56px}
-.moment-photo{display:block;width:150px;aspect-ratio:1;object-fit:cover;border-radius:16px;margin:2px -6px 4px;background:rgb(255 255 255/.1)}
+.bubble-text:has(.moment-photo){width:min-content}
+.moment-photo{display:block;width:190px;aspect-ratio:1;object-fit:cover;border-radius:16px;margin:2px -6px 4px;background:rgb(255 255 255/.1)}
 
 
 /* Tùy chỉnh khung tin nhắn */
@@ -485,7 +486,7 @@ body.typing .chat-quick{display:none}
 .feed-pages{scroll-snap-type:y mandatory;outline:0}
 .feed-state{overflow:hidden}
 .post{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 8px;scroll-snap-align:start;scroll-snap-stop:always}
-.post-photo{width:min(100%,calc(100dvh - var(--top) - var(--bottom) - 268px))!important;margin:0;touch-action:pan-y}
+.post-photo{width:min(100%,calc(100dvh - var(--top) - var(--bottom) - 330px))!important;margin:0;touch-action:pan-y}
 .post-photo img,.post-photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none}
 .post-photo img{transition:opacity .28s}.post-photo.waiting img{opacity:0}
 .post-photo video{opacity:0;transition:opacity .2s}.post-photo.live video{opacity:1}
@@ -536,10 +537,35 @@ body.typing .chat-quick{display:none}
 .menu-tile.wide strong{display:block;font-size:15.5px;font-weight:750}.menu-tile.wide small{color:var(--muted);font-size:12.5px;font-weight:500}
 .menu-tile.wide .badge-dot{position:static;margin-left:auto;box-shadow:none}
 .c7{background:linear-gradient(135deg,#ff7ec8,#a55cf8)}
+/* Dưới bài: thả cảm xúc, trả lời */
+.feed-reply{position:relative;z-index:2;display:flex;align-items:center;flex:none;width:min(100% - 16px,430px);height:52px;margin:0 auto;padding:4px 6px 4px 5px;border-radius:99px;background:rgb(var(--panel-rgb)/.66);border:1px solid rgb(255 255 255/.16);box-shadow:0 8px 22px #0004,var(--shine);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);transition:opacity .2s,transform .25s cubic-bezier(.22,1,.36,1)}
+.feed-reply.off{opacity:0;transform:translateY(6px) scale(.97);pointer-events:none}
+.reply-open{flex:1;min-width:0;height:100%;padding:0 6px 0 15px;text-align:left;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply-quick{display:flex}
+.reply-quick button,.react-more{width:43px;height:43px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:26px;line-height:1;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.react-more{color:var(--muted)}
+.reply-quick button[aria-pressed=true]{background:rgb(var(--a-rgb)/.5);box-shadow:inset 0 0 0 1.5px rgb(var(--b-rgb)/.9),0 0 14px rgb(var(--b-rgb)/.4)}
+.reply-quick button:active:not(:disabled){transform:scale(1.22);filter:none}
+.reply-quick .charging,.reply-quick .charging:active:not(:disabled){z-index:3;transform:scale(calc(1.2 + var(--charge)*.95)) translateY(calc(var(--charge)*-9px));animation:tremble .13s linear infinite}
+@keyframes tremble{0%,100%{rotate:-4deg}50%{rotate:4deg}}
+.rain{position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+.rain span{position:absolute;bottom:-58px;line-height:1;will-change:transform;animation:rise 2s cubic-bezier(.25,.7,.45,1) both}
+@keyframes rise{0%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:translate(calc(var(--dx)*.1),calc(var(--up)*.12))}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--up)) rotate(var(--turn))}}
+#feedSave .tile{position:relative}#feedSave.busy svg{opacity:.35}#feedSave.busy .tile::after{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:50%;border:3px solid rgb(255 255 255/.2);border-top-color:var(--b);animation:turn .8s linear infinite}
+.reply-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.reply-head canvas{width:52px;height:52px;border-radius:17px;flex:none;background:rgb(255 255 255/.1);box-shadow:0 0 0 1.5px rgb(255 255 255/.2)}
+.reply-head div{flex:1;min-width:0}.reply-head strong,.reply-head small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reply-head strong{font-size:16.5px;font-weight:800}.reply-head small{color:var(--muted);font-size:13px}
+.reply-head .soft{flex:none;min-height:38px;padding:7px 13px}.reply-head .soft svg{width:18px;height:18px}
+@media (max-width:380px){.reply-head .soft{width:42px;height:42px;padding:0;gap:0;font-size:0;justify-content:center}}
+#replyError{margin:0 4px 10px}
+.composer textarea:read-only{opacity:.6}
+.send.sending svg{opacity:0}.send.sending::before{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:3px solid rgb(255 255 255/.35);border-top-color:#fff;animation:turn .7s linear infinite}
 /* Máy thấp: bớt chữ dưới các nút để khung ngắm không bị nhỏ */
 @media (max-height:720px){
   #home .viewfinder{width:min(100%,calc(100dvh - 328px))}#home .side small{display:none}#home .shutter{width:76px;height:76px}#home .shutter-row{padding:10px 6px 9px}
   .peek-shots,.peek-shots canvas,.peek-shots .svg{height:36px}.peek-shots canvas,.peek-shots .svg{width:36px;border-radius:12px}.peek-shots{min-width:36px}.peek-go{width:32px;height:32px}.dock{padding-bottom:8px}.dock .glass-btn{height:42px}
   .feed-bar{padding-top:6px}.feed-bar .side small{display:none}.shutter.mini{width:60px;height:60px}.post{gap:10px}
-  .post-photo{width:min(100%,calc(100dvh - var(--top) - var(--bottom) - 224px))!important}
+  .post-photo{width:min(100%,calc(100dvh - var(--top) - var(--bottom) - 276px))!important}
+  .feed-reply{height:46px}.reply-quick button,.react-more{width:38px;height:38px;font-size:23px}
 }

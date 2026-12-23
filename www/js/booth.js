@@ -1,7 +1,8 @@
 // PhotoBooth: ghép 1, 2 hoặc 4 ảnh vào khung (chuyển từ static/photobooth.js của bản web).
 import { $, el, show, ask, toast, setRange, countdown, flashOver } from './ui.js';
 import { canvasOf, loadImage } from './media.js';
-import { call, blobToBase64 } from './bridge.js';
+import { blobToBase64 } from './bridge.js';
+import { saveFile } from './save.js';
 import { createCamera, zoomBar } from './camera.js';
 
 import { SIZE, THEMES, LAYOUTS, readFrame, myFrames } from './frames.js';
@@ -346,7 +347,7 @@ export function initBooth(handlers) {
   };
   $('boothSave').onclick = async () => {
     try {
-      await call('share', { filename: 'photobooth.png', data: await blobToBase64(await pngBlob()) });
+      await saveFile('photobooth.png', await blobToBase64(await pngBlob()));
     } catch (_) { toast('Chưa lưu được ảnh.'); }
   };
   $('boothUse').onclick = () => {

@@ -1,8 +1,8 @@
 // Thêm vào màn hình chính, nhắc mở bằng Safari/Chrome, và giữ bản mới nhất.
 import { $, el, openSheet, closeSheets, toast } from './ui.js';
+import { apple } from './native.js';
 
 const agent = navigator.userAgent;
-const apple = /iPhone|iPad|iPod/.test(agent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const android = /Android/.test(agent);
 const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 /** Trình duyệt nằm trong Zalo, Messenger…: không thêm được vào màn hình chính và hay chặn camera. */

@@ -74,6 +74,13 @@
       }
       if (url.pathname.includes('/documents/history/')) { await new Promise(r => setTimeout(r, flags.slowFeed || 0)); return history(url, o); }
       if (url.pathname === '/getLatestMomentV2') return flags.feedLatest ? json({ error: { message: 'x' } }, flags.feedLatest) : json({ result: { status: 200, data: (flags.feedEmpty ? [] : feed.slice(0, 8)).map(({ date, ...r }) => ({ ...r, date: { _seconds: Math.floor(Date.parse(date) / 1000), _nanoseconds: 0 } })) } });
+      if (url.pathname === '/reactToMoment') {
+        await new Promise(r => setTimeout(r, flags.slowReact || 0));
+        const d = JSON.parse(o.body).data;
+        (window.__mock.reacts ||= []).push([d.moment_uid, d.reaction, d.intensity?.value ?? '-', d.from_memory]);
+        if (flags.reactFails || (flags.reactNoPower && d.intensity)) return json({ error: { message: 'x' } }, flags.reactFails || 400);
+        return json({ result: { status: 200, errors: [], data: {} } });
+      }
       if (url.pathname === '/markMomentAsViewed' && flags.viewedFails) return json({ error: {} }, flags.viewedFails);
       if (url.pathname === '/markMomentAsViewed') { window.__mock.viewed.push(JSON.parse(o.body).data.moment_uid); return json({ result: { status: 200, data: {} } }); }
       if (url.hostname === 'firestore.googleapis.com') {
@@ -103,6 +110,9 @@
       }
       if (url.hostname === 'firestore.googleapis.com') return json({ documents: names.map((n, i) => ({ name: 'x/friends/uid-' + i })) });
       if (url.hostname === 'firebasestorage.googleapis.com') {
+        if (o.method === 'GET') await new Promise(r => setTimeout(r, flags.slowFile || 0));
+        if (o.method === 'GET' && flags.fileGone) return { status: 404, headers: {}, data: '' };
+        if (o.method === 'GET' && url.pathname.includes('locket-video')) return { status: 200, headers: { 'Content-Type': 'video/mp4' }, data: btoa('\0\0\0\x18ftypmp42' + 'x'.repeat(5000)) };
         if (o.method === 'GET') return { status: 200, headers: { 'Content-Type': 'image/png' }, data: png('#8b5cc4') };
         if (url.searchParams.get('uploadType') && !url.searchParams.get('upload_id')) {
           if (flags.uploadFails) return json({}, 403);
@@ -135,6 +145,6 @@
     async updateReady() { window.__mock.ready = (window.__mock.ready || 0) + 1; return { build: 1 }; },
     async updateCheck() { if (flags.updateOffline) throw new Error('Máy chủ cập nhật báo lỗi'); return { current: 1, latest: flags.latest || 1, notes: 'Sửa lỗi nhỏ', size: 250000, needsApp: Boolean(flags.needsApp) }; },
     async updateApply() { window.__mock.applied = true; return { build: flags.latest }; },
-    async share(a) { shared.push({ filename: a.filename, size: atob(a.data).length }); },
+    async share(a) { if (flags.shareBlocked) { flags.shareBlocked--; return { completed: false, blocked: true }; } const bytes = atob(a.data); shared.push({ filename: a.filename, size: bytes.length, head: [...bytes.slice(0, 12)].map(c => c.charCodeAt(0)) }); return { completed: !flags.shareCancelled }; },
   };
 })();

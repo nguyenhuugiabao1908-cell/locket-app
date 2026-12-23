@@ -24,7 +24,7 @@ async def main():
     time.sleep(1)
     errors=[]
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+        b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',*bai.OFFLINE])
         ctx=await b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,permissions=['camera','microphone'])
         await ctx.add_init_script(path=f'{ROOT}/tests/mock.js')
         page=await ctx.new_page()
@@ -247,7 +247,7 @@ async def main():
         for i in range(4):
             await page.set_input_files('#boothInput',f'/tmp/p{i}.png'); await page.wait_for_timeout(200)
         await shot('booth-edit')
-        await page.click('#boothSave'); await page.wait_for_function('()=>__mock.shared.length===1',timeout=8000); check(len(await m('__mock.shared'))==1,'lưu PNG')
+        n=await m('__mock.shared.length'); await page.click('#boothSave'); await page.wait_for_function('n=>__mock.shared.length===n+1',arg=n,timeout=8000); f=await m('__mock.shared.at(-1)'); check(f['filename']=='photobooth.png' and f['head'][1:4]==[80,78,71],'lưu PNG')
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
         await page.click('[data-tab=frame]'); await khung.pick(page,'den'); await shot('booth-khung')

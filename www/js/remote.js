@@ -49,7 +49,7 @@ export async function loadClip(video, url) {
   });
   const when = make => () => (alive() ? make() : null);
   const fetched = async () => {
-    const blob = await locket.clip(swap(url, STORE)).catch(() => null);
+    const blob = await locket.clip(url).catch(() => null);
     if (!blob || !alive()) return blob ? null : '';
     return video.borrowed = URL.createObjectURL(blob);
   };

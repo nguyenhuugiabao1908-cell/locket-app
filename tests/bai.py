@@ -1,8 +1,9 @@
 """Kiểm tra màn bài của bạn bè. Dùng chung cho run.py và web.py."""
-import math, random, subprocess
+import math, random, re, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 OUT=Path('/tmp/bai')
+OFFLINE=['--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1'] # trình duyệt thử không bao giờ gọi ra ngoài
 def scenes():
     """Tám tấm ảnh phong cảnh vẽ bằng hình khối, để nhìn giao diện cho giống ảnh thật, và một đoạn video ngắn."""
     OUT.mkdir(exist_ok=True)
@@ -48,6 +49,45 @@ async def drag(cdp,x,y0,y1,steps=10,ms=12,lift=True,x1=None):
     for i in range(1,steps+1): await asyncio.sleep(ms/1000); await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':point(i/steps)})
     if lift: await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
 
+async def under(page,cdp,m,shot,check,wait_title,press,to,ready):
+    """Thanh dưới bài: thả cảm xúc, trả lời, lưu về máy."""
+    quick=lambda i: page.locator('#reactQuick button').nth(i); sent=lambda: m('(__mock.reacts||[]).map(r=>r.slice(0,3).join(" "))'); lit=lambda: m('[...document.querySelectorAll("#reactQuick button")].map(b=>b.getAttribute("aria-pressed")==="true"?b.textContent:"").join("")')
+    flying=lambda: m('document.getElementById("feedRain").childElementCount'); toast=lambda: page.text_content('#toast'); clear=lambda: m('(__mock.reacts=[],document.getElementById("toast").hidden=true,0)')
+    async def hold(i,ms,dx=0,name=None):
+        b=await quick(i).bounding_box(); x,y=b['x']+b['width']/2,b['y']+b['height']/2; await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]}); await page.wait_for_timeout(ms)
+        if name: await page.screenshot(path=f'/tmp/shot-{name}.png')
+        if dx: await cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+dx,'y':y-dx}]})
+        await cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); await page.wait_for_timeout(120)
+    # thả cảm xúc
+    await to(0); await ready(); await clear(); check(await page.text_content('#replyOpen')=='Nhắn Nguyệt Anh…' and await lit()=='','thanh dưới bài gọi đúng tên người đăng'); await shot('duoi-1')
+    await quick(0).tap(); await page.wait_for_timeout(350); n=await flying(); await shot('duoi-tha'); check(await sent()==['p0 💛 0'] and await lit()=='💛' and n>=15,f'chạm là thả cảm xúc, {n} emoji bay lên')
+    await quick(0).tap(); await page.wait_for_timeout(200); check(await sent()==['p0 💛 0'] and await flying()>n,'chạm lại emoji đã thả: chỉ bay thêm, không gửi lặp'); await page.wait_for_function('()=>!document.getElementById("feedRain").childElementCount'); check(True,'bay xong thì tự dọn')
+    await m('__mock.flags.slowReact=500'); [await quick(i).tap() for i in (1,2,0,1)]; await page.wait_for_timeout(1500); check(await sent()==['p0 💛 0','p0 🔥 0','p0 🔥 0'] or await sent()==['p0 💛 0','p0 🔥 0'],f'bấm dồn thì không gửi dồn {await sent()}'); check(await lit()=='🔥','giữ đúng cái chọn sau cùng'); await m('__mock.flags.slowReact=0')
+    await clear(); await hold(2,1500,name='duoi-giu'); r=await sent(); p=int(r[0].split()[-1]); check(len(r)==1 and r[0].startswith('p0 😍') and 350<p<900 and await m('!document.querySelector(".charging")'),f'giữ 1,5 giây thì thả mạnh hơn ({p}/1000)')
+    await clear(); await hold(0,700,dx=90); check(await sent()==[] and await lit()=='😍' and await m('!document.querySelector(".charging")'),'kéo tay ra ngoài rồi thả thì thôi, không gửi')
+    await m('__mock.flags.reactNoPower=true'); await hold(0,900); await page.wait_for_timeout(200); r=await sent(); check(len(r)==2 and r[1]=='p0 💛 -' and await lit()=='💛','Locket không nhận mức giữ lâu thì thả bình thường'); await m('delete __mock.flags.reactNoPower')
+    await clear(); await m('__mock.flags.reactFails=400'); await quick(1).tap(); await page.wait_for_function('()=>document.getElementById("toast").textContent.includes("chưa nhận cảm xúc này (400)")'); check(await lit()=='💛','Locket từ chối thì báo, trả lại cảm xúc cũ')
+    await m('__mock.flags.reactFails=401'); await quick(2).tap(); await page.wait_for_function('()=>document.getElementById("toast").textContent.includes("(401)")'); check(await m('document.body.dataset.screen')=='feed' and await lit()=='💛','không vì cảm xúc mà bị đăng xuất'); await m('delete __mock.flags.reactFails')
+    await clear(); await page.click('#reactMore'); await page.wait_for_selector('#emojiSheet:not([hidden])'); await shot('duoi-bang'); await page.click('#emojiGrid button:has-text("🥹")'); await page.wait_for_timeout(400); await shot('duoi-chon'); check(await sent()==['p0 🥹 0'] and await lit()=='🥹' and await quick(2).text_content()=='🥹' and await page.locator('#emojiSheet').is_hidden(),'chọn trong bảng emoji: thả luôn, lần sau có sẵn ở ô thứ ba')
+    await to(1); check(await lit()=='' and await page.text_content('#replyOpen')=='Nhắn Sơn Đức…','sang bài khác thì là cảm xúc của bài khác'); await to(0); check(await lit()=='🥹','quay lại vẫn nhớ mình đã thả gì'); await page.wait_for_timeout(400)
+    # trả lời
+    talk='(()=>{const c=Object.values(__mock.chats).find(c=>c.peer===__mock.feed.find(p=>p.id==="p5").user);return c?c.messages.filter(x=>x.reply_moment).map(x=>[x.body,x.reply_moment,x.client_token]):[]})()'
+    await to(5); await ready(); await page.click('#replyOpen'); await page.wait_for_selector('#replySheet:not([hidden])'); focus=await m('document.activeElement.id'); check(focus=='replyInput' and await page.text_content('#replyTo')=='Trả lời huy le' and await page.text_content('#replyAbout')=='31°C' and await page.locator('#replySend').is_disabled(),'mở bảng trả lời: đúng người, đúng bài, sẵn bàn phím')
+    await page.keyboard.type('Quán này ở đâu mà xinh thế?'); await shot('duoi-traloi'); await page.evaluate('document.getElementById("backdrop").click()'); await page.wait_for_timeout(300); await to(1); await page.click('#replyOpen'); check(await page.input_value('#replyInput')=='' and (await page.text_content('#replyAbout')).startswith('Video · '),'bài khác thì ô trả lời trống'); await page.evaluate('document.getElementById("backdrop").click()'); await page.wait_for_timeout(300); await to(5); await page.click('#replyOpen'); check(await page.input_value('#replyInput')=='Quán này ở đâu mà xinh thế?','lỡ đóng thì vẫn còn chữ đang gõ')
+    await m('__mock.flags.chatFails=true'); await page.click('#replySend'); await page.wait_for_selector('#replyError:not([hidden])'); await shot('duoi-loi'); check('không nhận hai lần' in await page.text_content('#replyError') and await page.input_value('#replyInput')!='' and await page.locator('#replySend').is_enabled(),'mất mạng thì giữ nguyên chữ, cho gửi lại')
+    await m('__mock.flags.chatFails=false'); await page.click('#replySend'); await page.wait_for_function('()=>document.getElementById("replySheet").hidden'); r=await m(talk); t=await m('[...new Set(__mock.log.filter(x=>x.url.includes("sendChatMessageV2")&&x.body.includes("Quán này")).map(x=>JSON.parse(x.body).data.client_token))]'); check(r[-1][:2]==['Quán này ở đâu mà xinh thế?','p5'] and t==[r[-1][2]] and 'Đã gửi cho huy le' in await toast(),'gửi lại vẫn cùng một mã nên không bị trùng; tin gắn đúng bài đang xem')
+    await page.click('#replyOpen'); check(await page.input_value('#replyInput')=='','gửi rồi thì ô trả lời trống lại'); await page.click('#replyChat'); await page.wait_for_selector('#chat:not([hidden])'); await page.wait_for_function('()=>[...document.querySelectorAll("#chat .msg")].at(-1)?.textContent.includes("Quán này ở đâu")'); await page.wait_for_timeout(300); check(await m('Boolean([...document.querySelectorAll("#chat .msg")].at(-1).querySelector(".moment-photo"))'),'trong trò chuyện, câu trả lời kèm ảnh của bài'); await shot('duoi-chat'); await page.click('#chatBack'); await page.wait_for_timeout(300); await m('(()=>{for(const k in __mock.chats)if(__mock.chats[k].messages.some(x=>x.reply_moment==="p5"))delete __mock.chats[k]})()')
+    # lưu về máy
+    last='__mock.shared.at(-1)'; count=await m('__mock.shared.length'); await to(0)
+    await page.click('#feedSave'); await page.wait_for_function('n=>__mock.shared.length===n',arg=count+1); f=await m(last); check(bool(re.fullmatch(r'KhoanhKhac_NguyetAnh_\d\d-\d\d-20\d\d\.jpg',f['filename'])) and f['head'][:3]==[255,216,255],f"lưu ảnh dạng JPEG: {f['filename']}"); await page.wait_for_function('()=>document.getElementById("toast").textContent.includes("Xong rồi nè")')
+    await to(1); await page.click('#feedSave'); await page.wait_for_function('n=>__mock.shared.length===n',arg=count+2); f=await m(last); check(f['filename'].startswith('KhoanhKhac_SonDuc_') and f['filename'].endswith('.mp4') and bytes(f['head'][4:8])==b'ftyp' and f['size']>5000,f"lưu nguyên tệp video: {f['filename']}")
+    await m('__mock.flags.shareBlocked=1'); await page.wait_for_timeout(300); await page.click('#feedSave'); await wait_title('Video đã sẵn sàng'); await shot('duoi-luu'); await press('Lưu về máy'); await page.wait_for_function('n=>__mock.shared.length===n',arg=count+3); check(True,'trình duyệt đòi chạm thêm thì hỏi một lần rồi lưu')
+    await m('__mock.flags.slowFile=500'); await page.wait_for_timeout(300); await page.click('#feedSave'); await page.wait_for_timeout(150); await page.click('#replyOpen'); await page.wait_for_timeout(1300); n=await m('__mock.shared.length'); await page.evaluate('document.getElementById("backdrop").click()'); await page.wait_for_function('n=>__mock.shared.length===n',arg=count+4); check(n==count+3,'đang gõ trả lời thì đợi xong mới mở bảng lưu'); await m('__mock.flags.slowFile=0'); count+=1
+    await m('__mock.flags.fileGone=true'); await page.wait_for_timeout(300); await page.click('#feedSave'); await page.wait_for_function('()=>document.getElementById("toast").textContent.includes("không còn trên Locket")'); check(await m('!document.querySelector("#feedSave.busy")') and await m('__mock.shared.length')==count+3,'bài đã bị xóa thì nói rõ'); await m('delete __mock.flags.fileGone')
+    await to(4); await page.click('#feedSave'); await page.wait_for_function('n=>__mock.shared.length===n',arg=count+4); name=(await m(last))['filename']; check(bool(re.fullmatch(r'KhoanhKhac_[A-Za-z0-9]+_\d\d-\d\d-20\d\d\.jpg',name)),f'lưu được cả bài của mình: {name}')
+    await page.click('#feedMode'); await page.wait_for_timeout(300); check(await page.locator('#feedReply').is_hidden() and await page.locator('#feedSave').is_disabled(),'ở dạng lưới thì cất thanh trả lời'); await page.click('#feedMode'); await page.wait_for_timeout(300)
+    raw=await m('localStorage.getItem("react.v1")'); check('"p0":"🥹"' in raw and 'Quán' not in raw and 'http' not in raw,'trên máy chỉ nhớ mã bài và emoji, không lưu câu trả lời'); await to(5)
+
 async def run(page,m,shot,check,wait_title,press,modes,seen):
     """Bắt đầu và kết thúc ở màn chụp, đã đăng nhập, danh sách bạn bè đã tải."""
     cdp=await page.context.new_cdp_session(page); st=lambda: page.evaluate(STATE); calls=lambda text: m(f'__mock.log.filter(x=>x.url.includes("{text}")).length')
@@ -70,11 +110,12 @@ async def run(page,m,shot,check,wait_title,press,modes,seen):
     await to(2); await ready(); await shot('bai-nhac'); s=await st(); check(s['video'] is None and s['photos']<=6,f"sang bài khác thì tắt video, chỉ giữ {s['photos']} ảnh")
     caps=await m('''[...document.querySelectorAll('.post')].slice(0,10).map(n=>[n.querySelector('.post-caption')?.textContent||'',Boolean(n.querySelector('.mini-disc')),n.querySelector('.post-caption')?.style.background||''])''')
     check(caps[0][0]=='🌸Cà phê sáng với mấy bà bạn' and 'linear-gradient' in caps[0][2] and caps[1][0]=='' and caps[2][1] and caps[3][0]=='🕐10:24' and caps[5][0]=='⛅31°C' and caps[6][0]=='★★★★☆ “Bún chả ngon xỉu”' and caps[7][0]=='Caption kiểu cũ','caption các loại của Locket: thường, nhạc, giờ, thời tiết, đánh giá, kiểu cũ')
-    await to(4); await ready(); await shot('bai-rieng'); check((await st())['name']=='Bạn' and 'Chỉ mình tôi' in await page.locator('.post').nth(4).text_content() and await page.locator('#feedChat').is_disabled(),'bài của mình: ghi rõ chỉ mình tôi, không có nút nhắn tin')
+    await to(4); await ready(); await shot('bai-rieng'); check((await st())['name']=='Bạn' and 'Chỉ mình tôi' in await page.locator('.post').nth(4).text_content() and await m('document.getElementById("feedReply").classList.contains("off")') and await page.locator('#feedSave').is_enabled(),'bài của mình: ghi rõ chỉ mình tôi, không có thanh trả lời, vẫn lưu được')
     await to(9); await ready(); await shot('bai-dai'); wide=await m('''(()=>{const c=document.querySelectorAll('.post')[9],p=c.querySelector('.post-caption').getBoundingClientRect(),f=c.querySelector('.post-photo').getBoundingClientRect();return p.left>=f.left&&p.right<=f.right&&p.top>f.top&&p.bottom<f.bottom})()'''); check(wide,'caption dài nằm gọn trong ảnh')
     await to(8); await page.wait_for_function('()=>document.querySelectorAll(".post strong")[8].textContent==="Bạn Locket"'); check(True,'người không còn trong danh sách bạn bè vẫn có tên')
     # nhắn tin rồi quay lại đúng chỗ
-    await to(5); await page.click('#feedChat'); await page.wait_for_selector('#chat:not([hidden])'); check(await page.text_content('#chatName')=='huy le','nhắn tin cho người đăng'); await page.click('#chatBack'); await page.wait_for_timeout(300); s=await st(); check(s['screen']=='feed' and s['at']==5,'lùi lại thì về đúng bài đang xem')
+    await to(5); await page.click('#replyOpen'); await page.click('#replyChat'); await page.wait_for_selector('#chat:not([hidden])'); check(await page.text_content('#chatName')=='huy le','mở trò chuyện với người đăng'); await page.click('#chatBack'); await page.wait_for_timeout(300); s=await st(); check(s['screen']=='feed' and s['at']==5,'lùi lại thì về đúng bài đang xem')
+    await under(page,cdp,m,shot,check,wait_title,press,to,ready)
     # bài cũ hơn
     n=s['posts']; await to(n-2,700); s=await st(); check(n==23 and s['posts']>n and s['at']==n-2,f"gần cuối thì tự tải thêm ({n} → {s['posts']})")
     for _ in range(4): await to(400,450)
@@ -96,8 +137,9 @@ async def run(page,m,shot,check,wait_title,press,modes,seen):
     check(abs(a-b)<2 and s['posts']==n+1 and s['at']==7 and s['snapped'] and s['name']==keep,'bài mới tới lúc đang giữ tay: không giật, thả tay mới chèn, vẫn đúng bài đang xem')
     # vuốt nhanh nhiều bài liền
     await to(0,700); await page.evaluate('document.getElementById("feedNew").hidden=true')
-    for _ in range(4): await drag(cdp,190,600,120,steps=8,ms=8); await page.wait_for_timeout(520)
-    await page.wait_for_timeout(700); s=await st(); check(s['at']==4 and s['snapped'],f"vuốt nhanh liên tiếp: mỗi lần đúng một bài ({s['at']})")
+    where='(()=>{const p=document.getElementById("feedPages");return [+(p.scrollTop/p.clientHeight).toFixed(2),p.querySelectorAll(".post:not(.tail)").length]})()'; path=[await m(where)]
+    for _ in range(4): await drag(cdp,190,600,260,steps=8,ms=10); await page.wait_for_timeout(520); path.append(await m(where)) # một cú vuốt ngón cái: khoảng 340px
+    await page.wait_for_timeout(700); s=await st(); check(s['at']==4 and s['snapped'],f"vuốt nhanh liên tiếp: mỗi lần đúng một bài ({s['at']}) {path}")
     # ảnh: tải thẳng bị chặn thì nhờ phần native tải hộ
     before=await calls('locket-img'); modes['down']=True; r=await m('''(async()=>{const {loadPhoto}=await import('./js/remote.js'),i=new Image();return [await loadPhoto(i,'https://firebasestorage.googleapis.com/v0/b/locket-img/o/users%2Fx%2Fmoments%2Fmoi-tinh.webp?alt=media'),i.src.slice(0,10)]})()'''); check(r==[True,'data:image'] and await calls('locket-img')==before+1 and any('cdn.locketcamera.com' in u for u in seen),'không tải thẳng được ảnh thì thử kho dự phòng rồi nhờ tải hộ'); modes['down']=False
     await m('__mock.flags.offline=true'); modes['down']=True; await page.click('#feedWho'); await page.click('#feedPeople .mate:has-text("Trường")'); await page.wait_for_selector('#feedState .empty'); await shot('bai-loi'); check('Không kết nối được' in await page.text_content('#feedState'),'mất mạng thì báo và cho thử lại')

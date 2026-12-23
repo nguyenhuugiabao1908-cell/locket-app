@@ -21,7 +21,7 @@ async def main():
     subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=6','-f','lavfi','-i','sine=440:d=6','-c:v','libx264','-pix_fmt','yuv420p','-b:v','12M','-c:a','aac','-metadata','location=+21.0285+105.8542/','-movflags','use_metadata_tags',TMP+'/quay.mp4'],check=True)
     check=lambda c,t:print(('PASS ' if c else 'FAIL ')+t,flush=True)
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
+        b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',*bai.OFFLINE])
         opt=dict(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,user_agent=IPHONE)
         ctx=await b.new_context(**opt,permissions=['camera','microphone']); page=await ctx.new_page(); page.set_default_timeout(20000)
         page.on('pageerror',lambda e:errors.append(str(e))); page.on('console',lambda x: x.type in('error','warning') and 'Failed to load resource' not in x.text and 'trang-la.example' not in x.text and errors.append(x.text))
@@ -49,6 +49,12 @@ async def main():
           return [await loadPhoto(i,u('img','moi.webp')),i.src.slice(0,10),await loadPhoto(new Image(),'https://trang-la.example/a.webp').catch(()=>false)]})()'''); check(r==[True,'data:image',False] and len(relayed())==1,f'chỗ nào chặn tải thẳng thì nhờ máy chủ tải hộ, địa chỉ lạ thì không {r}'); modes['down']=False
         r=await page.evaluate('''(async()=>{const go=async(url,method)=>(await fetch('/api/relay',{method:'POST',headers:{'x-kk-order':btoa(JSON.stringify({url,method,headers:{}}))},body:method==='GET'?undefined:'{}'})).status,b='https://firestore.googleapis.com/v1/projects/locket-4252a/databases/';
           return [await go(b+'locket/documents/users/x','GET'),await go(b+'locket/documents/history/x/entries:runQuery','POST'),await go(b+'(default)/documents/users/x','POST'),await go(b+'(default)/documents/users/x:runQuery','POST'),await go(b+'locket/documents/history/uid-me/../../x','GET'),await go(b+'locket/documents/history/uid-me/entries?pageSize=1','GET')]})()'''); check(r==[403]*5+[200],f'máy chủ chỉ mở đúng đường cần dùng {r}')
+        # thả cảm xúc, trả lời, lưu về máy
+        await page.click('#feedMode'); await page.wait_for_timeout(500); data=lambda path: [json.loads(x['body'])['data'] for x in up('_log') if x['path']==path]
+        await page.locator('#reactQuick button').nth(1).tap(); await page.wait_for_timeout(500); await shot('web-tha'); await page.click('#replyOpen'); await page.keyboard.type('Đẹp ghê'); await shot('web-traloi'); await page.click('#replySend'); await page.wait_for_function('()=>document.getElementById("replySheet").hidden')
+        r,s=data('/reactToMoment'),data('/sendChatMessageV2'); check([(x['moment_uid'],x['reaction']) for x in r]==[('b1','🔥')] and s[-1]['moment_uid']=='b1' and s[-1]['receiver_uid']=='uid-1' and s[-1]['msg']=='Đẹp ghê','thả cảm xúc và trả lời qua máy chủ, mỗi việc 1 lượt')
+        await page.evaluate('''Object.assign(window,{chia:[],kho:true}),Object.defineProperties(navigator,{canShare:{value:()=>true,configurable:true},share:{configurable:true,value:async({files})=>{if(kho){kho=false;throw new DOMException('x','NotAllowedError')}const b=new Uint8Array(await files[0].arrayBuffer());chia.push([files[0].name,files[0].type,b[0],b[1]])}}})'''); n=len(relayed())
+        await page.click('#feedSave'); await title('Ảnh đã sẵn sàng'); await press('Lưu về máy'); await page.wait_for_function('()=>chia.length===1'); r=(await page.evaluate('chia'))[0]; check(r[0].startswith('KhoanhKhac_Ban1_') and r[0].endswith('.jpg') and r[1:]==['image/jpeg',255,216] and len(relayed())==n+1,f'iPhone: lưu qua bảng chia sẻ, chạm lại không tải lại, tốn 1 lượt {r[:2]}')
         await page.click('#feedShutter'); await page.wait_for_timeout(900)
         # chụp ảnh và đăng
         await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Chào từ bản web'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
@@ -91,6 +97,12 @@ async def main():
         for hut in (False,True):
             h=await b.new_context(**{**opt,'viewport':{'width':393,'height':798 if hut else 852}}); await h.add_init_script('Object.defineProperty(Navigator.prototype,"standalone",{get:()=>true});Object.defineProperty(Screen.prototype,"height",{get:()=>852})'); hp=await h.new_page(); hp.on('pageerror',lambda e:errors.append(str(e))); await hp.route('**/css/app.css*',thick); await hp.goto(URL); await hp.wait_for_selector('#login:not([hidden])'); await hp.click('#email'); await hp.evaluate('document.activeElement.blur()'); await hp.wait_for_timeout(700)
             r=await hp.evaluate('[document.documentElement.classList.contains("short"),getComputedStyle(document.documentElement).getPropertyValue("--bottom").trim()]'); check(r==([True,'0px'] if hut else [False,'34px']),f"{'báo hụt chiều cao: nền hòa vào dải dưới' if hut else 'chiều cao đúng thì để nguyên'} {r}")
-        w=await b.new_context(viewport={'width':1280,'height':800}); wp=await w.new_page(); await wp.goto(URL); await wp.wait_for_selector('#login:not([hidden])'); await shot('web-may-tinh',wp)
+        w=await b.new_context(viewport={'width':1280,'height':800}); wp=await w.new_page(); await bai.media(wp,{},[]); await wp.goto(URL); await wp.wait_for_selector('#login:not([hidden])'); await shot('web-may-tinh',wp)
+        await wp.fill('#email','baonguyen@example.com'); await wp.fill('#password','dung-mat-khau'); await wp.click('#loginButton'); await wp.wait_for_selector('#home:not([hidden])'); await wp.wait_for_function('()=>document.querySelectorAll("#peekShots canvas.ready").length===3'); await wp.click('#feedOpen'); await wp.wait_for_timeout(1300); got=[]
+        for i in (0,3):
+            await wp.evaluate('i=>{const p=document.getElementById("feedPages");p.scrollTop=i*p.clientHeight}',i); await wp.wait_for_timeout(600)
+            async with wp.expect_download() as d: await wp.click('#feedSave')
+            f=await d.value; head=open(await f.path(),'rb').read(); got.append([f.suggested_filename.split('.')[-1],head[:2]==b'\xff\xd8',head[4:8]==b'ftyp',len(head)]); await wp.wait_for_timeout(300)
+        check(got[0][:3]==['jpg',True,False] and got[1]==['mp4',False,True,3000012] and 'Đã tải về máy' in await wp.text_content('#toast'),f'máy tính, Android: tải thẳng ảnh và video xuống {got}'); await shot('web-pc-bai',wp)
         print('JS errors:',errors[:8]); await b.close()
 asyncio.run(main())

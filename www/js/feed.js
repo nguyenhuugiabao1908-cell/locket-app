@@ -5,6 +5,7 @@ import { canvasOf } from './media.js';
 import { person, face, watchPeople } from './people.js';
 import { pullBetween } from './pull.js';
 import { initRemote, loadPhoto, dropPhoto, loadClip, dropClip, drawThumb } from './remote.js';
+import { initReply, startReply, resetReply, paintReply, clearRain } from './reply.js';
 
 const SIZE = 24;               // số bài mỗi lần tải
 const FRESH = 30_000;          // danh sách mới hơn mức này thì mở lại không tải lại
@@ -13,7 +14,7 @@ const NEAR = 2, KEEP = 5;      // số bài kề bên được tải sẵn ảnh
 const LOOK = 900;              // nhìn đủ lâu mới tính là đã xem
 const STORE = 'feed.v1';
 
-let env = null;                // { locket, friends(), me(), expired(), camera(on), home(), chat(uid, back), idle(), unhold() }
+let env = null;                // { locket, friends(), me(), expired(), camera(on), home(), chat(uid, back), pickEmoji(pick, current), idle(), unhold() }
 let run = 0;                   // đổi khi đăng xuất, để bỏ kết quả cũ
 let shelves = new Map();       // người -> { from, items, next, loaded, error, at, tried, loading, moving, stuck }
 let from = '';                 // '' là tất cả, hoặc mã một người
@@ -377,7 +378,8 @@ function paintBar() {
   $('feedMode').querySelector('small').textContent = grid ? 'Từng bài' : 'Lưới';
   $('feedMode').querySelector('use').setAttribute('href', grid ? '#i-image' : '#i-grid');
   $('feedMode').disabled = !shelf().items.length;
-  $('feedChat').disabled = grid || !post || mine(post.user);
+  $('feedReply').hidden = grid;
+  paintReply(grid ? null : post || null, Boolean(post && mine(post.user)));
 }
 /** added: số bài mới vừa được chèn lên đầu. */
 function paint(added = 0) {
@@ -519,7 +521,7 @@ function catchUp() {
   if (settled()) paint(added);
 }
 /** Rời màn này nhưng giữ nguyên chỗ đang xem. */
-function pause() { clearTimeout(lookTimer); clearTimeout(restTimer); touching = false; stop(); }
+function pause() { clearTimeout(lookTimer); clearTimeout(restTimer); touching = false; stop(); clearRain(); }
 function comeBack() {
   show('feed');
   entered = 0;
@@ -541,6 +543,7 @@ export function feedStale() { for (const box of shelves.values()) box.at = box.t
 export function startFeed() {
   resetFeed();
   recall();
+  startReply();
   paintPeek();
   load(shelfOf(''));
 }
@@ -548,6 +551,7 @@ export function startFeed() {
 export function resetFeed() {
   run++;
   pause();
+  resetReply();
   for (const item of [...holding]) release(item);
   for (const { node, job } of cells.values()) { watcher.unobserve(node); job?.cancel(); }
   shelves = new Map();
@@ -565,6 +569,7 @@ export function resetFeed() {
 export function initFeed(handlers) {
   env = handlers;
   initRemote(env.locket);
+  initReply({ ...env, chat: uid => { pause(); env.chat(uid, comeBack); } });
   watcher = new IntersectionObserver(watchCells, { root: $('feedGrid'), rootMargin: '300px 0px' });
   watchPeople(() => {
     if (!env.locket.loggedIn) return;
@@ -572,6 +577,7 @@ export function initFeed(handlers) {
     if (visible('feedSheet')) paintPeople();
     if (!visible('feed')) return;
     paintHead();
+    paintBar();
     for (const item of holding) paintWho(item);
   });
 
@@ -582,7 +588,7 @@ export function initFeed(handlers) {
     cancel: () => { pause(); $('feed').hidden = true; catchUp(); },
   });
   down = pullBetween($('feed'), $('home'), -1, {
-    allow: () => !up.busy && ['feedGrid', 'feedPages'].every(id => !visible(id) || $(id).scrollTop <= 0),
+    allow: event => !up.busy && !event.target.closest('.feed-reply') && ['feedGrid', 'feedPages'].every(id => !visible(id) || $(id).scrollTop <= 0),
     prepare: () => { if (playing) playing.video.pause(); $('home').hidden = false; env.camera(true); },
     done: () => { pause(); env.home(); catchUp(); },
     cancel: () => { $('home').hidden = true; env.camera(false); catchUp(); if (playing && !playing.frame.classList.contains('paused')) playing.video.play().catch(() => {}); },
@@ -593,12 +599,6 @@ export function initFeed(handlers) {
   $('feedReload').onclick = () => load(shelf(), false);
   $('feedMode').onclick = switchMode;
   $('feedNew').onclick = () => { $('feedNew').hidden = true; goTo(0, true); };
-  $('feedChat').onclick = () => {
-    const post = shelf().items[index];
-    if (!post || mine(post.user)) return;
-    pause();
-    env.chat(post.user, comeBack);
-  };
   $('feedPages').addEventListener('scroll', onScroll, { passive: true });
   $('feedPages').addEventListener('touchstart', event => {
     touching = true;

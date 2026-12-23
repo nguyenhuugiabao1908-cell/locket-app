@@ -9,7 +9,7 @@ const HISTORY = /^\/v1\/projects\/locket-4252a\/databases\/locket\/documents\/hi
 const ROUTES = {
   'identitytoolkit.googleapis.com': { methods: ['POST'], path: /^\/v1\/accounts:(signInWithPassword|lookup)$/ },
   'securetoken.googleapis.com': { methods: ['POST'], path: /^\/v1\/token$/ },
-  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed)$/ },
+  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|reactToMoment)$/ },
   'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
   'firebasestorage.googleapis.com': { methods: ['GET', 'POST', 'PUT'], path: /^\/v0\/b\/locket-(img|video)\/o(\/|$)/ },
 };

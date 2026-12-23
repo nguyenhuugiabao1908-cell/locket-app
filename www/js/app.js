@@ -647,11 +647,21 @@ $('frameMove').onclick = event => {
 };
 
 /* Emoji */
+let choosing = null;     // { pick(emoji), current }: bảng emoji đang chọn hộ nơi khác; null là chọn biểu tượng cho caption
 const emojiButton = emoji => {
-  const button = el('button', { type: 'button', className: 'emoji', textContent: emoji, onclick: () => { style.icon = emoji; paintStyle(); } });
+  const helper = choosing; // nút dựng lúc nào thì phục vụ đúng nơi đang mở bảng lúc đó
+  const button = el('button', { type: 'button', className: 'emoji', textContent: emoji, onclick: () => { if (helper) return helper.pick(emoji); style.icon = emoji; paintStyle(); } });
   button.dataset.emoji = emoji;
+  button.setAttribute('aria-pressed', String(emoji === (helper ? helper.current : style.icon)));
   return button;
 };
+/** Mượn bảng emoji để chọn một cái, ví dụ để thả cảm xúc. */
+function pickEmoji(pick, current = '') {
+  choosing = { current, pick: emoji => { closeSheets(); pick(emoji); } };
+  $('emojiTitle').textContent = 'Chọn cảm xúc';
+  showEmojiGroup(1);
+  openSheet('emojiSheet');
+}
 $('emojiQuick').append(...'✨ ❤️ 🥰 💖 🌸 🌙 ⭐ ☕ 🧋 🫶 💜 🎀'.split(' ').map(emojiButton));
 function showEmojiGroup(index) {
   $('emojiGrid').replaceChildren(...[...new Set(emojiGroups[index][1].split(' '))].map(emojiButton));
@@ -659,7 +669,7 @@ function showEmojiGroup(index) {
 }
 $('emojiCategories').append(...emojiGroups.map(([name], index) => el('button', { type: 'button', className: 'soft', textContent: name, onclick: () => showEmojiGroup(index) })));
 showEmojiGroup(0);
-$('emojiOpen').onclick = () => openSheet('emojiSheet');
+$('emojiOpen').onclick = () => { if (choosing) { choosing = null; showEmojiGroup(0); } $('emojiTitle').textContent = 'Chọn biểu tượng'; openSheet('emojiSheet'); };
 $('emojiDone').onclick = closeSheets;
 
 /* Màu */
@@ -1042,7 +1052,7 @@ const people = { locket, friends: () => account.friends, me: () => account, wait
 initPeople(people);
 initChat({ ...people, home: () => enterHome(false) });
 initFeed({
-  ...people, chat: openChat,
+  ...people, chat: openChat, pickEmoji,
   camera: on => { if (!on) stopCamera(); else if (!camera.on) startCamera(); },
   idle: () => !filming && !counting && !busy && $('modal').hidden && $('backdrop').hidden,
   unhold: () => clearTimeout(holdTimer), // vuốt lên từ nút chụp thì không tính là giữ để quay

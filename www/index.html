@@ -43,6 +43,7 @@
   <symbol id="i-grid" viewBox="0 0 24 24"><g fill="currentColor" fill-opacity=".22"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></g></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M20.3 11.2A8.5 8.5 0 1 1 13 3.7a4.9 4.9 0 0 0 7.3 7.5z"/><path d="M8.3 14.3c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9 9.7h.01M14.6 9.7h.01" stroke-width="2.6"/><path d="M19 2.5v5M21.5 5h-5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
 </svg>
 
@@ -122,11 +123,17 @@
     <div class="feed-state" id="feedState" role="status"></div>
     <button class="feed-new" id="feedNew" hidden></button>
   </div>
+  <div class="feed-reply off" id="feedReply">
+    <button type="button" class="reply-open" id="replyOpen">Nhắn gì đó…</button>
+    <span class="reply-quick" id="reactQuick"></span>
+    <button type="button" class="react-more" id="reactMore" aria-label="Chọn cảm xúc khác"><svg><use href="#i-smile"/></svg></button>
+  </div>
   <div class="shutter-row feed-bar">
     <button class="side" id="feedMode"><span class="tile"><svg><use href="#i-grid"/></svg></span><small>Lưới</small></button>
     <button class="shutter mini" id="feedShutter" aria-label="Về màn chụp"><i></i></button>
-    <button class="side" id="feedChat"><span class="tile"><svg><use href="#i-chat"/></svg></span><small>Nhắn tin</small></button>
+    <button class="side" id="feedSave" aria-label="Lưu về máy"><span class="tile"><svg><use href="#i-update"/></svg></span><small>Lưu</small></button>
   </div>
+  <div class="rain" id="feedRain" aria-hidden="true"></div>
 </section>
 
 <!-- Chỉnh và gửi -->
@@ -351,6 +358,12 @@
   <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
   <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
 </aside>
+<aside class="sheet" id="replySheet" hidden>
+  <i class="grabber"></i>
+  <div class="reply-head"><canvas id="replyShot" width="120" height="120"></canvas><div><strong id="replyTo"></strong><small id="replyAbout"></small></div><button type="button" class="soft" id="replyChat" aria-label="Mở trò chuyện"><svg><use href="#i-chat"/></svg>Trò chuyện</button></div>
+  <p class="error" id="replyError" role="alert" hidden></p>
+  <div class="composer"><textarea id="replyInput" rows="1" maxlength="1000" placeholder="Nhắn gì đó…"></textarea><button type="button" class="send small" id="replySend" aria-label="Gửi trả lời"><svg><use href="#i-send"/></svg></button></div>
+</aside>
 <aside class="sheet" id="feedSheet" hidden>
   <i class="grabber"></i>
   <header><h2>Xem bài của ai?</h2></header>
@@ -373,7 +386,7 @@
 </aside>
 <aside class="sheet tall" id="emojiSheet" hidden>
   <i class="grabber"></i>
-  <header><h2>Chọn biểu tượng</h2><button class="soft" id="emojiDone">Xong</button></header>
+  <header><h2 id="emojiTitle">Chọn biểu tượng</h2><button class="soft" id="emojiDone">Xong</button></header>
   <div class="chips" id="emojiCategories"></div><div class="emoji-grid" id="emojiGrid"></div>
 </aside>
 <aside class="sheet tall" id="colorSheet" hidden>

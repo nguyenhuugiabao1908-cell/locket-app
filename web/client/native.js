@@ -12,6 +12,7 @@ const toBase64 = async blob => {
   return btoa(text);
 };
 const toBytes = base64 => Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+export const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /* ---------- Mạng ---------- */
 let myName = ''; // tên hiện trong trang quản trị khi đăng bài
@@ -169,18 +170,26 @@ async function cropVideo({ id, zoom = 1, x = 0.5, y = 0.5, maxBytes, onProgress 
   } finally { input.dispose(); stayAwake(false); }
 }
 
-/* ---------- Chia sẻ, lưu ảnh ---------- */
+/* ---------- Lưu ảnh, video ---------- */
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', mov: 'video/quicktime' };
+/**
+ * iPhone chỉ cho lưu vào Ảnh qua bảng chia sẻ; máy khác thì tải thẳng xuống, thư viện ảnh của Android tự thấy.
+ * blocked: tải tệp lâu quá nên Safari đòi người dùng chạm thêm một lần.
+ */
 async function share({ data, filename = 'anh.png' }) {
-  const file = new File([toBytes(data)], filename, { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return {}; } catch (error) { if (error.name === 'AbortError') return {}; }
+  const file = new File([toBytes(data)], filename, { type: TYPES[filename.split('.').pop()] || 'application/octet-stream' });
+  if (apple && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return { completed: true }; } catch (error) {
+      if (error.name === 'AbortError') return { completed: false };
+      if (error.name === 'NotAllowedError') return { completed: false, blocked: true };
+    }
   }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(file);
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  return {};
+  return { completed: true, downloaded: true };
 }
 
 /* ---------- Cập nhật ---------- */

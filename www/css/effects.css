@@ -150,7 +150,7 @@
 .magic-emblem{position:relative;width:160px;height:160px;margin:0 auto 26px;display:grid;place-items:center}
 .magic-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgb(var(--a-rgb)/.35);border-top:2.5px solid var(--b);border-right:2.5px solid #8de0ed;box-shadow:0 0 30px rgb(var(--a-rgb)/.4);animation:spin 1.6s linear infinite}
 .magic-ring::after{content:"";position:absolute;inset:11px;border:1.5px dashed rgb(var(--b-rgb)/.45);border-radius:50%}
-.turn .magic-emblem .logo{animation:turn .52s cubic-bezier(.3,0,.2,1) both}@keyframes turn{to{transform:rotate(360deg) scale(1.06);box-shadow:0 0 44px var(--b)}}
+.turn .magic-emblem .logo{animation:emblem .52s cubic-bezier(.3,0,.2,1) both}@keyframes emblem{to{transform:rotate(360deg) scale(1.06);box-shadow:0 0 44px var(--b)}}
 .magic.done .logo{visibility:hidden}
 .magic.done .magic-ring{border-color:rgb(137 239 189/.4);animation:none}
 .magic-check{position:absolute;width:96px;height:96px;border-radius:50%;display:none;place-items:center;color:var(--ok);background:rgb(96 244 155/.12);border:2px solid var(--ok);box-shadow:0 0 44px rgb(100 239 155/.4)}

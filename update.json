@@ -1,7 +1,7 @@
 {
- "build": 17,
+ "build": 18,
  "minNative": 2,
- "notes": "📸 Xem bài của bạn bè: vuốt lên ở màn chụp để lướt từng bài như Locket, xem video, lướt về bài cũ. Lọc theo từng người, xem dạng lưới, nhắn tin cho người đăng. Màn chụp có thẻ báo ai vừa đăng.",
+ "notes": "Dưới bài của bạn bè giờ thả được cảm xúc (giữ lâu thì thả nhiều hơn), trả lời vào tin nhắn riêng, và lưu ảnh, video về máy.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,13 +125,13 @@
   },
   {
    "path": "css/app.css",
-   "size": 55422,
-   "sha256": "d9820742f65cac98211cf33de9e85d89e1946370d704bbdbbbec2181858dc2f3"
+   "size": 58804,
+   "sha256": "b20043d3c197f186b759eb1a1525780268d3524972d189e9c9b928077b47568e"
   },
   {
    "path": "css/effects.css",
-   "size": 17499,
-   "sha256": "4f6dc929451a061f63c7b07d7d55cffb759322667f140a00437edd5a4f29ef3f"
+   "size": 17503,
+   "sha256": "e69feacad2007fabf0099994b401f22ef60d05e20fa31356ee787c648933dca6"
   },
   {
    "path": "css/fonts.css",
@@ -560,18 +560,18 @@
   },
   {
    "path": "index.html",
-   "size": 42603,
-   "sha256": "4e135ccb4b1b41ba61d226e27d648e6deb9f696845b4637b91c56828dfff59fc"
+   "size": 44029,
+   "sha256": "fdc874c4f85f8d12b39d78ff950ed20df24953638213c8972cef397a3036e65e"
   },
   {
    "path": "js/app.js",
-   "size": 61394,
-   "sha256": "3a8c5d3cb7c217bd744b79fcddfc315eafdf89299fbc06b9ee0eead348eb1eff"
+   "size": 62210,
+   "sha256": "3ad3734e9e636c0918cf0285ef2b25dd6e86fd09f41c1338e820f43b4b27345c"
   },
   {
    "path": "js/booth.js",
-   "size": 16205,
-   "sha256": "d68314c88aab7e781c958ac9c71a19155dfdfe0d11c35a643058aac1403b0666"
+   "size": 16212,
+   "sha256": "b4b1a374dd9bfd4af76286e1938847361edeb8a7efa6d56b77ae7b0d0ce8ad99"
   },
   {
    "path": "js/bridge.js",
@@ -605,8 +605,8 @@
   },
   {
    "path": "js/feed.js",
-   "size": 31351,
-   "sha256": "407d955b77fc6688a14b34407febb1a6b6eb083705f1c47a570fd68960e83e12"
+   "size": 31524,
+   "sha256": "437d9f2bf2367993fe663b52c70993fda96f73e46cc2d5a31c0ce4b100fef251"
   },
   {
    "path": "js/fonts.js",
@@ -620,8 +620,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 30468,
-   "sha256": "e77f1c863ba42bb1ffe87cc58eb112cfb02c89be2e486ace5d3dfefe4c6bff27"
+   "size": 32029,
+   "sha256": "8f08b90c0452b2288ddbde1bbf54ffd10c45e189fd76db2d674e8dc8261315f3"
   },
   {
    "path": "js/lyrics.js",
@@ -675,8 +675,18 @@
   },
   {
    "path": "js/remote.js",
-   "size": 4977,
-   "sha256": "89fede8ed68c272b860be524fd57a097f3398c0c607e563015607d45a4f7e02a"
+   "size": 4964,
+   "sha256": "9705863b028acb2ff5c99e780ab5c90e06d82f0216b004d57a432e76d37f6b5e"
+  },
+  {
+   "path": "js/reply.js",
+   "size": 13679,
+   "sha256": "45938cd9faa460d915390b2b2e58de3b58d12d789f2ad141b68dfb92f627ad6d"
+  },
+  {
+   "path": "js/save.js",
+   "size": 1058,
+   "sha256": "9a76682b1519709674330e8d4c77b2679d835695e79a11574653b76886d4ec07"
   },
   {
    "path": "js/store.js",
@@ -711,7 +721,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "6187d3f1b20acc26503df903fdc64ff8abe5ab74283712c1ff2e765be1e322bc"
+   "sha256": "176fd2393202576bbb6a78f21bb3b1cf741c7b0871297cbabe20d147597b1a9d"
   }
  ]
 }

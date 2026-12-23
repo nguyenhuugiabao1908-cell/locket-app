@@ -54,7 +54,8 @@ function parse(response) {
   throw new LocketError('response', 'Máy chủ trả dữ liệu lạ. Có thể Locket đã thay đổi.', response.status);
 }
 
-const failed = value => Boolean(value?.error || value?.errors || value?.success === false
+const any = value => (Array.isArray(value) ? value.length > 0 : Boolean(value)); // máy chủ có lúc trả errors: [] khi không có lỗi nào
+const failed = value => Boolean(any(value?.error) || any(value?.errors) || value?.success === false
   || (Number.isInteger(value?.status) && value.status >= 400));
 
 /** Đổi kiểu dữ liệu của Firestore sang giá trị thường. */
@@ -370,10 +371,10 @@ export class Locket {
     return { items: items.reverse(), next: more };
   }
 
-  /** clientToken giữ nguyên khi gửi lại, để máy chủ nhận ra cùng một tin. */
-  async sendMessage(receiver, text, clientToken) {
+  /** clientToken giữ nguyên khi gửi lại, để máy chủ nhận ra cùng một tin. moment: mã bài đang được trả lời, nếu có. */
+  async sendMessage(receiver, text, clientToken, moment = null) {
     const result = await this.api('sendChatMessageV2', {
-      receiver_uid: receiver, msg: text, moment_uid: null, from_memory: false,
+      receiver_uid: receiver, msg: text, moment_uid: moment, from_memory: false,
       intensity: { value: '0', '@type': 'type.googleapis.com/google.protobuf.Int64Value' }, client_token: clientToken,
     });
     return result.data?.conversation_uid || null;
@@ -468,12 +469,31 @@ export class Locket {
   /** Báo cho người đăng là mình đã xem, như app Locket. notify: false để máy họ không kêu lên mỗi lần. */
   viewed(moment) { return this.api('markMomentAsViewed', { moment_uid: moment, notify: false }, 15); }
 
-  /** Tải hộ một video khi trình duyệt không mở thẳng được. Trả về Blob hoặc null. */
+  /** Thả cảm xúc vào bài của bạn bè. power từ 0 đến 1000: giữ càng lâu thì bên kia thấy càng nhiều. */
+  async cheer(moment, emoji, power = 0) {
+    const basic = { moment_uid: moment, reaction: emoji };
+    try {
+      await this.api('reactToMoment', { ...basic, from_memory: false, intensity: { value: String(Math.round(power)), '@type': 'type.googleapis.com/google.protobuf.Int64Value' } }, 20);
+    } catch (error) {
+      if (error.kind !== 'rejected') throw error;
+      await this.api('reactToMoment', basic, 20); // bản Locket khác không nhận mức giữ lâu thì thả bình thường
+    }
+  }
+
+  /** Tải nguyên tệp ảnh hoặc video của một bài: { base64, type }. */
+  async download(url) {
+    const from = mediaUrl(url) && new URL(url);
+    if (!from) throw new LocketError('response', 'Không đọc được địa chỉ của tệp này.');
+    from.hostname = MEDIA_HOSTS[0]; // phần native chỉ được phép tải từ kho gốc
+    const response = await send({ url: from.href, method: 'GET', binary: true, timeout: 90, headers: {} });
+    if (response.status !== 200 || !response.data) throw new LocketError('rejected', response.status === 404 || response.status === 403 ? 'Bài này không còn trên Locket nữa.' : `Chưa tải được tệp (${response.status}).`, response.status);
+    if (response.data.length > 60_000_000) throw new LocketError('response', 'Tệp này lớn quá, không lưu được.');
+    return { base64: response.data, type: String(response.headers['content-type'] || '').split(';')[0] };
+  }
+  /** Tải hộ một video khi trình duyệt không mở thẳng được. */
   async clip(url) {
-    if (!mediaUrl(url)) return null;
-    const response = await send({ url, method: 'GET', binary: true, timeout: 60, headers: {} });
-    if (response.status !== 200 || !response.data || response.data.length > 40_000_000) return null;
-    return new Blob([base64ToBytes(response.data)], { type: String(response.headers['content-type'] || 'video/mp4').split(';')[0] });
+    const { base64, type } = await this.download(url);
+    return new Blob([base64ToBytes(base64)], { type: type || 'video/mp4' });
   }
 
   /** Ảnh đại diện: chỉ tải từ Firebase Storage hoặc locket.cam. */
