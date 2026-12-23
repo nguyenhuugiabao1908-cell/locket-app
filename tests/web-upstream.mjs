@@ -6,6 +6,11 @@ const part = data => Buffer.from(JSON.stringify(data)).toString('base64url');
 const token = uid => `${part({ alg: 'none' })}.${part({ user_id: uid, email: 'baonguyen@example.com' })}.ky`;
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const value = v => (Array.isArray(v) ? { arrayValue: { values: v.map(value) } } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v });
+// Bài của bạn bè: 40 bài, bài thứ tư là video, bài thứ sáu là của mình.
+const store = (name, kind = 'img') => `https://firebasestorage.googleapis.com/v0/b/locket-${kind}/o/users%2Fx%2Fmoments%2F${name}?alt=media&token=t`;
+const posts = Array.from({ length: 40 }, (_, i) => ({ name: `projects/locket-4252a/databases/locket/documents/history/uid-me/entries/b${i}`, fields: {
+  canonical_uid: value(`b${i}`), user: value(i === 5 ? 'uid-me' : `uid-${i % 3}`), date: { timestampValue: new Date(Date.now() - i * 5400_000 - 60_000).toISOString() }, thumbnail_url: value(store(`b${i}.webp`)),
+  ...(i === 3 && { video_url: value(store('b3.mp4', 'video')) }), caption: value(i % 2 ? '' : `Bài số ${i}`) } }));
 createServer(async (request, response) => {
   const chunks = []; for await (const chunk of request) chunks.push(chunk);
   const body = Buffer.concat(chunks), url = new URL(request.url, 'http://x');
@@ -19,6 +24,12 @@ createServer(async (request, response) => {
   if (host === 'securetoken.googleapis.com') return send({ id_token: token('uid-me'), refresh_token: 'R2', expires_in: '3600' });
   if (path.endsWith(':lookup')) return send({ users: [{ email: 'baonguyen@example.com', photoUrl: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/me?alt=media' }] });
   if (path === '/fetchUserV2') { const uid = JSON.parse(body).data.user_uid; return send({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: 'Nguyễn' } : { uid, first_name: `Bạn ${uid.slice(-1)}` }, status: 200 } }); }
+  if (path.includes('/databases/locket/documents/history/uid-me')) {
+    if (path.endsWith('/entries')) return send({ documents: posts.slice(0, Number(url.searchParams.get('pageSize'))) });
+    const q = JSON.parse(body).structuredQuery, who = q.where?.fieldFilter.value.stringValue, list = posts.filter(p => !who || p.fields.user.stringValue === who);
+    const after = q.startAt ? list.findIndex(p => p.name === q.startAt.values[1].referenceValue) + 1 : 0;
+    return send(list.slice(after, after + q.limit).map(document => ({ document })));
+  }
   if (host === 'firestore.googleapis.com') return send(path.endsWith('/friends') ? { documents: [0, 1, 2].map(i => ({ name: `x/friends/uid-${i}`, fields: { uid: value(`uid-${i}`) } })) } : { documents: [] });
   if (host === 'firebasestorage.googleapis.com') {
     if (request.method === 'GET') return send(png, 200, { 'content-type': 'image/png' });

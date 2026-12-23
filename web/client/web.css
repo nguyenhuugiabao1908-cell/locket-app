@@ -1,6 +1,6 @@
 /* Phần chỉ có ở bản web */
 html{touch-action:manipulation;overscroll-behavior:none}
-.viewfinder,.cam-frame{touch-action:none}
+.viewfinder:not(.post-photo),.cam-frame{touch-action:none}
 .install-card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:22px;background:linear-gradient(100deg,rgb(var(--a-rgb)/.34),rgb(var(--b-rgb)/.18));border:1px solid rgb(255 255 255/.18)}
 .install-card[hidden]{display:none}
 .install-card img{width:46px;height:46px}.install-card strong{display:block;font-size:14.5px}.install-card small{color:var(--muted);font-size:12.5px}

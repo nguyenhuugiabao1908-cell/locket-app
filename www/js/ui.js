@@ -17,7 +17,10 @@ export function setRange(node, value) {
 document.addEventListener('input', event => { if (event.target.type === 'range') setRange(event.target); }, true);
 
 export function show(screen) {
-  for (const node of document.querySelectorAll('.screen')) node.hidden = node.id !== screen;
+  for (const node of document.querySelectorAll('.screen')) {
+    node.hidden = node.id !== screen;
+    if (node.hidden) node.classList.remove('still'); // màn vừa được kéo vào thì không chạy hiệu ứng vào màn, lần sau thì có
+  }
   document.body.dataset.screen = screen;
 }
 
@@ -52,6 +55,19 @@ export function dayOf(date) {
   return date.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'numeric', ...(date.getFullYear() !== today.getFullYear() && { year: 'numeric' }) });
 }
 export const clock = date => date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+/** "vừa xong", "5 phút trước", "3 giờ trước", "Hôm qua 21:14" hoặc ngày kèm giờ. */
+export function since(date) {
+  const minutes = Math.floor((Date.now() - date) / 60000);
+  if (minutes < 1) return 'vừa xong';
+  if (minutes < 60) return `${minutes} phút trước`;
+  return dayOf(date) === 'Hôm nay' ? `${Math.floor(minutes / 60)} giờ trước` : `${dayOf(date)} ${clock(date)}`;
+}
+/** Xếp các nút con đúng thứ tự mà không gỡ những nút đang nằm đúng chỗ, để ảnh và video không bị nháy. */
+export function arrange(parent, nodes) {
+  const keep = new Set(nodes);
+  for (const child of [...parent.children]) if (!keep.has(child)) child.remove();
+  nodes.forEach((node, i) => { if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] || null); });
+}
 
 /**
  * Hộp thoại chung. sticker: nhãn dán ở giữa thay cho icon; around: tối đa 6 nhãn dán quanh mép thẻ.

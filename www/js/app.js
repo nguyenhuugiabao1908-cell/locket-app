@@ -12,7 +12,9 @@ import { createPlayer } from './player.js';
 import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
-import { initChat, startChat, resetChat, openChats, openChat, friendsChanged } from './chat.js';
+import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
+import { initPeople, resetPeople, peopleChanged, face } from './people.js';
+import { initFeed, startFeed, resetFeed, openFeed, feedStale } from './feed.js';
 import { call, direct, toTempFile, base64ToBytes } from './bridge.js';
 import { emojiGroups, gradients, backgroundPresets, textPresets } from './presets.js';
 
@@ -107,6 +109,8 @@ function toLogin(message) {
   discardDraft();
   resetBooth();
   resetChat();
+  resetFeed();
+  resetPeople();
   $('modal').hidden = true;
   account = emptyAccount();
   paintAccount();
@@ -121,7 +125,7 @@ async function sessionExpired() {
 }
 
 /* ---------- Tài khoản và bạn bè ---------- */
-const emptyAccount = () => ({ name: null, email: null, avatar: null, count: null, friends: [] });
+const emptyAccount = () => ({ name: null, email: null, avatar: null, count: null, friends: [], waiting: true });
 let account = emptyAccount();
 
 const maskEmail = email => {
@@ -153,12 +157,13 @@ async function loadAccount() {
     account.email = data.email || null;
     paintAccount();
     const avatar = await locket.image(data.profile_picture_url);
-    if (current()) { account.avatar = avatar; paintAccount(); }
+    if (current()) { account.avatar = avatar; paintAccount(); peopleChanged(); }
   });
   const friends = (async () => {
     const ids = await locket.friendIds();
     if (!current()) return;
     account.count = ids.length;
+    account.waiting = false;
     account.friends = ids.map(uid => ({ uid, name: null, avatar: null, loaded: false }));
     paintAccount();
     paintFriends();
@@ -182,7 +187,7 @@ async function loadAccount() {
   const results = await Promise.allSettled([profile, friends]);
   if (!current()) return;
   if (results.some(r => r.status === 'rejected' && r.reason?.kind === 'auth')) return sessionExpired();
-  if (results[1].status === 'rejected') $('friendsState').textContent = 'Chưa tải được danh sách bạn bè. Bấm "Tải lại".';
+  if (results[1].status === 'rejected') { $('friendsState').textContent = 'Chưa tải được danh sách bạn bè. Bấm "Tải lại".'; account.waiting = false; peopleChanged(); }
   if (results[0].status === 'rejected') $('accountName').textContent = 'Chưa tải được hồ sơ';
 }
 
@@ -190,11 +195,11 @@ function paintFriends() {
   $('friendsState').textContent = account.count === 0 ? 'Chưa có bạn bè.' : `${account.count} người bạn`;
   $('friendsList').replaceChildren(...account.friends.map(friend => {
     const name = friend.name || (friend.loaded ? 'Không đọc được tên' : 'Đang tải…');
-    const face = el('span');
-    paintAvatar(face, friend.avatar, (friend.name || '?').slice(0, 1).toUpperCase());
-    return el('button', { type: 'button', className: 'friend', onclick: () => { stopCamera(); openChat(friend.uid); } }, face, el('div', { textContent: name }), el('small', { textContent: 'Nhắn tin' }));
+    return el('div', { className: 'friend' }, face(friend), el('strong', { textContent: name }),
+      el('button', { type: 'button', className: 'soft', textContent: 'Xem bài', ariaLabel: `Xem bài của ${name}`, onclick: () => openFeed(friend.uid) }),
+      el('button', { type: 'button', className: 'soft', textContent: 'Nhắn tin', ariaLabel: `Nhắn tin cho ${name}`, onclick: () => { stopCamera(); openChat(friend.uid); } }));
   }));
-  friendsChanged();
+  peopleChanged();
 }
 
 /* ---------- Camera ---------- */
@@ -339,7 +344,7 @@ function enterHome(reload = true) {
   paintHistoryCount();
   paintMode();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); startChat(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -998,6 +1003,7 @@ async function send() {
     return toast('Đã hủy, bài của bạn vẫn còn đây.');
   }
   history.finish(entry, outcome);
+  if (outcome === 'confirmed' || outcome === 'unknown') feedStale();
   if (outcome === 'confirmed') { modalState({ ...FLYING, text: 'Tới nơi rồi!', step: 2 }); await flight.dock(); } else flight.stop();
   paintHistoryCount();
   await Promise.all(temps.map(id => call('tempRemove', { id }).catch(() => {})));
@@ -1032,7 +1038,16 @@ const toBooth = () => { closeSheets(); stopCamera(); openBooth(); };
 $('boothOpen').onclick = toBooth;
 
 /* ---------- Tin nhắn ---------- */
-initChat({ locket, friends: () => account.friends, expired: sessionExpired, home: () => enterHome(false) });
+const people = { locket, friends: () => account.friends, me: () => account, waiting: () => account.waiting, expired: sessionExpired };
+initPeople(people);
+initChat({ ...people, home: () => enterHome(false) });
+initFeed({
+  ...people, chat: openChat,
+  camera: on => { if (!on) stopCamera(); else if (!camera.on) startCamera(); },
+  idle: () => !filming && !counting && !busy && $('modal').hidden && $('backdrop').hidden,
+  unhold: () => clearTimeout(holdTimer), // vuốt lên từ nút chụp thì không tính là giữ để quay
+  home() { show('home'); paintHistoryCount(); paintMode(); if (!camera.on) startCamera(); },
+});
 const toChats = () => { stopCamera(); openChats(); };
 $('chatsOpen').onclick = toChats;
 
@@ -1121,6 +1136,7 @@ $('menuSheet').onclick = async event => {
   if (action === 'theme') openSheet('themeSheet');
   if (action === 'booth') toBooth();
   if (action === 'chats') toChats();
+  if (action === 'feed') openFeed();
   if (action === 'history') openHistory();
   if (action === 'friends') openSheet('friendsSheet');
   if (action === 'qr') openSheet('qrSheet');

@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import khung, nhac, quay
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, nhac, quay
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -28,6 +28,7 @@ async def main():
         ctx=await b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,permissions=['camera','microphone'])
         await ctx.add_init_script(path=f'{ROOT}/tests/mock.js')
         page=await ctx.new_page()
+        global LAST; LAST=(page,errors) # để xem lại khi bài kiểm tra dừng giữa chừng
         page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('console',lambda m: m.type in('error','warning') and errors.append(m.text))
         async def safe():
@@ -40,6 +41,7 @@ async def main():
         async def press(label): await page.click(f'#modalActions button:has-text("{label}")')
         def check(c,msg):
             print(('PASS ' if c else 'FAIL ')+msg)
+        modes,seen={},[]; await bai.media(page,modes,seen)
         await page.goto('http://127.0.0.1:8765/'); await safe()
         async def inside():
             return await m('[...document.querySelectorAll(".screen:not([hidden]) .viewfinder")].every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})')
@@ -67,6 +69,7 @@ async def main():
         check(a['levels']=='0.5,1,2,3' and a['low']==.5 and 't 0.5' in a['log'] and a['log'][-1]=='t 2' and a['view']==1,f'camera ghép: zoom bằng ống kính thật {a["log"]}')
         check(b2['levels']=='0.5,1,2,3' and b2['low']==.5 and b2['log'][-2:]==['mở u','mở w'] and abs(b2['view']-.5)<.01,f'ống siêu rộng rời: đổi ống kính khi 0.5x {b2["log"]}')
         check(c1['levels']=='1,2,3' and c1['low']==1,'máy không có góc rộng thì không hiện 0.5')
+        await bai.run(page,m,shot,check,wait_title,press,modes,seen)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
@@ -290,4 +293,12 @@ async def main():
         await b.close()
     server.terminate()
     print('JS errors:',[e for e in errors if 'Failed to load resource' not in e][:8])
-if __name__ == '__main__': asyncio.run(main())
+LAST=None
+async def guarded():
+    try: await main()
+    except Exception as error:
+        print('DỪNG:',str(error)[:600])
+        try: await LAST[0].screenshot(path='/tmp/shot-dung.png')
+        except Exception: pass
+        print('JS errors:',LAST and [e for e in LAST[1] if 'Failed to load resource' not in e][:8]); raise
+if __name__ == '__main__': asyncio.run(guarded())

@@ -1,5 +1,5 @@
 // Kết nối Locket, chuyển từ thư viện Python "locketbao" (không chính thức).
-import { call } from './bridge.js';
+import { call, base64ToBytes } from './bridge.js';
 
 const API_KEY = 'AIzaSyCQngaaXQIfJaH0aS2l7REgIjD7nL431So';
 const APP_ID = '1:641029076083:ios:cc8eb46290d69b234fa606';
@@ -9,6 +9,7 @@ const API = 'https://api.locketcamera.com';
 const IMG_URL = 'https://firebasestorage.googleapis.com/v0/b/locket-img/o';
 const VIDEO_URL = 'https://firebasestorage.googleapis.com/v0/b/locket-video/o';
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents';
+const HISTORY = 'https://firestore.googleapis.com/v1/projects/locket-4252a/databases/locket/documents/history';
 const BUNDLE = 'com.locket.Locket';
 const VERSION = '2.68.0';
 const BUILD = '2523';
@@ -69,11 +70,67 @@ function plain(fields) {
   return Object.fromEntries(Object.entries(fields || {}).map(([k, v]) => [k, value(v)]));
 }
 
+/* ---------- Đọc một bài đăng ---------- */
+const MEDIA_HOSTS = ['firebasestorage.googleapis.com', 'cdn.locketcamera.com'];
+/** Chỉ nhận ảnh, video nằm trong kho của Locket. */
+function mediaUrl(value) {
+  try { const url = new URL(value); return url.protocol === 'https:' && MEDIA_HOSTS.includes(url.hostname) ? url.href : null; } catch (_) { return null; }
+}
+/** Ngày của bài: chuỗi ISO, số giây, hoặc { _seconds } tùy đường lấy. Trả về ISO, hoặc null nếu không đọc được. */
+function isoTime(value) {
+  const seconds = value?._seconds ?? value?.seconds;
+  const date = new Date(seconds !== undefined ? Number(seconds) * 1000 : typeof value === 'number' ? value * (value < 1e11 ? 1000 : 1) : value || NaN);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+/** Người đăng: mã trần, đường dẫn .../users/<mã>, hoặc { uid }. */
+function ownerOf(value) {
+  const text = String((value && typeof value === 'object' ? value.uid : value) || '').trim();
+  const id = text.includes('/') ? /\/users\/([^/]+)$/.exec(text)?.[1] || '' : text;
+  return /^[\w-]{1,128}$/.test(id) ? id : null;
+}
+
+// Locket dùng ký hiệu riêng của iOS (SF Symbols) cho vài loại caption; đổi sang emoji gần nhất.
+const SYMBOLS = [[/clock|alarm|timer/, '🕐'], [/location|mappin|map/, '📍'], [/music|headphones/, '🎵'], [/bolt/, '⛈️'], [/snow|sleet|hail/, '❄️'], [/rain|drizzle|umbrella/, '🌧️'], [/fog|smoke|haze/, '🌫️'], [/wind|tornado|hurricane/, '💨'],
+  [/cloud\.sun/, '⛅'], [/sun|light/, '☀️'], [/cloud/, '☁️'], [/moon|night/, '🌙'], [/battery/, '🔋'], [/flame|fire/, '🔥'], [/heart/, '💛'], [/star/, '⭐'], [/camera|photo/, '📷'], [/thermometer/, '🌡️']];
+const KIND_ICONS = { music: '🎵', time: '🕐', location: '📍', weather: '🌤️', streak: '🔥', battery: '🔋', heart: '💛' };
+const COLOR = /^#(?:[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+/** Caption của bài: { text, kind, icon, colors, color } hoặc null. Loại lạ thì vẫn lấy được phần chữ. */
+function captionOf(overlays, plainText) {
+  const overlay = (Array.isArray(overlays) ? overlays : []).find(o => o && typeof o === 'object' && (o.data || o.alt_text));
+  const data = overlay?.data && typeof overlay.data === 'object' ? overlay.data : {};
+  const kind = String(data.type || '').toLowerCase(), payload = data.payload && typeof data.payload === 'object' ? data.payload : {};
+  const icon = data.icon && typeof data.icon === 'object' ? data.icon : { type: 'emoji', data: data.icon };
+  const name = typeof icon.data === 'string' ? icon.data : '';
+  let text = typeof data.text === 'string' ? data.text.trim() : '', sign = '';
+  if (kind === 'review' && Number(payload.rating) > 0) {
+    const stars = Math.min(5, Math.round(Number(payload.rating)));
+    text = `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}${payload.comment ? ` “${String(payload.comment).trim()}”` : ''}`;
+  } else if (kind === 'music' && !text) text = [payload.song_title, payload.artist].filter(Boolean).join(' - ');
+  if (!text) text = String(overlay?.alt_text || plainText || '').trim(); // chữ thay thế đã có sẵn biểu tượng
+  else if (/sf_?symbol|system/i.test(icon.type || '')) sign = SYMBOLS.find(([pattern]) => pattern.test(name))?.[1] || KIND_ICONS[kind] || '';
+  else if (name && name.length <= 16 && !/^[\w:/.-]+$/.test(name)) sign = name;
+  else if (kind !== 'review') sign = KIND_ICONS[kind] || '';
+  if (!text) return null;
+  const colors = (Array.isArray(data.background?.colors) ? data.background.colors : []).filter(c => COLOR.test(c)).slice(0, 4);
+  return { text: Array.from(text).slice(0, 400).join(''), kind, icon: kind === 'music' ? '' : sign, colors, color: COLOR.test(data.text_color) ? data.text_color : '#FFFFFF' };
+}
+
+/** { id, user, at, photo, video, caption, onlyMe }, hoặc null khi thiếu người đăng, ngày hoặc ảnh. */
+function momentOf(row, id, createdAt) {
+  const user = ownerOf(row.user) || ownerOf(row.user_uid), at = isoTime(row.date) || isoTime(createdAt);
+  const photo = mediaUrl(row.thumbnail_url) || mediaUrl(row.image_url), video = mediaUrl(row.video_url);
+  if (!user || !at || !(photo || video)) return null;
+  return { id: String(row.canonical_uid || row.moment_uid || row.id || id), user, at, photo, video, caption: captionOf(row.overlays, row.caption), onlyMe: row.sent_to_self_only === true };
+}
+
 export class Locket {
   constructor() {
     this.session = null;
     this.remember = false;
     this.refreshing = null;
+    this.feedWay = {};         // đường lấy bài đã chạy được: { all, one }
+    this.authors = new Set();  // những người đã thấy có bài
   }
 
   get loggedIn() { return Boolean(this.session?.idToken && this.session?.uid); }
@@ -137,6 +194,8 @@ export class Locket {
   async logout() {
     this.session = null;
     this.remember = false;
+    this.feedWay = {};
+    this.authors = new Set();
     await call('secureRemove', { key: SESSION_KEY });
   }
 
@@ -325,6 +384,96 @@ export class Locket {
   react(conversation, message, emoji) {
     const target = { conversation_id: conversation, message_id: message };
     return emoji ? this.api('sendChatMessageReaction', { ...target, emoji }) : this.api('removeChatMessageReaction', target);
+  }
+
+  /* ---------- Bài của bạn bè ---------- */
+
+  /**
+   * Một trang bài mà tài khoản này được xem, mới nhất ở đầu: { items, next }. from: chỉ lấy bài của một người.
+   * Có ba đường: truy vấn có lọc, đọc lần lượt rồi tự lọc, và danh sách ngắn mà widget của Locket dùng. Đường nào bị từ chối thì thử đường kế.
+   */
+  async moments({ from = '', next = null, size = 24 } = {}) {
+    await this.token(); // phiên hết hạn thì báo ngay ở đây; còn 401 của riêng các đường bên dưới chỉ là bị từ chối, không phải lý do để đăng xuất
+    const ways = { query: this.feedQuery, list: this.feedList, latest: this.feedLatest }, slot = from ? 'one' : 'all', known = this.feedWay[slot];
+    const order = next ? [next.way] : [...new Set([known, 'query', 'list', 'latest'].filter(Boolean))];
+    const refused = [];
+    let empty = null;
+    for (const way of order) {
+      try {
+        const page = await ways[way].call(this, from, next, size);
+        for (const post of page.items) this.authors.add(post.user);
+        if (!next && !page.items.length && (!from || this.authors.has(from))) { empty = page; continue; } // trống thì chưa chắc: hỏi thêm đường khác rồi mới kết luận
+        if (!next && way !== 'latest') this.feedWay[slot] = way; // danh sách ngắn chỉ để chữa cháy, lần sau vẫn hỏi đường đầy đủ trước
+        return page;
+      } catch (error) {
+        if (error.kind === 'network') throw error;
+        refused.push(`${{ query: 'Q', list: 'L', latest: 'W' }[way]}${error.status || '?'}`); // mã ngắn để nhìn ảnh chụp màn hình là biết đường nào hỏng
+        // Đường quen thuộc chỉ trục trặc nhất thời thì đừng đổi sang danh sách ngắn, để lần sau thử lại.
+        if (way === known && !(error.status >= 400 && error.status < 500 && error.status !== 429)) break;
+      }
+    }
+    if (empty) return empty;
+    throw new LocketError('rejected', `Chưa tải được bài (${refused.join(' ')}). Thử lại sau nhé.`);
+  }
+
+  async feedRequest(path, options = {}) {
+    const token = await this.token();
+    const response = await send({
+      url: `${HISTORY}/${encodeURIComponent(this.session.uid)}${path}`, method: 'GET', timeout: 20, ...options,
+      headers: this.headers({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }),
+    });
+    if (response.status !== 200) throw new LocketError('rejected', '', response.status);
+    const data = parse(response);
+    if (failed(Array.isArray(data) ? data[0] : data)) throw new LocketError('rejected', '', 200);
+    return data;
+  }
+
+  async feedQuery(from, next, size) {
+    const down = fieldPath => ({ field: { fieldPath }, direction: 'DESCENDING' });
+    const structuredQuery = {
+      from: [{ collectionId: 'entries' }], orderBy: [down('date'), down('__name__')], limit: size,
+      ...(from && { where: { fieldFilter: { field: { fieldPath: 'user' }, op: 'EQUAL', value: { stringValue: from } } } }),
+      ...(next && { startAt: { values: [{ timestampValue: next.date }, { referenceValue: next.name }], before: false } }),
+    };
+    const rows = await this.feedRequest(':runQuery', { method: 'POST', body: JSON.stringify({ structuredQuery }) });
+    const documents = (Array.isArray(rows) ? rows : []).map(row => row?.document).filter(Boolean), last = documents.at(-1);
+    const date = last?.fields?.date?.timestampValue;
+    return { items: Locket.readMoments(documents), next: documents.length === size && date ? { way: 'query', date, name: last.name } : null };
+  }
+
+  /** Đọc theo trang. Khi lọc một người thì lướt tối đa 5 trang mỗi lần, vì mỗi trang chỉ có vài bài của họ. */
+  async feedList(from, next, size) {
+    const items = [];
+    let page = next?.page || '';
+    for (let turn = 0; turn < (from ? 5 : 1); turn++) {
+      const data = await this.feedRequest(`/entries?pageSize=${from ? 60 : size}&orderBy=${encodeURIComponent('date desc')}${page && `&pageToken=${encodeURIComponent(page)}`}`);
+      items.push(...Locket.readMoments(data.documents || []).filter(post => !from || post.user === from));
+      page = data.nextPageToken || '';
+      if (!page || items.length >= size) break;
+    }
+    return { items, next: page ? { way: 'list', page } : null };
+  }
+
+  /** Danh sách ngắn của widget: chỉ có các bài gần đây, không lướt về cũ hơn được. */
+  async feedLatest(from) {
+    const { data } = await this.api('getLatestMomentV2', { excluded_users: [], should_count_missed_moments: true }, 20);
+    const items = (Array.isArray(data) ? data : []).map(row => momentOf(row || {}, '', null)).filter(post => post && (!from || post.user === from));
+    return { items: items.sort((a, b) => (a.at < b.at ? 1 : -1)), next: null };
+  }
+
+  static readMoments(documents) {
+    return documents.map(doc => momentOf(plain(doc.fields), String(doc.name).split('/').pop(), doc.createTime)).filter(Boolean);
+  }
+
+  /** Báo cho người đăng là mình đã xem, như app Locket. notify: false để máy họ không kêu lên mỗi lần. */
+  viewed(moment) { return this.api('markMomentAsViewed', { moment_uid: moment, notify: false }, 15); }
+
+  /** Tải hộ một video khi trình duyệt không mở thẳng được. Trả về Blob hoặc null. */
+  async clip(url) {
+    if (!mediaUrl(url)) return null;
+    const response = await send({ url, method: 'GET', binary: true, timeout: 60, headers: {} });
+    if (response.status !== 200 || !response.data || response.data.length > 40_000_000) return null;
+    return new Blob([base64ToBytes(response.data)], { type: String(response.headers['content-type'] || 'video/mp4').split(';')[0] });
   }
 
   /** Ảnh đại diện: chỉ tải từ Firebase Storage hoặc locket.cam. */

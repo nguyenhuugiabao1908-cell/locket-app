@@ -3,12 +3,14 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const FIRESTORE = '/v1/projects/locket-4252a/databases/(default)/documents/';
+/** Danh sách bài mà một tài khoản được xem: đọc theo trang (GET) hoặc truy vấn có lọc (POST). Ảnh và video thì trình duyệt tải thẳng, không qua đây. */
+const HISTORY = /^\/v1\/projects\/locket-4252a\/databases\/locket\/documents\/history\/[\w-]{1,128}(\/entries|:runQuery)$/;
 /** Chỉ những địa chỉ app cần. Ngoài danh sách này thì từ chối, để không ai mượn máy chủ làm việc khác. */
 const ROUTES = {
   'identitytoolkit.googleapis.com': { methods: ['POST'], path: /^\/v1\/accounts:(signInWithPassword|lookup)$/ },
   'securetoken.googleapis.com': { methods: ['POST'], path: /^\/v1\/token$/ },
-  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction)$/ },
-  'firestore.googleapis.com': { methods: ['GET'], path: { test: path => decodeURIComponent(path).startsWith(FIRESTORE) } },
+  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed)$/ },
+  'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
   'firebasestorage.googleapis.com': { methods: ['GET', 'POST', 'PUT'], path: /^\/v0\/b\/locket-(img|video)\/o(\/|$)/ },
 };
 const SEND = new Set(['authorization', 'content-type', 'accept', 'user-agent', 'x-ios-bundle-identifier', 'x-goog-upload-protocol', 'x-goog-upload-command',
@@ -75,7 +77,7 @@ async function relay(request, env, context) {
     target = new URL(order.url);
   } catch (_) { return fail('Yêu cầu không hợp lệ.', 400); }
   const route = target.protocol === 'https:' && !target.port && !target.username && ROUTES[target.hostname];
-  if (!route || !route.methods.includes(order.method) || !route.path.test(target.pathname)) return fail('Địa chỉ không được phép.', 403);
+  if (!route || !route.methods.includes(order.method) || !route.path.test(target.pathname, order.method)) return fail('Địa chỉ không được phép.', 403);
   if (target.pathname.endsWith(':signInWithPassword') && tooMany(`login:${ip}`, 20, 10 * 60_000)) return fail('Đăng nhập quá nhiều lần, chờ 10 phút nhé.', 429);
 
   const headers = new Headers();

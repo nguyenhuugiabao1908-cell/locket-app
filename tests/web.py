@@ -3,7 +3,7 @@ Cần chạy trước: node tests/web-upstream.mjs 9401
 và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TEST_LOCK_FILE:http://127.0.0.1:9401/_khoa --var ADMIN_PASSWORD:quan-tri-thu"""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import khung, nhac, quay, run
+sys.path.insert(0,str(Path(__file__).parent)); import bai, khung, nhac, quay, run
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -24,11 +24,11 @@ async def main():
         b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
         opt=dict(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,user_agent=IPHONE)
         ctx=await b.new_context(**opt,permissions=['camera','microphone']); page=await ctx.new_page(); page.set_default_timeout(20000)
-        page.on('pageerror',lambda e:errors.append(str(e))); page.on('console',lambda x: x.type in('error','warning') and 'Failed to load resource' not in x.text and errors.append(x.text))
+        page.on('pageerror',lambda e:errors.append(str(e))); page.on('console',lambda x: x.type in('error','warning') and 'Failed to load resource' not in x.text and 'trang-la.example' not in x.text and errors.append(x.text))
         async def shot(n,pg=None): await (pg or page).wait_for_timeout(400); await (pg or page).screenshot(path=f'/tmp/shot-{n}.png')
         async def press(t): await page.click(f'#modalActions button:has-text("{t}")')
         async def title(t): await page.wait_for_function('t=>!document.getElementById("modal").hidden&&document.getElementById("modalTitle").textContent===t',arg=t,timeout=120000)
-        await nhac.serve(page,[],{})
+        await nhac.serve(page,[],{}); modes,seen={},[]; await bai.media(page,modes,seen)
         await page.goto(URL); await page.wait_for_selector('#login:not([hidden])'); await shot('web-login')
         await page.click('.install-card'); await page.wait_for_selector('#installSheet:not([hidden])'); await shot('web-cai'); check('Thêm vào MH chính' in await page.text_content('#installSteps'),'hướng dẫn cài cho iPhone'); await page.click('#installDone')
         await page.fill('#email','baonguyen@example.com'); await page.fill('#password','sai-roi'); await page.click('#loginButton'); await page.wait_for_selector('#loginError:not([hidden])'); check('không thành công' in await page.text_content('#loginError'),'sai mật khẩu thì báo')
@@ -36,6 +36,20 @@ async def main():
         L=up('_log'); s=next(x for x in L if x['path'].endswith(':signInWithPassword')); check(s['headers'].get('x-ios-bundle-identifier')=='com.locket.Locket' and 'com.locket.Locket/' in s['headers']['user-agent'] and not any('cookie' in x['headers'] for x in L),'gửi đúng đầu mục như app')
         raw=await page.evaluate('JSON.stringify({...localStorage})'); check('kk.session' in raw and 'uid-me' not in raw and 'dung-mat-khau' not in raw,'phiên trong máy được mã hóa')
         await page.reload(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở lại không phải đăng nhập')
+        # bài của bạn bè
+        cdp=await ctx.new_cdp_session(page); relayed=lambda: [x for x in up('_log') if 'moments%2F' in x['path']]
+        await page.wait_for_function('()=>document.querySelectorAll("#peekShots canvas.ready").length===3'); await shot('web-home'); await bai.drag(cdp,190,560,300); await page.wait_for_timeout(1900)
+        for i in range(1,5): await bai.drag(cdp,190,560,60,steps=14); await page.wait_for_timeout(1500) # đặt tay ngay trên ảnh
+        s=await page.evaluate(bai.STATE); L=up('_log'); q=[x for x in L if x['path'].endswith(':runQuery')]; v=[json.loads(x['body'])['data'] for x in L if x['path']=='/markMomentAsViewed']; await shot('web-bai')
+        check(s['screen']=='feed' and s['at']==4 and s['posts']==24 and len(q)==2 and q[0]['headers']['authorization'].startswith('Bearer ') and [x['moment_uid'] for x in v]==['b0','b1','b2','b3','b4'] and v[0]['notify'] is False,'vuốt xem 5 bài: mỗi lần mở trang 1 lượt lấy danh sách, 5 lượt báo đã xem')
+        check(not relayed() and any('locket-video' in u for u in seen),f"ảnh và video tải thẳng, không qua máy chủ ({len(seen)} tệp)")
+        await page.click('#feedMode'); await page.wait_for_timeout(500); await page.evaluate('document.getElementById("feedGrid").scrollTop=99999'); await page.wait_for_function('()=>document.querySelectorAll("#feedGrid .cell").length===40'); check(True,'lưới tự tải bài cũ hơn khi lướt tới cuối')
+        await page.click('#feedWho'); await page.click('#feedPeople .mate:has-text("Bạn 1")'); await page.wait_for_function('()=>document.querySelectorAll("#feedGrid .cell").length===13'); check(json.loads([x for x in up('_log') if x['path'].endswith(':runQuery')][-1]['body'])['structuredQuery']['where']['fieldFilter']['value']['stringValue']=='uid-1','lọc một người qua máy chủ')
+        modes['down']=True; r=await page.evaluate('''(async()=>{const {loadPhoto,loadClip}=await import('./js/remote.js'),i=new Image(),v=Object.assign(document.createElement('video'),{muted:true}),u=(k,n)=>`https://firebasestorage.googleapis.com/v0/b/locket-${k}/o/users%2Fx%2Fmoments%2F${n}?alt=media`;
+          return [await loadPhoto(i,u('img','moi.webp')),i.src.slice(0,10),await loadPhoto(new Image(),'https://trang-la.example/a.webp').catch(()=>false)]})()'''); check(r==[True,'data:image',False] and len(relayed())==1,f'chỗ nào chặn tải thẳng thì nhờ máy chủ tải hộ, địa chỉ lạ thì không {r}'); modes['down']=False
+        r=await page.evaluate('''(async()=>{const go=async(url,method)=>(await fetch('/api/relay',{method:'POST',headers:{'x-kk-order':btoa(JSON.stringify({url,method,headers:{}}))},body:method==='GET'?undefined:'{}'})).status,b='https://firestore.googleapis.com/v1/projects/locket-4252a/databases/';
+          return [await go(b+'locket/documents/users/x','GET'),await go(b+'locket/documents/history/x/entries:runQuery','POST'),await go(b+'(default)/documents/users/x','POST'),await go(b+'(default)/documents/users/x:runQuery','POST'),await go(b+'locket/documents/history/uid-me/../../x','GET'),await go(b+'locket/documents/history/uid-me/entries?pageSize=1','GET')]})()'''); check(r==[403]*5+[200],f'máy chủ chỉ mở đúng đường cần dùng {r}')
+        await page.click('#feedShutter'); await page.wait_for_timeout(900)
         # chụp ảnh và đăng
         await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Chào từ bản web'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
         L=up('_log'); post=json.loads(next(x for x in reversed(L) if x['path']=='/postMomentV2')['body'])['data']; f=sorted(glob.glob(TMP+'/gui-*.webp'))[-1]; check(open(f,'rb').read(12)[8:]==b'WEBP' and post['overlays'][0]['data']['text']=='Chào từ bản web' and 'video_url' not in post,'chụp và đăng ảnh'); await press('Tuyệt vời')

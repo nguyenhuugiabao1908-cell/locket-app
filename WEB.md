@@ -22,7 +22,7 @@ Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; n
 
 ## Giới hạn
 
-- Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang.
+- Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
 - Ghép nhạc, hiệu ứng và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
 

@@ -57,13 +57,14 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
 | Chỉ mình tôi / Tất cả bạn bè, xác nhận, tiến trình, thử lại | Thanh gửi |
 | PhotoBooth 9 khung, lưu PNG, dùng để đăng | Nút Booth |
-| Bạn bè (số lượng, danh sách, tải lại) | Nút trên cùng |
+| Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Quay video tối đa 60 giây: giữ nút chụp, hoặc chọn **Quay** rồi bấm; đổi camera và zoom được khi đang quay | Màn chính |
+| **Bài của bạn bè**: vuốt từng bài, xem video, lướt về bài cũ, xem dạng lưới, lọc theo từng người hoặc bài của mình | Vuốt lên ở màn chụp, thẻ dưới cùng, Menu, hoặc **Xem bài** trong Bạn bè |
 | Lịch sử đăng theo ngày, xóa từng lượt hoặc xóa tất cả | Nút Lịch sử |
 | PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
-| Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, hoặc chạm tên trong Bạn bè |
+| Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, **Nhắn tin** trong Bạn bè, hoặc nút dưới bài của họ |
 | Khung tin nhắn, màu, cỡ chữ, hình nền từng người | Tin nhắn → mở cuộc trò chuyện → nút bảng màu |
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
 | 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
@@ -78,7 +79,15 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Trang quản trị chỉ có ở bản web, xem `WEB.md`.
 - Khung caption được in thẳng lên bài nên chỉ dùng cho ảnh và PhotoBooth. Đứng yên thì vẫn là ảnh; chuyển động thì bài được gửi dưới dạng video 5 giây.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
-- Sticker, bộ lọc, chat: web không có.
+- Chưa có thả cảm xúc và trả lời ngay dưới bài của bạn bè.
+
+## Bài của bạn bè
+
+- Chỉ thấy những bài Locket cho tài khoản của bạn xem. Bài đăng "chỉ mình tôi" của người khác, bài gửi riêng cho người khác và bài đã xóa thì không có.
+- Dừng ở một bài khoảng 1 giây thì app báo cho người đăng là bạn **đã xem**, giống Locket. Xem dạng lưới thì không tính.
+- Ảnh và video hiện thẳng từ kho của Locket. App chỉ ghi trên máy mã những bài đã xem, không lưu ảnh hay caption; trình duyệt có thể giữ tạm ảnh trong bộ nhớ đệm của nó.
+- Caption kiểu riêng của Locket (nhạc, thời tiết, giờ…) hiện gần giống, không giống hệt. Dài quá thì chạm vào để xem hết.
+- Nếu không tải được, thông báo có mã như `Q403 L403 W500`: đó là ba đường lấy bài và mã lỗi của từng đường. Chụp lại màn hình để người sửa code biết hỏng ở đâu.
 
 ## Cần biết
 

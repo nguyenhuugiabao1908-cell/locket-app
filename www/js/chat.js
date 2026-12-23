@@ -1,6 +1,7 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
 import { applyLook, initLook } from './chatlook.js';
 import { $, el, show, openSheet, closeSheets, toast, ask, clock, dayOf } from './ui.js';
+import { person, face, watchPeople } from './people.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
 const INVISIBLE = /^[\s\u200b\u200c\u200d\ufeff]*$/;
@@ -9,8 +10,7 @@ const THREAD_EVERY = 4000, LIST_EVERY = 15000, BADGE_EVERY = 45000;
 let env = null;             // { locket, friends(), expired(), home() }
 let conversations = [];
 let loadedList = false;
-let people = new Map();     // uid -> { name, avatar }
-let open = null;            // { peer, id, messages, older, pending, seenAt, loaded }
+let open = null;            // { peer, id, messages, older, pending, seenAt, loaded, back }
 let picked = null;          // tin đang mở bảng thao tác
 let run = 0;                // đổi khi đăng xuất, để bỏ kết quả cũ
 let timer = 0;
@@ -26,32 +26,9 @@ const ago = time => {
   return dayOf(date) === 'Hôm nay' ? clock(date) : dayOf(date);
 };
 
-/** Lấy tên và ảnh từ danh sách bạn bè; người lạ thì hỏi Locket một lần. */
-function person(uid) {
-  const friend = env.friends().find(f => f.uid === uid);
-  if (friend?.name) return friend;
-  if (!people.has(uid)) {
-    const entry = { uid, name: null, avatar: null };
-    people.set(uid, entry);
-    const mine = run;
-    env.locket.userData(uid).then(async data => {
-      entry.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || 'Bạn Locket';
-      if (mine === run) repaint();
-      entry.avatar = await env.locket.image(data.profile_picture_url);
-      if (mine === run) repaint();
-    }).catch(() => { entry.name = 'Bạn Locket'; if (mine === run) repaint(); });
-  }
-  return people.get(uid);
-}
 function repaint() {
   if (visible('chats')) paintList();
   if (visible('chat')) paintHead();
-}
-function face(who, className = 'face') {
-  const node = el('span', { className });
-  if (who.avatar) node.append(el('img', { src: who.avatar, alt: '' }));
-  else node.textContent = (who.name || '?').slice(0, 1).toUpperCase();
-  return node;
 }
 
 function handle(error, quiet) {
@@ -142,10 +119,11 @@ function paintHead() {
   $('chatFace').replaceChildren(face(who));
 }
 
-export function openChat(peer) {
+/** back: nơi quay về khi bấm nút lùi; không có thì về danh sách trò chuyện. */
+export function openChat(peer, back = null) {
   closeSheets();
   const conversation = conversations.find(c => c.peer === peer);
-  open = { peer, id: conversation?.id || null, messages: [], older: null, pending: [], seenAt: conversation?.seenAt || null, loaded: false };
+  open = { peer, id: conversation?.id || null, messages: [], older: null, pending: [], seenAt: conversation?.seenAt || null, loaded: false, back };
   show('chat');
   $('chatInput').value = '';
   growInput();
@@ -349,7 +327,6 @@ export function resetChat() {
   run++;
   clearTimeout(timer);
   conversations = [];
-  people = new Map();
   photos.clear();
   open = picked = null;
   loadedList = false;
@@ -357,15 +334,14 @@ export function resetChat() {
   $('chatInput').value = $('chatSearch').value = '';
   paintBadge();
 }
-export const friendsChanged = () => env && repaint();
-
 export function initChat(handlers) {
   env = handlers;
+  watchPeople(repaint);
   initLook();
   $('chatLook').onclick = () => openSheet('lookSheet');
   $('lookDone').onclick = closeSheets;
   $('chatsClose').onclick = () => env.home();
-  $('chatBack').onclick = openChats;
+  $('chatBack').onclick = () => { const back = open?.back; if (!back) return openChats(); open = null; back(); };
   $('chatSearch').oninput = paintList;
   $('chatMore').onclick = loadOlder;
   $('chatInput').oninput = growInput;

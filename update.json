@@ -1,7 +1,7 @@
 {
- "build": 15,
+ "build": 16,
  "minNative": 2,
- "notes": "🎄 Khung caption có hình: cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây. Chọn Đứng yên (vẫn là ảnh) hoặc Chuyển động (video 5 giây) ở tab Khung mới. Màu và phông của khung đổi được.",
+ "notes": "📸 Xem bài của bạn bè: vuốt lên ở màn chụp để lướt từng bài như Locket, xem video, lướt về bài cũ. Lọc theo từng người, xem dạng lưới, nhắn tin cho người đăng. Màn chụp có thẻ báo ai vừa đăng.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 45618,
-   "sha256": "e962f3196cc8620b4bb9df24cd005cd0926daa302c6313de0aaff3d9e59d8828"
+   "size": 55422,
+   "sha256": "d9820742f65cac98211cf33de9e85d89e1946370d704bbdbbbec2181858dc2f3"
   },
   {
    "path": "css/effects.css",
@@ -560,13 +560,13 @@
   },
   {
    "path": "index.html",
-   "size": 39465,
-   "sha256": "b889531a14b5b304690a4a69e45383e791d772b6540f8dd727cd053ab671d009"
+   "size": 42603,
+   "sha256": "4e135ccb4b1b41ba61d226e27d648e6deb9f696845b4637b91c56828dfff59fc"
   },
   {
    "path": "js/app.js",
-   "size": 60361,
-   "sha256": "a7a7a3cb4363102733d7345c75892ed62e9abcdc0dec7c649deab75620c65296"
+   "size": 61394,
+   "sha256": "3a8c5d3cb7c217bd744b79fcddfc315eafdf89299fbc06b9ee0eead348eb1eff"
   },
   {
    "path": "js/booth.js",
@@ -580,8 +580,8 @@
   },
   {
    "path": "js/camera.js",
-   "size": 9413,
-   "sha256": "6ef9ae2777dea2b899e1c38216ef7748ac5cd90c273d87018164398c7016754f"
+   "size": 9536,
+   "sha256": "245792d6ac7739e7cfcf43948fd0c51f84a80cc50b7dfca116f3038f11530407"
   },
   {
    "path": "js/capframes.js",
@@ -595,13 +595,18 @@
   },
   {
    "path": "js/chat.js",
-   "size": 17045,
-   "sha256": "2a3385f2d7476ddc76a1507862afb9d484a36823d6f822d23f2ba17e0e3ba86f"
+   "size": 16201,
+   "sha256": "1f22b7b1898add763f1fb1a9cb00b8867f4ac0db980ea3ee5b919178d991de0e"
   },
   {
    "path": "js/chatlook.js",
    "size": 7312,
    "sha256": "7412d1b5ab9f964f56d0a90d0e645456ddd69ad21af5c1ffec14b5ae592a8a5f"
+  },
+  {
+   "path": "js/feed.js",
+   "size": 30633,
+   "sha256": "5e40ec5e572002afea63de01cf1b13a5b0d590f872a9acf5361565a5e7bce231"
   },
   {
    "path": "js/fonts.js",
@@ -615,8 +620,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 19831,
-   "sha256": "ad98230039ebc5c89ad12a820d8d8bc75f2f7fd2b0dca679ec6de07469cd2903"
+   "size": 30468,
+   "sha256": "e77f1c863ba42bb1ffe87cc58eb112cfb02c89be2e486ace5d3dfefe4c6bff27"
   },
   {
    "path": "js/lyrics.js",
@@ -639,6 +644,11 @@
    "sha256": "dd622bbd4cb4a61ef81fcac931a7f49bdd1f748b33452ec3784f4340037a6bdd"
   },
   {
+   "path": "js/people.js",
+   "size": 2082,
+   "sha256": "43cad1d50272da9b42c517214faa57417039ab0d2cb28721a868ea314f1f44e5"
+  },
+  {
    "path": "js/player.js",
    "size": 14055,
    "sha256": "78945f96d06843b42ed1d56ba507365879191aa8dc7a3e3874cd38a80ed8eaf9"
@@ -654,9 +664,19 @@
    "sha256": "e09f3e4b1c7c165c5fd5647b6f2eb63550cf33a216c6678e996f50033ba80e01"
   },
   {
+   "path": "js/pull.js",
+   "size": 4538,
+   "sha256": "a2047fbf85689a10f3afa5d729dc1dab50f0352ce765e7ac94508f3b2b580899"
+  },
+  {
    "path": "js/record.js",
    "size": 4220,
    "sha256": "42e874bfd0ffb8c3b0061be22bb754b290e6b628ad238e2560b84726f8464f5e"
+  },
+  {
+   "path": "js/remote.js",
+   "size": 4977,
+   "sha256": "89fede8ed68c272b860be524fd57a097f3398c0c607e563015607d45a4f7e02a"
   },
   {
    "path": "js/store.js",
@@ -670,8 +690,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 6219,
-   "sha256": "0fe0655c5e1d9e614276ada3941e9b2c0c27b5f0d125b969afbb33ad306cb7ed"
+   "size": 7205,
+   "sha256": "412291fda3e0c7c6d2e70a5682374c8264411c13cd4746ea57302f2742687ff0"
   },
   {
    "path": "vendor/LICENSE-webp.txt",
@@ -691,7 +711,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "d21642de859146f10b48b399b62dc9a82d94f92b2aa06e3bf88aad61f96eaee3"
+   "sha256": "3c8e270690149ff69b0fce25fc4d3ce42a88562f92ba4e38860dc6e2bbdc3d59"
   }
  ]
 }

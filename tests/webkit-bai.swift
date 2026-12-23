@@ -1,0 +1,80 @@
+// Mở cả app bằng WebKit thật (bộ máy của iPhone) với Locket giả, vào màn bài của bạn bè rồi kiểm tra.
+// Kho ảnh thật bị chặn hẳn, nên đường tải hộ cũng được thử luôn và không có yêu cầu nào tới máy chủ của Locket.
+// Cần: python3 -m http.server 8799 -d www. Chạy từ thư mục gốc: swiftc tests/webkit-bai.swift -o /tmp/bai && /tmp/bai
+import AppKit
+import WebKit
+
+func note(_ text: String) { print("::notice title=Bai cua ban be bang WebKit::\(text)") }
+func stop(_ text: String) -> Never { print("::warning title=Bai cua ban be bang WebKit::\(text)"); exit(1) }
+
+let script = """
+const $ = id => document.getElementById(id), wait = ms => new Promise(done => setTimeout(done, ms)), good = [], bad = [];
+const until = async (name, test, ms = 9000) => { const end = Date.now() + ms; while (Date.now() < end) { if (test()) { good.push(name); return true; } await wait(60); } bad.push(name); return false; };
+const check = (name, ok, more = '') => (ok ? good : bad).push(name + (ok ? '' : ' ' + more));
+window.addEventListener('error', event => bad.push('lỗi JS: ' + event.message)); window.addEventListener('unhandledrejection', event => bad.push('lỗi JS: ' + (event.reason?.message || event.reason)));
+await until('mở app', () => !$('login').hidden);
+$('email').value = 'a@b.com'; $('password').value = 'dung-mat-khau'; $('loginButton').click();
+await until('đăng nhập', () => !$('home').hidden);
+await until('thẻ bài mới nhất', () => document.querySelectorAll('#peekShots canvas.ready').length === 3 && $('peekName').textContent === 'Nguyệt Anh');
+$('feedOpen').click(); await wait(80);
+const moving = getComputedStyle($('feed')).transform;
+check('hai màn trượt vào nhau', !$('home').hidden && !$('feed').hidden && moving !== 'none', moving);
+await until('vào màn bài', () => document.body.dataset.screen === 'feed' && $('home').hidden && !$('feed').style.transform);
+const pages = $('feedPages'), h = pages.getBoundingClientRect().height, at = () => Math.round(pages.scrollTop / h);
+await until('ảnh đầu tiên hiện', () => !pages.children[0].querySelector('.waiting') && pages.children[0].querySelector('img').naturalWidth > 0);
+const box = pages.children[0].getBoundingClientRect(), photo = pages.children[0].querySelector('.post-photo').getBoundingClientRect(), who = pages.children[0].querySelector('.post-by').getBoundingClientRect(), bar = document.querySelector('.feed-bar').getBoundingClientRect();
+check('mỗi bài đầy một trang', Math.abs(box.height - h) < 1 && h > 300, box.height + '/' + h);
+check('ảnh vuông, nằm gọn', Math.abs(photo.width - photo.height) < 1.5 && photo.left >= 0 && photo.right <= innerWidth && photo.top >= box.top && who.bottom <= bar.top, JSON.stringify([photo, who, bar]));
+check('cho vuốt dọc trên ảnh', getComputedStyle(pages.children[0].querySelector('.post-photo')).touchAction === 'pan-y' && getComputedStyle(pages).scrollSnapType.startsWith('y'), getComputedStyle(pages).scrollSnapType);
+await until('báo đã xem', () => __mock.viewed.join() === 'p0');
+pages.scrollTop = h * 2; await until('lướt sang bài khác', () => at() === 2 && !pages.children[2].querySelector('.waiting'));
+await until('caption ôm chữ', () => { const c = pages.children[2].querySelector('.post-caption').getBoundingClientRect(), p = pages.children[2].querySelector('.post-photo').getBoundingClientRect(); return c.width < p.width * 0.8 && c.left > p.left && Math.abs((c.left + c.right) / 2 - (p.left + p.right) / 2) < 2; });
+pages.scrollTop = h * 9; await wait(500); { const c = pages.children[9].querySelector('.post-caption').getBoundingClientRect(), p = pages.children[9].querySelector('.post-photo').getBoundingClientRect(); check('caption dài nằm gọn', c.left >= p.left && c.right <= p.right && c.top > p.top && c.bottom < p.bottom && c.height < 160, JSON.stringify([c, p])); }
+pages.scrollTop = h * 20; await until('tự tải bài cũ hơn', () => pages.querySelectorAll('.post:not(.tail)').length === 47); check('không nhảy bài khi tải thêm', at() === 20, at());
+const keep = pages.children[at()].dataset.id; __mock.feed.unshift({ ...__mock.feed[2], id: 'moi', canonical_uid: 'moi', user: 'uid-9', date: new Date().toISOString() }); await wait(400); $('feedReload').click();
+if (!await until('có bài mới vẫn đứng đúng bài', () => pages.children[at()]?.dataset.id === keep && at() === 21 && Math.abs(pages.scrollTop - 21 * h) < 2)) bad.push(JSON.stringify([keep, at(), pages.children[at()]?.dataset.id, pages.scrollTop / h, pages.children.length]));
+$('feedMode').click(); await until('lưới vẽ được ảnh nhỏ', () => document.querySelectorAll('.cell:not(.waiting):not(.broken)').length >= 12);
+check('lưới 4 cột', new Set([...document.querySelectorAll('.cell')].map(c => Math.round(c.getBoundingClientRect().left))).size === 4);
+$('feedWho').click(); await wait(300); [...document.querySelectorAll('.mate')].find(m => m.textContent.includes('Nguyệt Anh')).click(); await until('lọc một người', () => document.querySelectorAll('#feedGrid .cell').length === 11);
+$('feedClose').click(); await until('về màn chụp', () => document.body.dataset.screen === 'home' && $('feed').hidden && !$('home').style.transform);
+return JSON.stringify({ good: good.length, bad });
+"""
+
+final class Page: NSObject, WKNavigationDelegate {
+    func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) {
+        view.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+            switch result {
+            case .failure(let error): stop("lỗi JS: \((error as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? error.localizedDescription)")
+            case .success(let value):
+                guard let text = value as? String else { stop("không có kết quả") }
+                note(text)
+                exit(text.contains("\"bad\":[]") ? 0 : 1)
+            }
+        }
+    }
+    func webView(_ view: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { stop(error.localizedDescription) }
+    func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { stop(error.localizedDescription) }
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.regular)
+let settings = WKWebViewConfiguration()
+settings.mediaTypesRequiringUserActionForPlayback = []
+guard let mock = try? String(contentsOfFile: "tests/mock.js", encoding: .utf8) else { stop("không thấy tests/mock.js") }
+settings.userContentController.addUserScript(WKUserScript(source: mock, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+let page = Page()
+var window: NSWindow?
+let rules = "[{\"trigger\":{\"url-filter\":\"^https://\"},\"action\":{\"type\":\"block\"}}]"
+WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "chan", encodedContentRuleList: rules) { list, error in
+    guard let list = list else { stop("không chặn được mạng: \(String(describing: error))") }
+    settings.userContentController.add(list)
+    let view = WKWebView(frame: NSRect(x: 0, y: 0, width: 393, height: 800), configuration: settings)
+    view.navigationDelegate = page
+    window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: false)
+    window?.contentView = view
+    window?.makeKeyAndOrderFront(nil)
+    app.activate(ignoringOtherApps: true)
+    view.load(URLRequest(url: URL(string: "http://127.0.0.1:8799/index.html")!))
+}
+DispatchQueue.main.asyncAfter(deadline: .now() + 120) { stop("quá 120 giây") }
+app.run()

@@ -19,6 +19,42 @@
       say('m3', 'uid-me', '☕🥰', 39), say('m4', 'uid-3', '\u200b', 6, { reply_moment: 'mo1', thumbnail_url: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/m1?alt=media' }), say('m5', 'uid-3', 'Ảnh xinh quá trời luôn, lần sau rủ mình với nhé!', 5)] },
     c2: { peer: 'uid-0', unread: 0, seen: past(1400), messages: [say('n1', 'uid-me', 'Mai gửi mình file nha', 1500)] },
   };
+  /* Kho "history" của Locket: bài của bạn bè và của mình, mới nhất ở đầu. */
+  const store = (uid, name, kind = 'img') => `https://firebasestorage.googleapis.com/v0/b/locket-${kind}/o/users%2F${uid}%2Fmoments%2F${name}?alt=media&token=t`;
+  const overlay = (type, text, more = {}) => [{ overlay_type: 'caption', overlay_id: 'caption:' + type, alt_text: 'ALT ' + text, data: { type, text, text_color: '#FFFFFFE6', max_lines: 4, background: { material_blur: 'regular', colors: [] }, ...more } }];
+  const colors = (...list) => ({ background: { material_blur: 'regular', colors: list } });
+  const post = (id, user, minutes, more = {}) => ({ id, canonical_uid: id, user, date: past(minutes), thumbnail_url: store(user, id + '.webp'), md5: 'x', sent_to_all: true, sent_to_self_only: false, overlays: [], ...more });
+  const feed = window.__mock.feed = [
+    post('p0', 'uid-3', 4, { overlays: overlay('standard', 'Cà phê sáng với mấy bà bạn', { icon: { type: 'emoji', data: '🌸' }, ...colors('#FF9A9E', '#F6416C') }) }),
+    post('p1', 'uid-0', 26, { video_url: store('uid-0', 'p1.mp4', 'video') }),
+    post('p2', 'uid-5', 125, { overlays: overlay('music', 'Bó Hoa Buổi Sáng - Nhóm Thử Nghiệm', { icon: { type: 'image', data: 'https://is1.mzstatic.com/a.jpg' }, payload: { song_title: 'Bó Hoa Buổi Sáng', artist: 'Nhóm Thử Nghiệm' } }) }),
+    post('p3', 'uid-1', 190, { overlays: overlay('time', '10:24', { icon: { type: 'sf_symbol', data: 'clock.fill' } }) }),
+    post('p4', 'uid-me', 240, { sent_to_all: false, sent_to_self_only: true, overlays: overlay('standard', 'Chỉ mình mình xem', { ...colors('#4776E6', '#8E54E9') }) }),
+    post('p5', 'uid-8', 300, { overlays: overlay('weather', '31°C', { icon: { type: 'sf_symbol', data: 'cloud.sun.fill' }, ...colors('#56CCF2', '#2F80ED') }) }),
+    post('p6', 'uid-3', 1500, { overlays: overlay('review', '', { payload: { rating: 4, comment: 'Bún chả ngon xỉu' } }) }),
+    post('p7', 'uid-2', 1560, { caption: 'Caption kiểu cũ' }),
+    post('p8', 'uid-77', 1700),
+    post('p9', 'uid-6', 1810, { overlays: overlay('standard', 'Cuối tuần này cả nhà mình cùng nhau đi chơi thật xa rồi chụp thật nhiều ảnh gửi cho mọi người xem nhé, nhớ mang áo ấm', { icon: { type: 'emoji', data: '🧣' }, text_color: '#3B2A12E6', ...colors('#FFE29F', '#FFA99F') }) }),
+    ...Array.from({ length: 58 }, (_, i) => post('q' + i, ['uid-3', 'uid-0', 'uid-me', 'uid-5', 'uid-1', 'uid-8', 'uid-2'][i % 7], 3000 + i * 2100, i % 9 === 4 ? { video_url: store('uid-0', 'q' + i + '.mp4', 'video') } : i % 4 ? {} : { overlays: overlay('standard', 'Bài số ' + i, { icon: { type: 'emoji', data: '✨' } }) })),
+  ];
+  const broken = { id: 'hong', canonical_uid: 'hong', user: 'uid-3', date: past(200) }; // thiếu ảnh: phải bị bỏ qua
+  window.__mock.viewed = [];
+  const docOf = ({ id, ...row }) => ({ name: 'projects/locket-4252a/databases/locket/documents/history/uid-me/entries/' + id, fields: fieldsOf(row), createTime: row.date });
+  function history(url, o) {
+    if (flags.feedEmpty) return json(url.pathname.endsWith(':runQuery') ? [{ readTime: past(0) }] : {});
+    if (!url.pathname.startsWith('/v1/projects/locket-4252a/databases/locket/documents/history/uid-me')) return json({ error: { code: 403 } }, 403);
+    const rows = [...feed.slice(0, 3), broken, ...feed.slice(3)];
+    if (url.pathname.endsWith(':runQuery')) {
+      if (flags.feedQuery) return json([{ error: { code: flags.feedQuery, status: 'FAILED_PRECONDITION' } }], flags.feedQuery);
+      const q = JSON.parse(o.body).structuredQuery, who = q.where?.fieldFilter.value.stringValue;
+      if (q.from[0].collectionId !== 'entries' || q.orderBy[0].field.fieldPath !== 'date' || q.orderBy[0].direction !== 'DESCENDING') return json([{ error: { code: 400 } }], 400);
+      const list = rows.filter(r => !who || (r.user === who && !flags.feedFilterMiss)), after = q.startAt && list.findIndex(r => docOf(r).name === q.startAt.values[1].referenceValue && r.date === q.startAt.values[0].timestampValue) + 1;
+      return json(list.slice(after || 0, (after || 0) + q.limit).map(r => ({ document: docOf(r), readTime: past(0) })));
+    }
+    if (flags.feedList) return json({ error: { code: flags.feedList } }, flags.feedList);
+    const at = Number(url.searchParams.get('pageToken') || 0), size = Number(url.searchParams.get('pageSize'));
+    return json({ documents: rows.slice(at, at + size).map(docOf), ...(at + size < rows.length && { nextPageToken: String(at + size) }) });
+  }
   window.__testNative = {
     async request(o) {
       const url = new URL(o.url);
@@ -36,6 +72,10 @@
         const i = Number(uid.split('-')[1]);
         return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '' } : { uid, first_name: names[i], profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
       }
+      if (url.pathname.includes('/documents/history/')) { await new Promise(r => setTimeout(r, flags.slowFeed || 0)); return history(url, o); }
+      if (url.pathname === '/getLatestMomentV2') return flags.feedLatest ? json({ error: { message: 'x' } }, flags.feedLatest) : json({ result: { status: 200, data: (flags.feedEmpty ? [] : feed.slice(0, 8)).map(({ date, ...r }) => ({ ...r, date: { _seconds: Math.floor(Date.parse(date) / 1000), _nanoseconds: 0 } })) } });
+      if (url.pathname === '/markMomentAsViewed' && flags.viewedFails) return json({ error: {} }, flags.viewedFails);
+      if (url.pathname === '/markMomentAsViewed') { window.__mock.viewed.push(JSON.parse(o.body).data.moment_uid); return json({ result: { status: 200, data: {} } }); }
       if (url.hostname === 'firestore.googleapis.com') {
         const parts = url.pathname.split('/documents/')[1].split('/');
         if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });

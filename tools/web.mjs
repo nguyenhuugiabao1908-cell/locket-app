@@ -26,7 +26,7 @@ const put = (find, value) => {
   if (at < 0) throw new Error(`Không thấy đoạn cần thay trong index.html: ${find.slice(0, 80)}`);
   html = html.slice(0, at) + value + html.slice(at + find.length);
 };
-put(/<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(html)[0], `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://lrclib.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+put(/<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(html)[0], `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; media-src 'self' blob: mediastream: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; connect-src 'self' https://lrclib.net; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

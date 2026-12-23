@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' capacitor: https://lrclib.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; media-src 'self' blob: mediastream: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; connect-src 'self' capacitor: https://lrclib.net">
 <title>Khoảnh Khắc</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/effects.css">
@@ -39,6 +39,11 @@
   <symbol id="i-update" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></symbol>
   <symbol id="i-check" viewBox="0 0 32 32"><path d="m7 16.5 6 6L25 10"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="currentColor" fill-opacity=".22"><rect x="3.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2.2"/></g></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
 </svg>
 
 <div id="wall" aria-hidden="true"><div id="wallImage"></div></div>
@@ -95,8 +100,33 @@
     <button class="glass-btn" id="chatsOpen"><svg><use href="#i-chat"/></svg> Tin nhắn<b class="badge-dot" id="chatBadge" hidden></b></button>
     <button class="glass-btn" id="themeOpen"><svg><use href="#i-palette"/></svg> Theme</button>
   </div>
+  <button class="peek waiting" id="feedOpen" aria-label="Xem bài của bạn bè">
+    <span class="peek-shots" id="peekShots"></span>
+    <span class="peek-text"><strong id="peekName">Bài của bạn bè</strong><small id="peekNote">Đang tải…</small></span>
+    <span class="peek-go"><svg><use href="#i-up"/></svg></span><b class="badge-dot" id="feedBadge" hidden></b>
+  </button>
   <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
   <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-m4v" hidden>
+</section>
+
+<!-- Bài của bạn bè -->
+<section id="feed" class="screen" hidden aria-label="Bài của bạn bè">
+  <header class="topbar">
+    <button class="round" id="feedClose" aria-label="Về màn chụp"><svg><use href="#i-close"/></svg></button>
+    <button class="pill-btn" id="feedWho" aria-label="Chọn xem bài của ai"><svg><use href="#i-friends"/></svg><span id="feedWhoName">Tất cả bạn bè</span><svg class="caret"><use href="#i-down"/></svg></button>
+    <button class="round" id="feedReload" aria-label="Tải bài mới"><svg><use href="#i-flip"/></svg></button>
+  </header>
+  <div class="feed-body">
+    <div class="feed-pages" id="feedPages" tabindex="0" hidden></div>
+    <div class="feed-grid" id="feedGrid" hidden></div>
+    <div class="feed-state" id="feedState" role="status"></div>
+    <button class="feed-new" id="feedNew" hidden></button>
+  </div>
+  <div class="shutter-row feed-bar">
+    <button class="side" id="feedMode"><span class="tile"><svg><use href="#i-grid"/></svg></span><small>Lưới</small></button>
+    <button class="shutter mini" id="feedShutter" aria-label="Về màn chụp"><i></i></button>
+    <button class="side" id="feedChat"><span class="tile"><svg><use href="#i-chat"/></svg></span><small>Nhắn tin</small></button>
+  </div>
 </section>
 
 <!-- Chỉnh và gửi -->
@@ -244,6 +274,7 @@
   <i class="grabber"></i>
   <div class="account-card"><span class="account-avatar" id="menuAvatar">✦</span><div><strong id="accountName">Đang tải hồ sơ…</strong><small id="accountEmail"></small><small id="accountState"></small></div></div>
   <div class="menu-grid">
+    <button class="menu-tile wide" data-menu="feed"><span class="bubble c7"><svg><use href="#i-image"/></svg></span><span><strong>Bài của bạn bè</strong><small>Xem lại mọi khoảnh khắc đã gửi cho bạn</small></span><b class="badge-dot" id="feedMenuBadge" hidden></b></button>
     <button class="menu-tile" data-menu="theme"><span class="bubble c1"><svg><use href="#i-palette"/></svg></span>Theme</button>
     <button class="menu-tile" data-menu="booth"><span class="bubble c2"><svg><use href="#i-booth"/></svg></span>PhotoBooth</button>
     <button class="menu-tile" data-menu="history"><span class="bubble c3"><svg><use href="#i-clock"/></svg></span>Lịch sử đăng</button>
@@ -319,6 +350,11 @@
   <i class="grabber"></i>
   <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
   <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
+</aside>
+<aside class="sheet" id="feedSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2>Xem bài của ai?</h2></header>
+  <div class="mates" id="feedPeople"></div>
 </aside>
 <aside class="sheet tall" id="historySheet" hidden>
   <i class="grabber"></i>

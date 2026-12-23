@@ -48,13 +48,15 @@ async function learnBack(stream, alive) {
 }
 
 export function createCamera(video, { onStart = () => {}, onError = () => {}, onZoom = () => {} } = {}) {
-  let stream = null, request = 0;
+  let stream = null, request = 0, on = false;
   let zoom = 1, range = null, base = 1, digital = 1;   // zoom = base × phần cứng × digital
   let wanted = null, applying = false;
   const release = () => { stopAll(stream); stream = null; };
   const api = {
     facing: 'user',
     get ready() { return Boolean(stream && video.videoWidth); },
+    /** Đang bật hoặc đang mở dở. */
+    get on() { return on; },
     /** Đổi mỗi lần bật, tắt hoặc đổi camera; dùng để bỏ việc đang dở. */
     get token() { return request; },
     get zoom() { return zoom; },
@@ -63,6 +65,7 @@ export function createCamera(video, { onStart = () => {}, onError = () => {}, on
     get levels() { return [...(api.min < 1 ? [api.min] : []), 1, 2, ...(api.facing === 'user' ? [] : [3])]; },
     async start(keep = 1) {
       const mine = ++request, alive = () => mine === request;
+      on = true;
       release();
       applying = false;
       wanted = null;
@@ -94,6 +97,7 @@ export function createCamera(video, { onStart = () => {}, onError = () => {}, on
     },
     stop() {
       request++;
+      on = false;
       release();
       video.srcObject = null;
     },

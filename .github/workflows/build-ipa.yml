@@ -34,6 +34,11 @@ jobs:
         run: |
           swiftc tests/webkit-khung.swift -o /tmp/khung
           /tmp/khung khung-webkit.jpg
+      - name: Mở màn bài của bạn bè bằng WebKit
+        continue-on-error: true
+        run: |
+          swiftc tests/webkit-bai.swift -o /tmp/bai
+          /tmp/bai
       - uses: actions/upload-artifact@v4
         if: always()
         with:
