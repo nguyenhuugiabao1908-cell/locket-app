@@ -31,11 +31,11 @@ export function createRecorder(source, camera) {
       canvas.className = 'recording-canvas'; // Safari chỉ ghi đều khi canvas nằm trong trang
       document.body.append(canvas);
       const ctx = canvas.getContext('2d', { alpha: false });
-      let last = -100;
+      let due = 0;
       const paint = time => {
         job.frame = requestAnimationFrame(paint);
-        if (time - last < 30 || !camera.ready) return; // khoảng 30 hình mỗi giây; đang đổi camera thì giữ hình cũ
-        last = time;
+        if (time < due - 4 || !camera.ready) return; // trung bình 30 hình mỗi giây; đang đổi camera thì giữ hình cũ
+        due = Math.max(due + 1000 / 30, time);
         const view = camera.view(), side = Math.min(view.width, view.height);
         ctx.setTransform(camera.facing === 'user' ? -1 : 1, 0, 0, 1, camera.facing === 'user' ? SIDE : 0, 0);
         ctx.drawImage(source, view.x + (view.width - side) / 2, view.y + (view.height - side) / 2, side, side, 0, 0, SIDE, SIDE);

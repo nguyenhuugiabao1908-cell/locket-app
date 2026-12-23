@@ -60,6 +60,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Bạn bè (số lượng, danh sách, tải lại) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
+| Quay video tối đa 60 giây: giữ nút chụp, hoặc chọn **Quay** rồi bấm; đổi camera và zoom được khi đang quay | Màn chính |
 | Lịch sử đăng theo ngày, xóa từng lượt hoặc xóa tất cả | Nút Lịch sử |
 | PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
 | Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, hoặc chạm tên trong Bạn bè |

@@ -1,7 +1,7 @@
 {
- "build": 13,
+ "build": 14,
  "minNative": 2,
- "notes": "Chữ và đĩa trong video nhạc nét hơn, đoạn dài vẫn giữ cỡ đầy đủ",
+ "notes": "Quay video ngay trong app: giữ nút chụp, hoặc chọn Quay",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -545,8 +545,8 @@
   },
   {
    "path": "js/record.js",
-   "size": 4197,
-   "sha256": "e7e7b86e3c2ba503b2fb553bb5e6be8e5b0e5fbe1f3930389c0c3ebee7e6c3d9"
+   "size": 4220,
+   "sha256": "42e874bfd0ffb8c3b0061be22bb754b290e6b628ad238e2560b84726f8464f5e"
   },
   {
    "path": "js/store.js",
@@ -581,7 +581,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "d014a0c2bfcade19633acc47439622c95b1d881f9892f569dbe4ae54654348c4"
+   "sha256": "bd98aaba37fbdc4f53b27e56d79422a5385f085639fe778ed13edc2551eff7b5"
   }
  ]
 }
