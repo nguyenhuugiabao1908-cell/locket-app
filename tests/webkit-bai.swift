@@ -16,6 +16,12 @@ await until('mở app', () => !$('login').hidden);
 $('email').value = 'a@b.com'; $('password').value = 'dung-mat-khau'; $('loginButton').click();
 await until('đăng nhập', () => !$('home').hidden);
 await until('thẻ bài mới nhất', () => document.querySelectorAll('#peekShots canvas.ready').length === 3 && $('peekName').textContent === 'Nguyệt Anh');
+$('menuOpen').click(); await until('ô ảnh nhỏ trong Menu', () => !$('menuMini').classList.contains('loading') && $('menuMini').querySelector('.glance-words').textContent.includes('Cà phê') && $('menuMini').querySelector('.glance-streak').textContent === '12');
+document.querySelector('[data-menu=widget]').click(); await until('chọn khung', () => document.querySelectorAll('.glance-pick').length === 9 && !document.querySelector('.glance-pick .loading'));
+[...document.querySelectorAll('.glance-pick')].find(n => n.textContent.includes('Tai mèo')).click(); await until('khung hiện trên ảnh', () => { const cover = $('stageMini').querySelector('.glance-frame'); return cover.complete && cover.naturalWidth === 1000; });
+{ const all = $('stageMini').getBoundingClientRect(), shot = $('stageMini').querySelector('canvas').getBoundingClientRect(), words = $('stageMini').querySelector('.glance-words').getBoundingClientRect(), near = (a, b) => Math.abs(a - b) < 0.012;
+  check('ảnh nằm đúng ô của khung', near(all.width / all.height, 1) && near((shot.left - all.left) / all.width, 0.113) && near((shot.top - all.top) / all.height, 0.2315) && near(shot.width / all.width, 0.7741), JSON.stringify([all, shot])); check('caption nằm trong ô ảnh', words.width > 60 && words.right <= shot.right + 1 && words.bottom < shot.bottom && getComputedStyle($('miniFrames')).gridTemplateColumns.split(' ').length === 4, JSON.stringify(words)); }
+$('widgetDone').click();
 // Hai màn phải trượt dần: ghi lại vị trí theo từng nhịp vẽ. Máy bật "giảm chuyển động" thì app chủ ý chuyển ngay, nên giả như không bật để thử được.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, real = window.matchMedia.bind(window);
 window.matchMedia = query => (query.includes('reduced-motion') ? { matches: false } : real(query));

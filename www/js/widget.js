@@ -36,7 +36,7 @@ function looks() {
 }
 /** Gọi khi có bài mới, đổi tên, đổi khung. Chỉ vẽ chỗ đang mở. */
 export function paintWidget() {
-  if (!env.locket.loggedIn) return;
+  if (!env?.locket.loggedIn) return;
   const state = looks(), { post, who } = state;
   if (visible('menuSheet')) {
     menu.paint(state);
