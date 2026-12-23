@@ -2,7 +2,7 @@
 import { canvasOf } from './media.js';
 import { cssFont, fontById } from './fonts.js';
 import { wrap, inkWidth, pillPath } from './captext.js';
-import { SIDE, drawParticles } from './motion.js';
+import { SIDE, drawParticles, isPale } from './motion.js';
 
 export const TEXTS = [['fade', 'Mờ dần'], ['slide', 'Trượt lên'], ['type', 'Gõ chữ'], ['karaoke', 'Karaoke']];
 export const DISCS = [['vinyl', 'Đĩa than'], ['cd', 'Đĩa CD'], ['wave', 'Sóng nhạc']];
@@ -266,7 +266,7 @@ export function createPlayer(clip, options, style, photo) {
       if (config?.effect) {
         ctx.save();
         ctx.translate(x, top);
-        drawParticles(ctx, width, height, now, config);
+        drawParticles(ctx, width, height, now, config, false, isPale(style));
         ctx.restore();
       }
       if (left > 0) {

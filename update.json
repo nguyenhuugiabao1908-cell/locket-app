@@ -1,7 +1,7 @@
 {
- "build": 19,
+ "build": 20,
  "minNative": 2,
- "notes": "Ô ảnh nhỏ của bạn bè trong Menu với 8 khung, và xem được ai đã xem, ai thả cảm xúc vào bài của bạn. App iPhone có thêm tiện ích màn hình chính (cần cài IPA mới).",
+ "notes": "Thêm 30 mẫu PhotoBooth, 15 khung caption và 13 hiệu ứng kiểu mềm mại, có cả Noel và Tết. Chụp PhotoBooth thấy luôn khung trên hình, và PhotoBooth dùng được hiệu ứng.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -17,6 +17,36 @@
    "path": "booth/bien-4.webp",
    "size": 98302,
    "sha256": "0558f13c6e9d9dbc11e83a6149b143b291c4fb20e2350f055575c4b6d2d4547a"
+  },
+  {
+   "path": "booth/bongbong-2.webp",
+   "size": 79880,
+   "sha256": "2420074b77aa1eb5341aa08b62c8ef1ebf5a8d17316488e064800dcef99ff06e"
+  },
+  {
+   "path": "booth/bongbong-3.webp",
+   "size": 97612,
+   "sha256": "2ade2d6f5f01b27bde705402ca8db163299c0200c666ee0632a5b48f7b30199a"
+  },
+  {
+   "path": "booth/bongbong-4.webp",
+   "size": 124900,
+   "sha256": "33df70a7c7f8262752ca4b6db6cd671342cc16fd44e56550919260df908962fb"
+  },
+  {
+   "path": "booth/cotich-1.webp",
+   "size": 58842,
+   "sha256": "2ef690005538d9c3687e587c4e2d588b82ea4e31cd1c218ba5b94c009fa6ec49"
+  },
+  {
+   "path": "booth/cotich-2.webp",
+   "size": 58602,
+   "sha256": "4e88175a2a4f8962e235bc34bd6dc86bb04103cc9e5aa2aa2686fa77dd55c27f"
+  },
+  {
+   "path": "booth/cotich-3.webp",
+   "size": 61566,
+   "sha256": "cd430bd0aef750cb3fd6e4a121acd82b70ea44094fd0d3f6ff020ef25f97b6b3"
   },
   {
    "path": "booth/cung-1.webp",
@@ -49,6 +79,36 @@
    "sha256": "97a28d31fccbcd2e0484d2e8ebe24aa1642bb42ea3fb94b1a2628cd76454efa7"
   },
   {
+   "path": "booth/gaubong-1.webp",
+   "size": 83468,
+   "sha256": "39303a80b821f6004d69ae09bad81691137aa2413f94129a489b02722a062b8a"
+  },
+  {
+   "path": "booth/gaubong-2.webp",
+   "size": 59500,
+   "sha256": "aad7451d87870d7c7478ef1a43d33615760f274db93c5f2920e129becfc77bc5"
+  },
+  {
+   "path": "booth/gaubong-4.webp",
+   "size": 68970,
+   "sha256": "539b20d1c8dd1b8689283e456e5bf63997e11ad2e938055b8cee3e3bc8329d52"
+  },
+  {
+   "path": "booth/lenam-1.webp",
+   "size": 118286,
+   "sha256": "1f2ef468f65b9c8631f5da4fe30188dfedbd230c25eec5e59e443f8abdc42974"
+  },
+  {
+   "path": "booth/lenam-2.webp",
+   "size": 86896,
+   "sha256": "f8dbe2f96afddbc9550d378d15767bd70936353bb2cf9fe0e37e1b63adbf7753"
+  },
+  {
+   "path": "booth/lenam-4.webp",
+   "size": 94792,
+   "sha256": "8a843c7702b960cf665c5d65cac6e408b30c820782e825d8989c8bcf32ada137"
+  },
+  {
    "path": "booth/long-1.webp",
    "size": 59760,
    "sha256": "e62814b7157d165b354a41d8762f33b63b4aea3e5e21b9a965ed51f93645a199"
@@ -79,6 +139,41 @@
    "sha256": "89dd4a7bf66a575c85c07512aa08da8bbc1799d616451b6cb54339d1eaea5b86"
   },
   {
+   "path": "booth/nammoi-1.webp",
+   "size": 68304,
+   "sha256": "53ed714f4801c090e595af5de0fb635b7fcdbe4d8b953a8016d86cc01a5fa186"
+  },
+  {
+   "path": "booth/nammoi-3.webp",
+   "size": 76046,
+   "sha256": "6ec0c30103374702eee03b6f878b5c691e92525326b8733b6d74e0986de6e839"
+  },
+  {
+   "path": "booth/nammoi-4.webp",
+   "size": 82324,
+   "sha256": "6cd173c87228e20ae73b0c80eb8dbf21ec934c022279e81d1ab3c176901ce044"
+  },
+  {
+   "path": "booth/nhatky-3.webp",
+   "size": 63398,
+   "sha256": "bad2fc76fcc7cee09cd34037a3a50d6055bef3a68c8afdd14ffa8564a2df636a"
+  },
+  {
+   "path": "booth/nhatky-4.webp",
+   "size": 74676,
+   "sha256": "5b7da2595e684bfce2efaeb7b69c56e359d25b32dc3e904c8a36d1716a23e7ba"
+  },
+  {
+   "path": "booth/nhatky-6.webp",
+   "size": 78952,
+   "sha256": "5f18eaf92fa8428b9697cb83e91168790e519095bba54aa38712b2d72ebff3cb"
+  },
+  {
+   "path": "booth/nho.webp",
+   "size": 382272,
+   "sha256": "44b95a8ae138871f2df95667d757eab39817d43ccedbc1809e1df53206306958"
+  },
+  {
    "path": "booth/noel-1.webp",
    "size": 77212,
    "sha256": "a8d81784da7a5931423491ff0a2faa80f953d271009c93cbaae9a9029a2566e5"
@@ -92,6 +187,36 @@
    "path": "booth/noel-4.webp",
    "size": 95576,
    "sha256": "d04b0c2a9e5d29a0ed523f057e50b393c62425d48ac4cbc11cf07e3a686cbd0c"
+  },
+  {
+   "path": "booth/noelmem-1.webp",
+   "size": 87874,
+   "sha256": "5ee448c71a600951db70fe7b43eb67bc543fc575edf5c4560e5d6573c6a01186"
+  },
+  {
+   "path": "booth/noelmem-3.webp",
+   "size": 88042,
+   "sha256": "ccd12371d3e7955f1c5a55087e4daaa04921e547ba07f5a8d14e84a2b712f6f3"
+  },
+  {
+   "path": "booth/noelmem-4.webp",
+   "size": 83514,
+   "sha256": "361063ced72cbedad105c85702432a255a9a100c78bec1952221d36c54488121"
+  },
+  {
+   "path": "booth/nohong-1.webp",
+   "size": 79046,
+   "sha256": "69ad89b4e05749ac5f3384a130d92c50c9b25a167927c1fbc63c1ac984ab9321"
+  },
+  {
+   "path": "booth/nohong-3.webp",
+   "size": 75802,
+   "sha256": "d94e3e956266732c6673f8afe860efdb62319112fef2e3adbffee3c5e984be78"
+  },
+  {
+   "path": "booth/nohong-4.webp",
+   "size": 67692,
+   "sha256": "80e4cf3c1a3581a7dd53ec50c5efbde1f343eda1c49448cfcab122484408d9e9"
   },
   {
    "path": "booth/tet-1.webp",
@@ -109,6 +234,21 @@
    "sha256": "3b3ac5efad4b0b0a4f716ed903e038115be9cdb01ad561c39e50989e783cc6b9"
   },
   {
+   "path": "booth/tetmem-1.webp",
+   "size": 76516,
+   "sha256": "a3f7eaaa2dff2038b9bec2f7ae13d9617c2822390fa16fced06cf799c647df20"
+  },
+  {
+   "path": "booth/tetmem-2.webp",
+   "size": 70158,
+   "sha256": "ee842b15f5156a9110a20b004b43e0c86332302130456302e3341d93662bd512"
+  },
+  {
+   "path": "booth/tetmem-4.webp",
+   "size": 66774,
+   "sha256": "fbfa7c493f2050cab878918bb636e7f207a29ea12da3d053c1db7f7acdcc497d"
+  },
+  {
    "path": "booth/trang-1.webp",
    "size": 61914,
    "sha256": "e3a2e10e9edb36da9c18a186945176e541acbaf973a791e8fe01ecdff6544094"
@@ -124,9 +264,24 @@
    "sha256": "a63627869c00be58af39e326a865e7c9ddc8dc2db01aa4416eebdff81755fa3b"
   },
   {
+   "path": "booth/vuonhoa-1.webp",
+   "size": 75460,
+   "sha256": "26f6ae56be2b68359ed0f11ff1fa58e241e280d4e76f3cc761e29082bed1ea79"
+  },
+  {
+   "path": "booth/vuonhoa-2.webp",
+   "size": 56460,
+   "sha256": "d0bb5afa6c60970e80ea6c88a7b18d6a297a9bf109ec84fea5c436ecc73cf8e5"
+  },
+  {
+   "path": "booth/vuonhoa-4.webp",
+   "size": 63890,
+   "sha256": "78689563be3ef02fe77fb65fe76a6221eb7174b99ed06164f5b827cb4b78ecf9"
+  },
+  {
    "path": "css/app.css",
-   "size": 65449,
-   "sha256": "61939471166c1c79e0028bf24645c95036ab432d978144e785519b384ca2a0f1"
+   "size": 66379,
+   "sha256": "416f2db0babd7b1608cdd3303335f58b31f47df6e2e0d535d402d3379663b31f"
   },
   {
    "path": "css/effects.css",
@@ -284,104 +439,9 @@
    "sha256": "accb1e4c0f19ef418dfaea5be90f24cd667ec299164b3ce68a5b3fd884cbe82f"
   },
   {
-   "path": "img/kc/canh.webp",
-   "size": 20758,
-   "sha256": "150b3caf9ac7055c357bc4ae2a1aef9c52bfbfc6c9f7fb2464a55a6040de97a4"
-  },
-  {
-   "path": "img/kc/chan.webp",
-   "size": 3674,
-   "sha256": "aba05a60be7020b378478226fb019e335f2af3404d31338a2958489cd71ad992"
-  },
-  {
-   "path": "img/kc/dao.webp",
-   "size": 6592,
-   "sha256": "a5e7046a62a21ae5585e710f08b3a7dd17fede1c9237baf5bf53a8706de2a392"
-  },
-  {
-   "path": "img/kc/len.webp",
-   "size": 7842,
-   "sha256": "fc84f28272351cd4e50c50c373dce38eff045561fe73b374bcb564ac015f508a"
-  },
-  {
-   "path": "img/kc/mai.webp",
-   "size": 6914,
-   "sha256": "988fea4232de1a5accb92092ba2c66d3bcf65ee160ccba77cb952fa02eb5727a"
-  },
-  {
-   "path": "img/kc/may.webp",
-   "size": 1378,
-   "sha256": "578d82d21cf732ec5e13b5d2236bd8a0cfa659ef6a09773b49f223257f2e35cb"
-  },
-  {
-   "path": "img/kc/meo.webp",
-   "size": 13352,
-   "sha256": "d004e2283b4ce6298061bde82bfdb35accfcaf6f1c46cbbe2a7e5913ee5029b3"
-  },
-  {
-   "path": "img/kc/meo2.webp",
-   "size": 13000,
-   "sha256": "15c06eeef9ddfc2d8f05137e84690b9a5839749a730700be0c06d8aa8516ecb6"
-  },
-  {
-   "path": "img/kc/mu.webp",
-   "size": 9146,
-   "sha256": "5a5f3540e838da6be6537f52b5eb8460be6604b95247aeb4b77e87a15b44292c"
-  },
-  {
-   "path": "img/kc/nguoituyet.webp",
-   "size": 13058,
-   "sha256": "f0c5deb3b229bd2c8a4b3fa74ed111e832b07a0eb1a8097fbd76cf6ddd63294e"
-  },
-  {
-   "path": "img/kc/nha.webp",
-   "size": 3806,
-   "sha256": "36939ca65c520d706a77e51bd098f91124e732bb83cadff56194389fb56ec356"
-  },
-  {
-   "path": "img/kc/nhua.webp",
-   "size": 7652,
-   "sha256": "3c299c168f0d52b6c75d576d009867854e8a5ddea7167cccfaae0e28a8187be1"
-  },
-  {
-   "path": "img/kc/no.webp",
-   "size": 14586,
-   "sha256": "94eb04595422f3d336fb6304eb369002e08c41770198b30ffff6de8387af48c2"
-  },
-  {
-   "path": "img/kc/qua.webp",
-   "size": 6990,
-   "sha256": "f7584be89ddc6af3d979b49c5587bb1d2f38476ca13cac0a3eaed27518de62e3"
-  },
-  {
-   "path": "img/kc/sao.webp",
-   "size": 5958,
-   "sha256": "2fbf50efaab4345e2a03f17470b7ca55d25aa270a4d4809c9b3d440ad5d335cf"
-  },
-  {
-   "path": "img/kc/thoi.webp",
-   "size": 6110,
-   "sha256": "1fd984137fb07718a88697a22abf6150f2dfdd029c1a9674429da1baf24de7e2"
-  },
-  {
-   "path": "img/kc/thong.webp",
-   "size": 25450,
-   "sha256": "db16e1f375964002b385d683aac394bfe2ec2e25cb3b9af847fb3a359739157e"
-  },
-  {
-   "path": "img/kc/tim.webp",
-   "size": 4038,
-   "sha256": "4b6d61391bb3629f87047b6c18426ee065fbd53f135aa3bb31161400c80eeff8"
-  },
-  {
-   "path": "img/kc/tua.webp",
-   "size": 3836,
-   "sha256": "9dbae1aa767fb7327dc54e06834585e506ca0f8bc976c7e549dba9344cc481eb"
-  },
-  {
-   "path": "img/kc/xu.webp",
-   "size": 4248,
-   "sha256": "d1c72500ecacfe6d349f2df0d3402de2fb1cb2c74a007f87a9e9b2319a156ca0"
+   "path": "img/kc.webp",
+   "size": 498892,
+   "sha256": "abc69a9b7ff316af61b1649d5cbec00d26b52f10491fd72962478ad27f8f7050"
   },
   {
    "path": "img/login.jpg",
@@ -560,13 +620,13 @@
   },
   {
    "path": "index.html",
-   "size": 46666,
-   "sha256": "e733753afb004ae599cc0949b5c30bf91ca9c25e232cf0285b1748ae3bb7c3ad"
+   "size": 46805,
+   "sha256": "9b8b4b1d63a64a977c56286d2139d3edfb2220e5bc92670f1b922f5e704c3296"
   },
   {
    "path": "js/app.js",
-   "size": 62842,
-   "sha256": "bb011557e828b9a3795a83213bf787dcb3e21daaad8e0e999d382874ada14902"
+   "size": 63325,
+   "sha256": "b9e20121f85ce31de0637cb1f05b69f17f9a88a7513c85079edd9e6f70391e6e"
   },
   {
    "path": "js/audience.js",
@@ -575,8 +635,13 @@
   },
   {
    "path": "js/booth.js",
-   "size": 16212,
-   "sha256": "b4b1a374dd9bfd4af76286e1938847361edeb8a7efa6d56b77ae7b0d0ce8ad99"
+   "size": 18758,
+   "sha256": "f98eac7f19ba9ac114df5ee4a5d9608a86829df322353c78a73f90f8c991fd42"
+  },
+  {
+   "path": "js/boothlist.js",
+   "size": 1845,
+   "sha256": "b51085629298468ac5b68b68cdb220137bd8356f50f33aa6c8596e3c1e02e5c1"
   },
   {
    "path": "js/bridge.js",
@@ -590,8 +655,23 @@
   },
   {
    "path": "js/capframes.js",
-   "size": 46487,
-   "sha256": "3920be8d2545894fdce5e54a8247c493ac04d556c8a4188c7213fe880754fec9"
+   "size": 37550,
+   "sha256": "cf3e785087145b7af3abb07865b40ac43f98b5b4c51792a64b70c51e1c556f2b"
+  },
+  {
+   "path": "js/capkit.js",
+   "size": 12195,
+   "sha256": "4d07cea7c6b1a3212854aeca7c686a6b205f0c5d6cf6012858813dbe09824994"
+  },
+  {
+   "path": "js/caple.js",
+   "size": 12839,
+   "sha256": "8d4228ada447b5df98dbac956def8ffdcfa5c743bf39c5a0265493c94a68d7fa"
+  },
+  {
+   "path": "js/capsoft.js",
+   "size": 53806,
+   "sha256": "ef996c5846f41aff0a657b5227560c41383ac2399de73f9f436ea9b762047b0d"
   },
   {
    "path": "js/captext.js",
@@ -620,8 +700,13 @@
   },
   {
    "path": "js/frames.js",
-   "size": 5514,
-   "sha256": "15d1b1d1a2c8ba4686717ad5bb7a107738607a952d803610f70e93f410c9b852"
+   "size": 9766,
+   "sha256": "03d9dec0baebffe6d8a4b194e639b73afe88ab614a31d38932df9f250ff7a91e"
+  },
+  {
+   "path": "js/kcmap.js",
+   "size": 3082,
+   "sha256": "7a500e9b30f7a148af755855aba89770d545fcb12fa5b3ff93fdfe4699240c67"
   },
   {
    "path": "js/locket.js",
@@ -645,8 +730,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 12264,
-   "sha256": "616fe6bed155576872c4be7dfbddc14a4505a74b31e35f64cd54ff0283dec6f5"
+   "size": 13846,
+   "sha256": "c5786c5786204fe7b04e15811c9b72427762ea90447d80985b405be34fba26e0"
   },
   {
    "path": "js/music.js",
@@ -660,8 +745,8 @@
   },
   {
    "path": "js/player.js",
-   "size": 14055,
-   "sha256": "78945f96d06843b42ed1d56ba507365879191aa8dc7a3e3874cd38a80ed8eaf9"
+   "size": 14085,
+   "sha256": "8a986e022e0450a6ace8ad61516c8104d12c2d91c49eefb19fb7ca6c12e60db3"
   },
   {
    "path": "js/presets.js",
@@ -697,6 +782,11 @@
    "path": "js/save.js",
    "size": 1058,
    "sha256": "9a76682b1519709674330e8d4c77b2679d835695e79a11574653b76886d4ec07"
+  },
+  {
+   "path": "js/softfx.js",
+   "size": 22259,
+   "sha256": "a0942846afdcd8b1fad77ff3d357653f46e222fd018f4d9631e0a96d3d1eb00b"
   },
   {
    "path": "js/store.js",
@@ -826,7 +916,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "2fa0728454b5fa5fcf75be9e6ee452e3bdeba68bac1aabf14ed7ef2f1dc6ec46"
+   "sha256": "8e7c39ae23097eac80783708f6323070e82085861fb44e982a5eb061c05b4390"
   }
  ]
 }

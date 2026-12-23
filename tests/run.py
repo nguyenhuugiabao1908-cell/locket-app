@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, nhac, quay, tienich
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, mau, nhac, quay, tienich
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -182,6 +182,7 @@ async def main():
         w=await m('({f:__mock.lastWriter.frames,s:__mock.lastWriter.sample[45]})'); open('/tmp/fx-frame.jpg','wb').write(base64.b64decode(w['s'])); check(w['f']==150,'hiệu ứng rơi cả ảnh không cần caption'); await press('Tuyệt vời')
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#fonts [data-font=""]')
         await page.click('[data-tab=motion]'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects button:has-text("Tắt")')
+        await khung.effects(page,m,shot,check)
         await khung.run(page,m,shot,check,press,wait_title)
         await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
@@ -214,18 +215,16 @@ async def main():
         else: print('SKIP video (không có ffmpeg)')
         # photobooth
         await page.click('#boothOpen'); await page.wait_for_selector('#boothCatalog button'); await page.wait_for_timeout(500); await shot('booth')
-        check(await page.locator('#boothCatalog button').count()==24,'24 khung')
-        sizes=await m('''(async()=>{const f=await import('./js/frames.js'),out=[];for(const [t] of f.THEMES)for(const [n] of f.LAYOUTS){const i=new Image();i.src=`booth/${t}-${n}.webp`;await i.decode();const r=f.readFrame(i).rectangles;out.push(r.length===n&&r.every(q=>q[2]>400&&q[3]>380))}return out})()''')
-        check(len(sizes)==24 and all(sizes),'dò đúng ô ảnh trong cả 24 khung')
+        await mau.run(page,m,check)
         await page.set_input_files('#frameInput','/tmp/khung-toi.png'); await page.wait_for_selector('#boothMine button:has-text("3 ô ảnh")'); check(True,'thêm khung của tôi')
         await page.set_input_files('#frameInput','/tmp/wide.jpg'); await wait_title('Chưa dùng được khung này'); await press('Đóng')
         await page.set_input_files('#frameInput','/tmp/khung-trang.png'); await page.wait_for_selector('#boothMine button:has-text("2 ô ảnh")'); check(True,'khung có ô trắng cũng dùng được')
-        await page.locator('#boothMine').scroll_into_view_if_needed(); await shot('booth-mine')
+        await page.evaluate('document.getElementById("booth").scrollTop=0'); await page.click('#boothJump'); await page.wait_for_timeout(1300); check(await m('(()=>{const r=document.getElementById("boothMine").getBoundingClientRect();return r.top>60&&r.top<innerHeight-80})()'),'nút trên cùng nhảy tới Khung của tôi'); await shot('booth-mine')
         await page.click('#boothMine button:has-text("3 ô ảnh")'); await page.wait_for_selector('#boothCam:not([hidden])'); check(await page.text_content('#camTitle')=='Ảnh 1/3','chụp với khung của tôi')
         await page.set_input_files('#boothInput','/tmp/p0.png'); await page.wait_for_function('()=>document.getElementById("camTitle").textContent==="Ảnh 2/3"'); await page.click('#camClose'); await page.click('#frameDelete'); await press('Xóa'); await page.wait_for_function('()=>document.querySelectorAll("#boothMine button").length===2'); check(True,'xóa khung của tôi')
         # chụp từng ô, có bước xác nhận
-        await page.click('#boothCatalog button >> nth=1'); await page.wait_for_selector('#boothCam:not([hidden])'); await page.wait_for_timeout(900); await shot('cam-tall')
-        r=await m('(()=>{const a=document.getElementById("camFrame").getBoundingClientRect();return a.width/a.height})()'); check(abs(r-428/878)<.02,f'khung ngắm đúng tỉ lệ ô dọc ({r:.2f})')
+        await page.click('#boothCatalog h4:has-text("Nơ hồng") + .booth-grid button >> nth=1'); await page.wait_for_selector('#boothCam:not([hidden])'); await page.wait_for_timeout(900); await shot('cam-tall')
+        r=await m('(()=>{const a=document.getElementById("camFrame").getBoundingClientRect(),c=document.getElementById("camCover"),d=c.getContext("2d").getImageData(0,0,c.width,c.height).data,at=(x,y)=>d[(Math.round(y*(c.height-1))*c.width+Math.round(x*(c.width-1)))*4+3];return [a.width/a.height,at(.5,.6),at(.5,.01)]})()'); check(abs(r[0]-542/874)<.02,f'khung ngắm đúng tỉ lệ ô dọc ({r[0]:.2f})'); check(r[1]<20 and r[2]>200,f'khung ngắm phủ đúng phần nơ che lên ảnh {r}')
         await page.click('#camClose'); check(await page.locator('#boothLibrary').is_visible(),'chưa chụp gì thì quay lại danh sách khung')
         await page.click('#boothCatalog button >> nth=0'); await page.wait_for_function('()=>document.getElementById("camVideo").videoWidth>0'); await page.wait_for_timeout(300); await shot('cam-1')
         await page.click('#camShutter'); await page.wait_for_selector('#camReview:not([hidden])'); await shot('cam-review')
@@ -252,7 +251,14 @@ async def main():
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
         await page.click('[data-tab=frame]'); await khung.pick(page,'den'); await shot('booth-khung')
-        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth dùng được khung chuyển động'); await press('Tuyệt vời')
+        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth dùng được khung chuyển động'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+        await page.click('[data-tab=frame]'); await khung.pick(page,''); await page.click('[data-tab=motion]'); check(await page.locator('#effects [data-effect=timbay]').is_enabled(),'PhotoBooth chọn được hiệu ứng'); await page.click('#effects [data-effect=timbay]'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(600); await shot('booth-hieuung'); n=await m('__mock.lastWriter.frames=0'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth có hiệu ứng thì gửi dạng video 5 giây'); await press('Tuyệt vời')
+        # khung hình lạ: trái tim, bong bóng, ảnh nghiêng
+        await page.click('#boothOpen'); await page.click('#boothBack'); pick=lambda name,k: page.click(f'#boothCatalog h4:has-text("{name}") + .booth-grid button >> nth={k}')
+        await pick('Nơ hồng',2); await page.wait_for_function('()=>document.getElementById("camVideo").videoWidth>0'); await page.wait_for_timeout(500); await shot('cam-tim'); await page.set_input_files('#boothInput','/tmp/p1.png'); await page.wait_for_selector('#booth:not([hidden])'); near,rim=await m('(()=>{const c=document.createElement("canvas");c.width=c.height=1080;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(document.getElementById("boothCanvas"),0,0);return [[300,420],[130,900]].map(([a,b])=>[...x.getImageData(a,b,1,1).data])})()'); check(near[0]<30 and near[2]>120 and rim[0]>200 and rim[2]>180,f'ảnh nằm trong trái tim, góc ngoài vẫn là khung {near} {rim}'); await shot('booth-tim'); await page.click('#boothBack')
+        await pick('Nhật ký',0); await page.wait_for_selector('#boothCam:not([hidden])')
+        for i in range(4): await page.set_input_files('#boothInput',f'/tmp/p{i}.png'); await page.wait_for_timeout(200)
+        await page.wait_for_selector('#booth:not([hidden])'); await page.click('#boothSlots button:nth-child(1)'); await page.evaluate('()=>{const z=document.getElementById("boothZoom");z.value=2;z.oninput()}'); box=await page.locator('#boothCanvas').bounding_box(); q=box['width']/1080; before=await m('document.getElementById("boothCanvas").toDataURL()'); await page.mouse.move(box['x']+280*q,box['y']+300*q); await page.mouse.down(); await page.mouse.move(box['x']+340*q,box['y']+330*q,steps=4); await page.mouse.up(); check(before!=await m('document.getElementById("boothCanvas").toDataURL()'),'kéo căn ảnh trong ô nghiêng'); await shot('booth-nhatky'); await page.click('#boothDeleteAll'); await press('Xóa tất cả ảnh'); await page.click('#boothBack'); await page.click('#boothClose')
         # lịch sử
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')

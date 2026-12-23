@@ -1,8 +1,8 @@
-"""Kiểm tra tab Khung: khung có hình cho caption, đứng yên và chuyển động. Dùng chung cho run.py và web.py."""
+"""Kiểm tra tab Khung (khung có hình cho caption, đứng yên và chuyển động) và các hiệu ứng mềm. Dùng chung cho run.py và web.py."""
 import base64, io, json, re, sys
 from pathlib import Path
 from PIL import Image, ImageChops
-FRAMES=['thong','den','qua','cau','lixi','cuon','meo','may']
+FRAMES=['santa','tuanloc','nolua','tho','gau','vit','hoa','banh','thu','len','tra','bong','phao','decon','longden','thong','den','qua','cau','lixi','cuon','meo','may']
 INK='''()=>{const o=window.__muc||=Object.assign(document.createElement('canvas'),{width:1080,height:1080}),x2=o.getContext('2d',{willReadFrequently:true});x2.clearRect(0,0,1080,1080);x2.drawImage(document.getElementById('pillCanvas'),0,0);const d=x2.getImageData(0,0,1080,1080).data;let l=1080,t=1080,r=-1,b=-1,sum=0;
  for(let y=0;y<1080;y+=2)for(let x=0;x<1080;x+=2){const i=(y*1080+x)*4;if(d[i+3]>24){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;sum=(sum*31+d[i]+d[i+1]*3+d[i+2]*7)%1000000007}}return {l,t,r,b,sum}}'''
 async def pick(page,name):
@@ -14,8 +14,8 @@ async def run(page,m,shot,check,press,wait_title):
     colors=lambda: m('[getComputedStyle(document.getElementById("startDot")).backgroundColor,getComputedStyle(document.getElementById("endDot")).backgroundColor,getComputedStyle(document.getElementById("pill")).color]')
     look=await colors(); plain=await m(INK); await page.click('[data-tab=frame]'); await page.wait_for_timeout(900); await shot('khung-0')
     cols=await m('new Set([...document.querySelectorAll("#frames button")].map(b=>Math.round(b.getBoundingClientRect().left))).size'); wide=await m('(()=>{const p=document.querySelector(".panels");return p.scrollWidth<=p.clientWidth+1&&p.scrollHeight>p.clientHeight})()')
-    check(await page.locator('#frames button').count()==9 and cols==4 and wide,'8 khung và mặc định, 4 cột, lướt xuống'); check(await page.locator('#frameMove button').first.is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true','chưa chọn khung thì chưa bật Chuyển động')
-    drawn=await m('''(async()=>{const p=document.querySelector('.panels'),out=[];for(const c of document.querySelectorAll('#frames canvas')){c.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,140));const o=Object.assign(document.createElement('canvas'),{width:c.width,height:c.height}),x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;out.push(n/(c.width*c.height))}p.scrollTop=0;return out})()'''); check(len(drawn)==9 and min(drawn)>.08,'thẻ khung nào cũng có hình xem trước khi lướt tới')
+    order=await m('[...document.querySelectorAll("#frames button")].map(b=>b.dataset.frame)'); check(order==['',*FRAMES] and cols==4 and wide,'23 khung và mặc định, 4 cột, lướt xuống'); check(await page.locator('#frames .is-new').count()==15,'15 khung mới có chấm đánh dấu'); even=await m('[...document.querySelectorAll("#frames button")].map(b=>Math.round(b.getBoundingClientRect().height))'); check(len(set(even))==1,f'tên khung nằm gọn một dòng, thẻ cao bằng nhau {set(even)}'); check(await page.locator('#frameMove button').first.is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true','chưa chọn khung thì chưa bật Chuyển động')
+    drawn=await m('''(async()=>{const p=document.querySelector('.panels'),out=[];for(const c of document.querySelectorAll('#frames canvas')){c.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,140));const o=Object.assign(document.createElement('canvas'),{width:c.width,height:c.height}),x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;out.push(n/(c.width*c.height))}p.scrollTop=0;return out})()'''); check(len(drawn)==24 and min(drawn)>.08,'thẻ khung nào cũng có hình xem trước khi lướt tới')
     # từng khung: có hình, nằm gọn trong ảnh, chuyển động thật; đứng yên thì không nhúc nhích
     seen=set(); bad=[]
     for f in FRAMES:
@@ -23,7 +23,7 @@ async def run(page,m,shot,check,press,wait_title):
         await page.click('#frameMove button[data-alive=""]'); await page.wait_for_timeout(120); c=await m(INK); await page.wait_for_timeout(260); d=await m(INK); await page.click('#frameMove button[data-alive="1"]')
         seen.add(c['sum']); inside=all(k['l']>2 and k['t']>2 and k['r']<1076 and k['b']<1076 for k in (a,b,c))
         if not(a['sum']!=b['sum'] and c==d and c['b']-c['t']>plain['b']-plain['t'] and inside): bad.append((f,a,b,c,d))
-    check(not bad and len(seen)==8,f'8 khung khác nhau, chuyển động thật, đứng yên thì đứng yên {bad[:1] or ""}')
+    check(not bad and len(seen)==23,f'23 khung khác nhau, chuyển động thật, đứng yên thì đứng yên {bad[:1] or ""}')
     # caption dài vẫn gọn trong ảnh
     await page.click('[data-tab=text]'); await page.fill('#caption','Cuối tuần này cả nhà mình cùng nhau đi chơi thật xa rồi chụp thật nhiều ảnh gửi cho mọi người xem nhé '*3); await page.click('[data-tab=frame]'); bad=[]
     for f in FRAMES:
@@ -49,6 +49,24 @@ async def run(page,m,shot,check,press,wait_title):
     await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]'); await pick(page,''); await page.wait_for_timeout(200); check(await colors()==look and await page.get_attribute('#fonts [data-font=""]','aria-pressed')=='true','bỏ khung thì trả lại màu và phông cũ')
     await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent(); check(post['overlays'] and post['overlays'][0]['data']['text']=='Đi chơi cuối tuần' and 'video_url' not in post,'caption mặc định vẫn gửi như cũ'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
 
+async def effects(page,m,shot,check):
+    """Đang ở màn chỉnh sửa, có caption mặc định. Hiệu ứng mới: có hình, chuyển động, chạy lặp khít 5 giây ở mọi mức tốc độ, thấy được cả trên nền nhạt."""
+    await page.click('[data-tab=motion]'); await page.wait_for_timeout(500); await shot('fx-0'); n=await page.locator('#effects button').count(); fresh=await page.locator('#effects .is-new').count(); high=await m('[...new Set([...document.querySelectorAll("#effects button")].map(b=>Math.round(b.getBoundingClientRect().height)))]')
+    check(n==28 and fresh==13 and len(high)==1,f'27 hiệu ứng và Tắt, 13 cái mới có chấm đánh dấu, thẻ cao bằng nhau {n} {fresh} {high}')
+    r=await m('''(async()=>{const M=await import('./js/motion.js'),bad=[],c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+      const snap=(id,w,h,t,cfg,full,pale)=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h}x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle=pale?'#fff4f6':'#8a6fd0';x.fillRect(0,0,w,h);M.drawParticles(x,w,h,t,{...M.defaults(),effect:id,...cfg},full,pale);return x.getImageData(0,0,w,h).data};
+      const far=(a,b,over=6)=>{let n=0;for(let i=0;i<a.length;i+=16)n+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>over;return n/(a.length/16)};
+      for(const id of M.FRESH_EFFECTS){
+        for(const [w,h,full,pale] of [[620,112,false,false],[620,112,false,true],[1080,1080,true,false],[200,92,false,false]]){const none=snap('',w,h,0,{},full,pale),a=snap(id,w,h,0.4,{},full,pale),b=snap(id,w,h,5.4,{},full,pale),d=snap(id,w,h,1.9,{},full,pale);
+          if(far(a,b)>.002)bad.push([id,w,'không khít vòng',far(a,b)]);if(far(a,d,12)<.002)bad.push([id,w,'đứng im',far(a,d,12)]);if(Math.max(far(none,a,pale?24:12),far(none,d,pale?24:12))<.004)bad.push([id,w,pale?'mờ trên nền nhạt':'không thấy',far(none,a,12),far(none,d,12)])}
+        for(const cfg of [{speed:50},{speed:200},{density:8},{density:56},{size:50},{size:200},{opacity:10},{light:30},{speed:135,density:41,size:160}]){const a=snap(id,620,112,0,cfg,false,false),b=snap(id,620,112,5,cfg,false,false);if(far(a,b)>.004)bad.push([id,JSON.stringify(cfg),far(a,b)])}
+      }
+      return bad})()'''); check(not r,f'13 hiệu ứng mới: có hình, chuyển động, lặp khít 5 giây {r[:4]}')
+    seen=set(); still=[]
+    for f in ['bongbong','canhhoa','domdom','kimtuyen','cucquang','saobang','phaohoa','phaogiay','buom','longvu','timbay','notnhac','maytroi']:
+        await page.click(f'#effects [data-effect={f}]'); await page.wait_for_timeout(160); a=await m(INK); await page.wait_for_timeout(330); b=await m(INK); seen.add(a['sum']); still+=[f]*(a['sum']==b['sum'])
+    check(len(seen)==13 and not still,f'chọn hiệu ứng nào thì caption chạy hiệu ứng đó {still}'); await shot('fx-moi'); await page.click('#effectArea [data-area=full]'); await page.click('#effects [data-effect=canhhoa]'); await page.wait_for_timeout(500); await shot('fx-canhhoa'); a=await m(INK); check(a['t']<200 and a['l']<120 and a['r']>960,'chọn Cả ảnh thì hiệu ứng phủ cả tấm'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects [data-effect=""]')
+
 async def sample():
     """Vẽ bản mẫu tests/khung-mau.jpg bằng Chromium, từ đúng đoạn mã mà tests/webkit-khung.swift chạy trên WebKit."""
     import subprocess, time
@@ -60,8 +78,8 @@ async def sample():
             b=await p.chromium.launch(); page=await b.new_page(); await page.goto('http://127.0.0.1:8798/version.json')
             old=here/'khung-mau.jpg'; r=await page.evaluate('async sample=>{'+js+'}',base64.b64encode(old.read_bytes()).decode() if old.exists() else ''); await b.close()
     finally: server.terminate()
-    print('mili giây mỗi hình:',r['cost'],'\nkhông hiện:',r['blank'] or 'không có','\nchênh với bản mẫu cũ:',r['far'] or 'chưa có')
-    Image.open(io.BytesIO(base64.b64decode(r['image']))).resize((1090,760),Image.LANCZOS).save(old,quality=86)
+    print(r['booth']); print(r['count'],'ô; mili giây mỗi hình:',r['cost'],'\nkhông hiện:',r['blank'] or 'không có','\nchênh với bản mẫu cũ:',r['far'] or 'chưa có')
+    Image.open(io.BytesIO(base64.b64decode(r['image']))).save(old,quality=80)
 
 if __name__=='__main__':
     import asyncio; asyncio.run(sample())

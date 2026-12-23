@@ -1,11 +1,11 @@
-// PhotoBooth: ghép 1, 2 hoặc 4 ảnh vào khung (chuyển từ static/photobooth.js của bản web).
-import { $, el, show, ask, toast, setRange, countdown, flashOver } from './ui.js';
+// PhotoBooth: chụp từng ảnh rồi ghép vào khung (chuyển từ static/photobooth.js của bản web).
+import { $, el, show, ask, toast, setRange, countdown, flashOver, calm } from './ui.js';
 import { canvasOf, loadImage } from './media.js';
 import { blobToBase64 } from './bridge.js';
 import { saveFile } from './save.js';
 import { createCamera, zoomBar } from './camera.js';
 
-import { SIZE, THEMES, LAYOUTS, readFrame, myFrames } from './frames.js';
+import { SIZE, THEMES, FRESH, ACROSS, readFrame, turn, myFrames } from './frames.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const drafts = new Map();
@@ -19,22 +19,33 @@ const pointers = new Map();
 /** Khung chỉ được đọc và dò ô khi chọn tới, để mở danh sách cho nhanh. */
 async function prepareFrame(id, label, source) {
   if (!drafts.has(id)) {
+    // Mẫu đã mở mà chưa có ảnh nào thì trả bộ nhớ: iPhone giới hạn tổng cỡ canvas, mà giờ có hơn 50 mẫu.
+    for (const [key, entry] of drafts) if (entry !== draft && !entry.slots.some(s => s.image)) { entry.frame.overlay.width = entry.frame.overlay.height = 0; drafts.delete(key); }
     const image = new Image();
     image.src = source;
     await image.decode();
     const frame = readFrame(image);
-    drafts.set(id, { id, label, frame, selected: 0, slots: frame.rectangles.map(() => ({ image: null, zoom: 1, x: 0, y: 0 })) });
+    drafts.set(id, { id, label, frame, selected: 0, slots: frame.windows.map(() => ({ image: null, zoom: 1, x: 0, y: 0 })) });
   }
 }
 
-const tile = (id, label, title, source) => el('button', {
+const tile = (id, label, title, source, picture) => el('button', {
   type: 'button', onclick: async event => {
     const button = event.currentTarget;
     button.classList.add('loading');
     try { await prepareFrame(id, label, source); choose(id); } catch (_) { toast('Không mở được khung này.'); }
     button.classList.remove('loading');
   },
-}, el('img', { src: source, alt: '', loading: 'lazy' }), el('span', { textContent: title }));
+}, picture || el('img', { src: source, alt: '', loading: 'lazy' }), el('span', { textContent: title }));
+
+/** Ảnh nhỏ của các mẫu nằm chung một tệp, mở danh sách nhanh và nhẹ máy hơn là tải từng mẫu cỡ lớn. */
+const flat = THEMES.flatMap(([theme, , kinds]) => kinds.map(([kind]) => `${theme}-${kind}`));
+function thumb(id) {
+  const at = flat.indexOf(id), down = Math.ceil(flat.length / ACROSS), node = el('i', { className: 'booth-thumb' });
+  node.style.backgroundSize = `${ACROSS * 100}% ${down * 100}%`;
+  node.style.backgroundPosition = `${at % ACROSS / (ACROSS - 1) * 100}% ${Math.floor(at / ACROSS) / (down - 1) * 100}%`;
+  return node;
+}
 
 let links = [];
 async function paintMine() {
@@ -51,9 +62,9 @@ async function paintMine() {
 }
 
 function loadCatalog() {
-  $('boothCatalog').replaceChildren(...THEMES.flatMap(([theme, name]) => [
-    el('h4', { textContent: name }),
-    el('div', { className: 'booth-grid' }, ...LAYOUTS.map(([layout, title]) => tile(`${theme}-${layout}`, `${name} · ${title}`, title, `booth/${theme}-${layout}.webp`))),
+  $('boothCatalog').replaceChildren(...THEMES.flatMap(([theme, name, kinds]) => [
+    el('h4', {}, name, ...(FRESH.includes(theme) ? [el('em', { className: 'fresh', textContent: 'Mới' })] : [])),
+    el('div', { className: 'booth-grid' }, ...kinds.map(([kind, title]) => tile(`${theme}-${kind}`, `${name} · ${title}`, title, `booth/${theme}-${kind}.webp`, thumb(`${theme}-${kind}`)))),
   ]));
   return paintMine();
 }
@@ -66,28 +77,37 @@ function geometry(slot, [x, y, w, h]) {
   return [x + (w - dw) / 2 + slot.x, y + (h - dh) / 2 + slot.y, dw, dh];
 }
 
+/** Ô chưa có ảnh: nền chuyển màu nhẹ và số thứ tự; ô đang chọn đậm hơn. */
+function paintEmpty(ctx, [x, y, w, h], number, now) {
+  const wash = ctx.createLinearGradient(x, y, x + w, y + h);
+  wash.addColorStop(0, now ? '#ffdcea' : '#fff7fa');
+  wash.addColorStop(1, now ? '#d9ceff' : '#efeaff');
+  ctx.fillStyle = wash;
+  ctx.fillRect(x, y, w, h);
+  if (!number) return;
+  ctx.fillStyle = now ? '#ffffff' : '#ffffffb3';
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + h / 2, 54, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = now ? '#a45fc4' : '#a893bd';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 54px "SF Pro Rounded", system-ui';
+  ctx.fillText(String(number), x + w / 2, y + h / 2 + 3);
+}
+
 function render() {
   const ctx = canvas().getContext('2d');
   $('boothShoot').textContent = draft.slots[draft.selected].image ? 'Chụp lại ô này' : 'Chụp ô này';
   ctx.fillStyle = '#fffafa';
   ctx.fillRect(0, 0, SIZE, SIZE);
-  draft.frame.rectangles.forEach((rect, index) => {
-    const [x, y, w, h] = rect;
+  draft.frame.windows.forEach((window, index) => {
     const slot = draft.slots[index];
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    if (slot.image) ctx.drawImage(slot.image.element, ...geometry(slot, rect));
-    else {
-      ctx.fillStyle = index === draft.selected ? '#f3e6ff' : '#fffafa';
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#725184';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = '52px system-ui';
-      ctx.fillText(String(index + 1), x + w / 2, y + h / 2);
-    }
+    ctx.clip(window.path);
+    turn(ctx, window);
+    if (slot.image) ctx.drawImage(slot.image.element, ...geometry(slot, window.rect));
+    else paintEmpty(ctx, window.rect, index + 1, index === draft.selected);
     ctx.restore();
   });
   ctx.drawImage(draft.frame.overlay, 0, 0);
@@ -99,6 +119,7 @@ function render() {
   $('boothDeleteAll').disabled = !filled;
   setRange($('boothZoom'), current.zoom);
   $('boothZoomValue').textContent = `${Math.round(current.zoom * 100)}%`;
+  $('boothSlots').hidden = draft.slots.length < 2;
   $('boothSlots').replaceChildren(...draft.slots.map((slot, i) => {
     const button = el('button', { type: 'button', textContent: `Ô ${i + 1}${slot.image ? ' ✓' : ''}`, onclick: () => { draft.selected = i; render(); } });
     button.setAttribute('aria-pressed', String(i === draft.selected));
@@ -110,6 +131,7 @@ function edit(id) {
   draft = drafts.get(id);
   $('boothLibrary').hidden = true;
   $('boothEditor').hidden = false;
+  $('boothJump').classList.add('ghost');
   $('boothName').textContent = draft.label;
   $('frameDelete').hidden = !draft.id.startsWith('toi-');
   $('boothStatus').textContent = '';
@@ -154,11 +176,19 @@ function leaveCamera() {
 /** Khung ngắm có đúng tỉ lệ của ô đang chụp, nên thấy sao là vào khung vậy. */
 function fitFrame() {
   if (!draft || !camVisible()) return;
-  const [, , w, h] = draft.frame.rectangles[draft.selected];
+  const window = draft.frame.windows[draft.selected], [x, y, w, h] = window.rect;
   const { clientWidth, clientHeight } = $('camArea');
   const width = Math.min(clientWidth, clientHeight * w / h);
   $('camFrame').style.width = `${Math.floor(width)}px`;
   $('camFrame').style.height = `${Math.floor(width * h / w)}px`;
+  // Phủ đúng phần khung nằm trên ô này: ngắm trong trái tim, bong bóng… thì thấy ngay chỗ nào bị che.
+  const cover = $('camCover'), k = Math.min(1, 900 / Math.max(w, h)), ctx = cover.getContext('2d');
+  cover.width = Math.round(w * k);
+  cover.height = Math.round(h * k);
+  ctx.scale(cover.width / w, cover.height / h);
+  ctx.translate(-x, -y);
+  turn(ctx, window, -1);
+  ctx.drawImage(draft.frame.overlay, 0, 0);
 }
 
 /** Trở lại ngắm ô đang chọn. */
@@ -168,9 +198,10 @@ function resume() {
   $('camShot').hidden = $('camReview').hidden = true;
   $('camZoom').hidden = false;
   $('camShoot').hidden = false;
-  $('camTitle').textContent = `Ảnh ${current}/${total}`;
-  $('camAsk').textContent = single ? `Chụp lại ô ${current}` : `Tạo dáng cho ảnh ${current} nào!`;
-  $('camHint').textContent = 'Ô đang chụp được viền sáng.';
+  $('camTitle').textContent = total > 1 ? `Ảnh ${current}/${total}` : 'Chụp một ảnh';
+  $('camAsk').textContent = total < 2 ? 'Tạo dáng thật xinh nào!' : single ? `Chụp lại ô ${current}` : `Tạo dáng cho ảnh ${current} nào!`;
+  $('camHint').textContent = total > 1 ? 'Ô đang chụp được viền sáng.' : 'Phần bị khung che đã hiện sẵn trên hình.';
+  $('camDots').hidden = total < 2;
   $('camDots').replaceChildren(...draft.slots.map((slot, i) => el('i', { className: i === draft.selected ? 'now' : slot.image ? 'done' : '' })));
   fitFrame();
 }
@@ -184,14 +215,13 @@ function drawMini() {
   ctx.scale(mini.width / SIZE, mini.height / SIZE);
   ctx.fillStyle = '#fffafa';
   ctx.fillRect(0, 0, SIZE, SIZE);
-  draft.frame.rectangles.forEach((rect, index) => {
-    const [x, y, w, h] = rect;
+  draft.frame.windows.forEach((window, index) => {
+    const { rect } = window, [x, , w] = rect;
     const slot = draft.slots[index];
     const now = index === draft.selected;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
+    ctx.clip(window.path);
+    turn(ctx, window);
     if (now && review) ctx.drawImage(review.element, ...geometry({ image: review, zoom: 1, x: 0, y: 0 }, rect));
     else if (now && camera.ready) {
       const view = camera.view();
@@ -200,14 +230,14 @@ function drawMini() {
       if (camera.facing === 'user') { ctx.translate(2 * x + w, 0); ctx.scale(-1, 1); }
       ctx.drawImage(video, view.x, view.y, view.width, view.height, dx, dy, dw, dh);
     } else if (slot.image) ctx.drawImage(slot.image.element, ...geometry(slot, rect));
-    else { ctx.fillStyle = '#f0e6f7'; ctx.fillRect(x, y, w, h); }
+    else paintEmpty(ctx, rect, 0, false);
     ctx.restore();
   });
   ctx.drawImage(draft.frame.overlay, 0, 0);
-  const [x, y, w, h] = draft.frame.rectangles[draft.selected];
   ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--b');
   ctx.lineWidth = 26;
-  ctx.strokeRect(x, y, w, h);
+  ctx.lineJoin = 'round';
+  ctx.stroke(draft.frame.windows[draft.selected].path);
   ctx.restore();
 }
 
@@ -264,6 +294,7 @@ function library() {
   pointers.clear();
   $('boothEditor').hidden = true;
   $('boothLibrary').hidden = false;
+  $('boothJump').classList.remove('ghost');
 }
 
 const pngBlob = () => new Promise((resolve, reject) =>
@@ -274,6 +305,7 @@ export function initBooth(handlers) {
   onClose = handlers.close;
   $('boothClose').onclick = () => onClose();
   $('boothBack').onclick = library;
+  $('boothJump').onclick = () => $('boothMine').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'center' });
   $('boothPick').onclick = $('camPick').onclick = () => $('boothInput').click();
   $('boothShoot').onclick = () => shoot(Boolean(draft.slots[draft.selected].image));
   $('frameInput').onchange = async event => {
@@ -365,7 +397,7 @@ export function initBooth(handlers) {
     if (!draft) return;
     const p = point(event);
     if (!pointers.size) {
-      const index = draft.frame.rectangles.findIndex(([x, y, w, h]) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h);
+      const index = draft.frame.windows.findIndex(window => canvas().getContext('2d').isPointInPath(window.path, p.x, p.y));
       if (index < 0) return;
       draft.selected = index;
       render();
@@ -385,8 +417,9 @@ export function initBooth(handlers) {
       const now = Math.hypot(p.x - other.x, p.y - other.y);
       if (was > 0) slot.zoom = clamp(slot.zoom * now / was, 1, 4);
     } else {
-      slot.x += p.x - before.x;
-      slot.y += p.y - before.y;
+      const { angle } = draft.frame.windows[draft.selected], dx = p.x - before.x, dy = p.y - before.y;
+      slot.x += dx * Math.cos(angle) + dy * Math.sin(angle);
+      slot.y += dy * Math.cos(angle) - dx * Math.sin(angle);
     }
     pointers.set(event.pointerId, p);
     render();

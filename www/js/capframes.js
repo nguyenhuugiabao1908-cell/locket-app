@@ -1,194 +1,9 @@
 // Khung caption có hình (cây thông, lì xì, mèo…). Khung tự co giãn theo chữ, có bản đứng yên và bản chuyển động.
 // Gốc tọa độ (0, 0) là giữa khối chữ. Mọi chuyển động lặp khớp trong 5 giây, nên video chạy vòng không bị giật.
-import { canvasOf } from './media.js';
 import { fitText, roundPath } from './captext.js';
-
-const TAU = Math.PI * 2;
-const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
-const smooth = value => { const v = clamp(value); return v * v * (3 - 2 * v); };
-const wave = (time, every, shift = 0) => Math.sin((time / every + shift) * TAU);
-const cycle = (time, every, shift = 0) => { const v = time / every + shift; return v - Math.floor(v); };
-const random = seed => { const v = Math.sin(seed * 127.1) * 43758.5453; return v - Math.floor(v); };
-/** Pha màu về trắng (amount > 0) hoặc đen (amount < 0). */
-const tint = (color, amount) => {
-  const goal = amount > 0 ? 255 : 0, part = Math.abs(amount);
-  return `#${[1, 3, 5].map(i => Math.round(parseInt(color.slice(i, i + 2), 16) * (1 - part) + goal * part).toString(16).padStart(2, '0')).join('')}`;
-};
-const linear = (ctx, x1, y1, x2, y2, ...colors) => {
-  const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
-  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
-  return gradient;
-};
-
-/* ---------- Hình vẽ sẵn trong img/kc, tải khi chọn khung ---------- */
-/** Nửa cạnh ô vẽ của từng hình, khớp với CAPTION trong tools/khung.py. */
-const HALF = { thong: 132, sao: 72, nguoituyet: 86, qua: 80, nha: 74, mu: 84, nhua: 80, no: 72, xu: 50, thoi: 74, mai: 62, dao: 62, canh: 88, tua: 68, meo: 80, meo2: 80, chan: 34, len: 74, may: 92, tim: 66 };
-const pictures = new Map();
-function picture(name) {
-  if (!pictures.has(name)) {
-    const entry = { image: null, ready: null }, image = new Image();
-    image.src = `img/kc/${name}.webp`;
-    entry.ready = image.decode().then(() => { entry.image = image; }, () => { pictures.delete(name); });
-    pictures.set(name, entry);
-  }
-  return pictures.get(name);
-}
-function stamp(ctx, name, x, y, scale = 1, angle = 0, alpha = 1) {
-  const { image } = picture(name);
-  if (!image || alpha <= 0) return;
-  const half = HALF[name] * scale;
-  ctx.save();
-  ctx.translate(x, y);
-  if (angle) ctx.rotate(angle);
-  if (alpha < 1) ctx.globalAlpha *= alpha;
-  ctx.drawImage(image, -half, -half, half * 2, half * 2);
-  ctx.restore();
-}
-
-/* ---------- Nét vẽ dùng chung ---------- */
-const glows = new Map();
-/** Quầng sáng tròn, vẽ sẵn theo màu. */
-function glow(ctx, color, x, y, radius, alpha) {
-  if (alpha <= 0.01) return;
-  if (!glows.has(color)) {
-    const canvas = canvasOf(96, 96), paint = canvas.getContext('2d'), fade = paint.createRadialGradient(48, 48, 0, 48, 48, 48);
-    fade.addColorStop(0, color);
-    fade.addColorStop(0.35, `${color}88`);
-    fade.addColorStop(1, `${color}00`);
-    paint.fillStyle = fade;
-    paint.fillRect(0, 0, 96, 96);
-    glows.set(color, canvas);
-  }
-  ctx.save();
-  ctx.globalAlpha *= clamp(alpha);
-  ctx.drawImage(glows.get(color), x - radius, y - radius, radius * 2, radius * 2);
-  ctx.restore();
-}
-function disc(ctx, x, y, radius, color, alpha = 1) {
-  ctx.save();
-  ctx.globalAlpha *= alpha;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-}
-/** Tia lấp lánh bốn cánh. */
-function spark(ctx, x, y, radius, alpha = 1, color = '#ffffff') {
-  if (alpha <= 0.01 || radius <= 0.5) return;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.globalAlpha *= alpha;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(0, -radius);
-  for (let i = 0; i < 4; i++) {
-    const a = (i + 1) * Math.PI / 2 - Math.PI / 2, b = a - Math.PI / 4;
-    ctx.quadraticCurveTo(Math.cos(b) * radius * 0.13, Math.sin(b) * radius * 0.13, Math.cos(a) * radius, Math.sin(a) * radius);
-  }
-  ctx.fill();
-  ctx.restore();
-}
-/** Các tia sáng tắt dần rồi hiện lại, lệch nhịp nhau. */
-const twinkle = (ctx, time, still, spots, color) => spots.forEach(([x, y, radius], i) => {
-  const power = still ? 0.8 : Math.max(0, wave(time, 2.5, i * 0.37));
-  spark(ctx, x, y, radius * (0.5 + power * 0.5), power, color);
-});
-
-/** Bộ đồ nghề của một khung; k là tỉ lệ hình thật so với khung 1080 (thẻ xem thử dùng k nhỏ cho nhẹ). */
-const kitOf = k => ({
-  k,
-  used: [],
-  /** Lớp vẽ sẵn một lần trong ô [trái, trên, phải, dưới]. Trả về hàm dán lớp đó. */
-  layer([left, top, right, bottom], paint) {
-    const canvas = canvasOf(Math.ceil((right - left) * k), Math.ceil((bottom - top) * k)), ctx = canvas.getContext('2d');
-    this.used.push(canvas);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.scale(k, k);
-    ctx.translate(-left, -top);
-    paint(ctx);
-    return target => target.drawImage(canvas, left, top, canvas.width / k, canvas.height / k);
-  },
-  /** Bóng không theo tỉ lệ của canvas, nên phải tự nhân. */
-  shadow(ctx, color, blur, down) { ctx.shadowColor = color; ctx.shadowBlur = blur * k; ctx.shadowOffsetY = down * k; },
-  /** Hình kiểu nhãn dán: bóng đổ, viền trắng, rồi tới màu. */
-  sticker(ctx, path, fill, edge = 7) {
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = edge * 2;
-    ctx.fillStyle = ctx.strokeStyle = '#fff';
-    this.shadow(ctx, 'rgba(38,14,34,.38)', 26, 11);
-    ctx.stroke(path);
-    ctx.restore();
-    ctx.fillStyle = '#fff';
-    ctx.fill(path);
-    ctx.fillStyle = fill;
-    ctx.fill(path);
-  },
-});
-/** Vẽ bên trong một hình. */
-function within(ctx, path, paint) {
-  ctx.save();
-  ctx.clip(path);
-  paint();
-  ctx.restore();
-}
-/** Mặt trên sáng, chân tối, cho hình có độ phồng. */
-function volume(ctx, path, x, y, w, h, light = 0.3, dark = 0.16) {
-  within(ctx, path, () => {
-    ctx.fillStyle = linear(ctx, 0, y, 0, y + h, `rgba(255,255,255,${light})`, 'rgba(255,255,255,0)', 'rgba(0,0,0,0)', `rgba(0,0,0,${dark})`);
-    ctx.fillRect(x, y, w, h);
-  });
-}
-/** Tuyết đọng trên một mép ngang: mặt trên gợn, chân nhỏ giọt. */
-function snowCap(x1, x2, y, thick, seed) {
-  const path = new Path2D(), width = x2 - x1, count = Math.max(3, Math.round(width / 62)), step = width / count;
-  path.moveTo(x1, y + thick * 0.35);
-  path.quadraticCurveTo(x1, y - thick * 0.5, x1 + step * 0.35, y - thick * 0.6);
-  for (let i = 1; i < count; i++) path.quadraticCurveTo(x1 + step * (i - 0.15), y - thick * (0.75 + random(seed + i) * 0.55), x1 + step * (i + 0.35), y - thick * (0.45 + random(seed + i + 40) * 0.2));
-  path.quadraticCurveTo(x2, y - thick * 0.7, x2, y + thick * 0.35);
-  for (let i = count; i > 0; i--) {
-    const drip = thick * (0.35 + random(seed + i * 3 + 7) * 1.1);
-    const right = x1 + step * i, left = x1 + step * (i - 1), mid = (left + right) / 2;
-    path.bezierCurveTo(right - step * 0.1, y + drip, mid + step * 0.16, y + drip + thick * 0.2, mid, y + thick * 0.3);
-    path.bezierCurveTo(mid - step * 0.14, y + thick * 0.75, left + step * 0.12, y + thick * 0.75, left, y + thick * 0.35);
-  }
-  path.closePath();
-  return path;
-}
-/** Ụ tuyết dưới chân: mặt trên thoai thoải, đáy cong. */
-function snowBank(x1, x2, y, tall) {
-  const path = new Path2D(), width = x2 - x1;
-  path.moveTo(x1, y + tall * 0.55);
-  path.bezierCurveTo(x1 + width * 0.02, y - tall * 0.2, x1 + width * 0.16, y - tall * 0.55, x1 + width * 0.26, y);
-  path.bezierCurveTo(x1 + width * 0.4, y + tall * 0.2, x1 + width * 0.6, y + tall * 0.2, x1 + width * 0.74, y);
-  path.bezierCurveTo(x1 + width * 0.84, y - tall * 0.55, x2 - width * 0.02, y - tall * 0.2, x2, y + tall * 0.55);
-  path.bezierCurveTo(x2 - width * 0.01, y + tall * 1.12, x1 + width * 0.8, y + tall * 1.02, x1 + width * 0.5, y + tall * 1.06);
-  path.bezierCurveTo(x1 + width * 0.2, y + tall * 1.02, x1 + width * 0.01, y + tall * 1.12, x1, y + tall * 0.55);
-  path.closePath();
-  return path;
-}
-/** Tuyết bay trong ô [x1, y1, x2, y2], mờ dần ở hai đầu. */
-function snowfall(ctx, time, still, [x1, y1, x2, y2], count, seed = 0) {
-  for (let i = 0; i < count; i++) {
-    const phase = cycle(still ? 0 : time, i % 3 ? 5 : 2.5, random(seed + i * 5));
-    const x = x1 + random(seed + i * 5 + 1) * (x2 - x1) + wave(still ? 0 : time, 2.5, random(seed + i * 5 + 2)) * 13;
-    disc(ctx, x, y1 + phase * (y2 - y1), 3 + random(seed + i * 5 + 3) * 4.6, '#ffffff', Math.min(1, phase * 6, (1 - phase) * 6) * 0.95);
-  }
-}
-/** Các điểm cách đều trên mép hình chữ nhật bo góc quanh gốc: [x, y, góc hướng ra ngoài]. */
-function rimPoints(w, h, r, count) {
-  const flat = w - 2 * r, tall = h - 2 * r, arc = r * Math.PI / 2, total = 2 * (flat + tall) + 4 * arc;
-  const parts = [[flat, d => [-w / 2 + r + d, -h / 2, -Math.PI / 2]], [arc, d => corner(w / 2 - r, -h / 2 + r, -Math.PI / 2 + d / r)], [tall, d => [w / 2, -h / 2 + r + d, 0]], [arc, d => corner(w / 2 - r, h / 2 - r, d / r)],
-    [flat, d => [w / 2 - r - d, h / 2, Math.PI / 2]], [arc, d => corner(-w / 2 + r, h / 2 - r, Math.PI / 2 + d / r)], [tall, d => [-w / 2, h / 2 - r - d, Math.PI]], [arc, d => corner(-w / 2 + r, -h / 2 + r, Math.PI + d / r)]];
-  const corner = (cx, cy, a) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r, a];
-  return Array.from({ length: count }, (_, i) => {
-    let left = i / count * total;
-    for (const [length, at] of parts) { if (left <= length) return at(left); left -= length; }
-    return parts[0][1](0);
-  });
-}
-const LAMPS = ['#ff4d5e', '#ffc93d', '#3fd18b', '#4fb4ff'];
+import { TAU, clamp, smooth, wave, cycle, random, tint, linear, artReady, stamp, glow, disc, spark, twinkle, kitOf, within, volume, snowCap, snowBank, snowfall, rimPoints, LAMPS } from './capkit.js';
+import { SOFT_FRAMES } from './capsoft.js';
+import { FEAST_FRAMES } from './caple.js';
 
 /* ---------- Các khung ---------- */
 /*
@@ -199,7 +14,7 @@ const LAMPS = ['#ff4d5e', '#ffc93d', '#3fd18b', '#4fb4ff'];
  */
 const FRAMES = {
   thong: {
-    label: 'Cây thông', look: { colorA: '#C88B4E', colorB: '#8A5630', textColor: '#FFF6E0', font: 'coveo' }, size: 50, room: 690, art: ['thong', 'sao', 'nguoituyet', 'qua'], pose: 0.6,
+    label: 'Cây thông', look: { colorA: '#C88B4E', colorB: '#8A5630', textColor: '#FFF6E0', font: 'coveo' }, size: 50, room: 690, pose: 0.6,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(440, text.width + 168), h = text.height + 62, x = -w / 2, y = -h / 2, foot = y + Math.min(h * 0.78, 92);
       const path = roundPath(x, y, w, h, 26);
@@ -270,7 +85,7 @@ const FRAMES = {
   },
 
   den: {
-    label: 'Dây đèn', look: { colorA: '#1FA06C', colorB: '#0C5E43', textColor: '#FFFFFF', font: 'codien' }, size: 50, room: 740, art: ['mu', 'nhua'], pose: 0,
+    label: 'Dây đèn', look: { colorA: '#1FA06C', colorB: '#0C5E43', textColor: '#FFFFFF', font: 'codien' }, size: 50, room: 740, pose: 0,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(330, text.width + 128), h = text.height + 62, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 66);
       const path = roundPath(x, y, w, h, r);
@@ -329,7 +144,7 @@ const FRAMES = {
   },
 
   qua: {
-    label: 'Hộp quà', look: { colorA: '#FF7F98', colorB: '#DB3A63', textColor: '#B02A50', font: 'tron' }, size: 46, room: 640, art: ['no', 'sao', 'tim'], pose: 0,
+    label: 'Hộp quà', look: { colorA: '#FF7F98', colorB: '#DB3A63', textColor: '#B02A50', font: 'tron' }, size: 46, room: 640, pose: 0,
     build(kit, text, { colorA, colorB }) {
       const lw = Math.max(290, text.width + 76), lh = text.height + 30, w = lw + 74, h = lh + 66, x = -w / 2, y = -h / 2;
       const path = roundPath(x, y, w, h, 24), label = roundPath(-lw / 2, -lh / 2, lw, lh, 24);
@@ -398,7 +213,7 @@ const FRAMES = {
   },
 
   cau: {
-    label: 'Cầu tuyết', look: { colorA: '#C4553E', colorB: '#7C2A20', textColor: '#FFF1D2', font: 'coveo' }, size: 50, room: 660, art: ['thong', 'nha', 'nguoituyet'], pose: 0.4,
+    label: 'Cầu tuyết', look: { colorA: '#C4553E', colorB: '#7C2A20', textColor: '#FFF1D2', font: 'coveo' }, size: 50, room: 660, pose: 0.4,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(390, text.width + 118), h = text.height + 58, y = -h / 2, R = 142, cy = y - R + 26, slope = 22;
       const base = new Path2D();
@@ -467,7 +282,7 @@ const FRAMES = {
   },
 
   lixi: {
-    label: 'Lì xì', look: { colorA: '#F2453F', colorB: '#B3122A', textColor: '#FFE9A6', font: 'codien' }, size: 50, room: 660, art: ['mai', 'dao', 'xu', 'thoi'], pose: 0,
+    label: 'Lì xì', look: { colorA: '#F2453F', colorB: '#B3122A', textColor: '#FFE9A6', font: 'codien' }, size: 50, room: 660, pose: 0,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(420, text.width + 124), top = -text.height / 2 - 98, bottom = text.height / 2 + 42, h = bottom - top, x = -w / 2;
       const path = roundPath(x, top, w, h, 28), fold = 66;
@@ -531,7 +346,7 @@ const FRAMES = {
   },
 
   cuon: {
-    label: 'Cuốn thư', look: { colorA: '#E23B36', colorB: '#A30F26', textColor: '#FFE7A0', font: 'coveo' }, size: 54, room: 680, art: ['canh', 'tua', 'mai', 'dao'], pose: 2,
+    label: 'Cuốn thư', look: { colorA: '#E23B36', colorB: '#A30F26', textColor: '#FFE7A0', font: 'coveo' }, size: 54, room: 680, pose: 2,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(430, text.width + 124), h = text.height + 78, x = -w / 2, y = -h / 2, rod = 40;
       const sheet = roundPath(x, y, w, h, 4);
@@ -576,7 +391,7 @@ const FRAMES = {
   },
 
   meo: {
-    label: 'Mèo ló đầu', look: { colorA: '#FFF3E0', colorB: '#FFD5A6', textColor: '#7A4326', font: 'vuinhon' }, size: 46, room: 720, art: ['meo', 'meo2', 'chan', 'len'], pose: 0,
+    label: 'Mèo ló đầu', look: { colorA: '#FFF3E0', colorB: '#FFD5A6', textColor: '#7A4326', font: 'vuinhon' }, size: 46, room: 720, pose: 0,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(340, text.width + 118), h = text.height + 66, x = -w / 2, y = -h / 2 - 4, r = Math.min(h / 2, 62), head = Math.max(x + 128, -w * 0.24);
       const path = roundPath(x, y, w, h, r);
@@ -628,7 +443,7 @@ const FRAMES = {
   },
 
   may: {
-    label: 'Đám mây', look: { colorA: '#FFFFFF', colorB: '#CFE3FF', textColor: '#4F63B4', font: 'tron' }, size: 50, room: 660, art: ['may', 'sao', 'tim'], pose: 0,
+    label: 'Đám mây', look: { colorA: '#FFFFFF', colorB: '#CFE3FF', textColor: '#4F63B4', font: 'tron' }, size: 50, room: 660, pose: 0,
     build(kit, text, { colorA, colorB }) {
       const w = Math.max(330, text.width + 104), h = text.height + 34, x = -w / 2, y = -h / 2;
       // Mây ghép từ nhiều cụm tròn quanh khối chữ.
@@ -676,13 +491,16 @@ const FRAMES = {
     },
   },
 };
+Object.assign(FRAMES, SOFT_FRAMES, FEAST_FRAMES);
 
-/** Danh sách cho màn chọn khung: [mã, tên]. */
-export const FRAME_LIST = Object.entries(FRAMES).map(([id, { label }]) => [id, label]);
+/** Danh sách cho màn chọn khung: [mã, tên], khung mới đứng trước. */
+const SOFT_ORDER = ['santa', 'tuanloc', 'nolua', 'tho', 'gau', 'vit', 'hoa', 'banh', 'thu', 'len', 'tra', 'bong', 'phao', 'decon', 'longden'];
+export const FRAME_LIST = [...new Set([...SOFT_ORDER, ...Object.keys(FRAMES)])].map(id => [id, FRAMES[id].label]);
+export const FRESH_FRAMES = [...Object.keys(SOFT_FRAMES), ...Object.keys(FEAST_FRAMES)];
 /** Màu và phông gốc của khung. */
 export const frameLook = id => ({ ...FRAMES[id].look });
 /** Chờ hình của khung tải xong. */
-export const frameReady = id => (FRAMES[id] ? Promise.all(FRAMES[id].art.map(name => picture(name).ready)) : null);
+export const frameReady = id => (FRAMES[id] ? artReady() : null);
 
 /**
  * Dựng khung cho một caption trên ảnh vuông cạnh side. lift: nâng lên để chừa chỗ cho đĩa nhạc.

@@ -7,7 +7,7 @@ import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
 import * as motion from './motion.js';
 import { FONTS } from './fonts.js';
-import { FRAME_LIST, createFrame, frameLook, frameReady } from './capframes.js';
+import { FRAME_LIST, FRESH_FRAMES, createFrame, frameLook, frameReady } from './capframes.js';
 import { createPlayer } from './player.js';
 import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
@@ -422,11 +422,10 @@ function openEditor(next) {
   loop();
 }
 
-const motionAllowed = () => draft?.kind === 'image';
+// Hiệu ứng và nhạc dùng được cho ảnh và PhotoBooth.
+const motionAllowed = () => Boolean(draft && draft.kind !== 'video');
 const motionOn = () => motionAllowed() && effects.effect !== '';
-
-// Nhạc dùng được cho ảnh và PhotoBooth.
-const musicAllowed = () => draft && draft.kind !== 'video';
+const musicAllowed = motionAllowed;
 const musicOn = () => Boolean(musicAllowed() && music.clip);
 
 // Video do phần iOS nén, không in chữ lên được nên vẫn để Locket hiện caption.
@@ -473,12 +472,16 @@ function drawEffectCards(time) {
     gradient.addColorStop(1, style.colorB);
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    motion.drawParticles(ctx, canvas.width, canvas.height, time, { ...effects, effect: card.dataset.effect });
+    motion.drawParticles(ctx, canvas.width, canvas.height, time, { ...effects, effect: card.dataset.effect }, false, motion.isPale(style));
   }
 }
 
 /* Thẻ khung: mỗi thẻ là chính khung đó thu nhỏ, có chữ mẫu. Hình chỉ được tải khi mở tab lần đầu. */
-const SAMPLES = { thong: 'Noel', den: 'Merry', qua: 'Quà nè', cau: 'Tuyết', lixi: 'Phát tài', cuon: 'Như ý', meo: 'Meo meo', may: 'Yêu đời' };
+const SAMPLES = {
+  santa: 'Noel nè', tuanloc: 'An lành', decon: 'Năm mới', longden: 'Tết đến',
+  nolua: 'Xinh xinh', tho: 'Ngủ ngon', gau: 'Chào bạn', vit: 'Cạp cạp', hoa: 'Dịu dàng', banh: 'Tuổi mới', thu: 'Thương gửi', len: 'Ấm áp', tra: 'Uống hông', bong: 'Bay lên', phao: 'Đón 2027',
+  thong: 'Noel', den: 'Merry', qua: 'Quà nè', cau: 'Tuyết', lixi: 'Phát tài', cuon: 'Như ý', meo: 'Meo meo', may: 'Yêu đời',
+};
 const samples = new Map();
 function loadFrameCards() {
   for (const card of $('frames').children) {
@@ -598,7 +601,7 @@ function paintStyle() {
   $('effects').hidden = tuning;
   (motionAllowed() ? $('effects') : $('effectBar')).after($('motionHint'));
   $('motionHint').textContent = !motionAllowed()
-    ? 'Hiệu ứng chỉ dùng cho ảnh chụp hoặc ảnh chọn từ máy (không dùng cho video, PhotoBooth).'
+    ? 'Hiệu ứng chỉ dùng cho ảnh và PhotoBooth. Video giữ nguyên như lúc quay.'
     : motionOn() ? `Ảnh và hiệu ứng sẽ được gửi dưới dạng video ${musicOn() ? minutes(music.clip.seconds) : '5 giây'}.` : '';
   paintMusic(musicAllowed());
   drawStage();
@@ -637,6 +640,7 @@ function pickFrame(id) {
 }
 $('frames').append(...[['', 'Mặc định'], ...FRAME_LIST].map(([id, label]) => {
   const button = el('button', { type: 'button', onclick: () => { pickFrame(id); paintStyle(); } }, canvasOf(240, 172), el('span', { textContent: label }));
+  button.classList.toggle('is-new', FRESH_FRAMES.includes(id));
   button.dataset.frame = id;
   return button;
 }));
@@ -763,6 +767,7 @@ initMusic(() => paintStyle());
 /* Hiệu ứng */
 $('effects').append(...motion.EFFECTS.map(([value, label]) => {
   const button = el('button', { type: 'button', onclick: () => { effects.effect = value; paintStyle(); } }, canvasOf(200, 92), el('span', { textContent: label }));
+  button.classList.toggle('is-new', motion.FRESH_EFFECTS.includes(value));
   button.dataset.effect = value;
   return button;
 }));
@@ -967,7 +972,7 @@ async function send() {
     music: musicOn() ? { clip: music.clip, options: { ...music.options } } : null,
     alive: aliveOn(),
   };
-  if (job.motion && !job.music && job.motion.area !== 'full' && !job.style.caption.trim()) return toast('Hãy nhập caption, hoặc cho hiệu ứng rơi trên cả ảnh.');
+  if (job.motion && !job.music && job.motion.area !== 'full' && !job.style.caption.trim()) return toast('Hãy nhập caption, hoặc cho hiệu ứng chạy trên cả ảnh.');
   const onlyMe = job.style.target === 'self';
   await motion.ready(job.style, job.motion, job.music?.clip);
   if (busy || !draft || !$('modal').hidden) return; // bấm hai lần liền nhau

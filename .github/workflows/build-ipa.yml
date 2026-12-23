@@ -33,7 +33,7 @@ jobs:
           sleep 1
           swiftc tests/webkit-quay.swift -o /tmp/quay
           /tmp/quay
-      - name: Vẽ 8 khung caption bằng WebKit
+      - name: Vẽ khung caption, hiệu ứng và dò mẫu PhotoBooth bằng WebKit
         continue-on-error: true
         run: |
           swiftc tests/webkit-khung.swift -o /tmp/khung

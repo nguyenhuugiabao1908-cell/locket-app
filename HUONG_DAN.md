@@ -54,11 +54,10 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Chọn ảnh, chọn hoặc quay video | Nút Ảnh, Video |
 | Caption 300 ký tự, emoji nhanh và bảng emoji | Tab Chữ |
 | Màu nền, màu chữ, 8 kiểu phối, bảng màu tùy chỉnh | Tab Màu |
-| Mưa / tuyết / nắng, 5 thanh chỉnh (video 5 giây) | Tab Hiệu ứng |
 | Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Cắt ảnh |
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
 | Chỉ mình tôi / Tất cả bạn bè, xác nhận, tiến trình, thử lại | Thanh gửi |
-| PhotoBooth 9 khung, lưu PNG, dùng để đăng | Nút Booth |
+| PhotoBooth 54 mẫu trong 18 chủ đề (đêm Noel, nơ hồng, vườn hoa, gấu bông, bong bóng, nhật ký, năm mới, Tết hoa đào, len ấm, cổ tích…), có ô trái tim, quả châu, đèn lồng, hoa mai, mặt gấu, bong bóng, đám mây và ảnh nghiêng; lưu PNG, dùng để đăng | Nút Booth |
 | Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
@@ -69,14 +68,14 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Tiện ích màn hình chính, cỡ nhỏ và cỡ lớn (chỉ app, cần IPA từ bản 19) | Menu → **Khung và tiện ích** → **Thêm ra màn hình chính** |
 | Thả cảm xúc, trả lời, lưu ảnh và video của bài | Thanh emoji và nút **Lưu** dưới mỗi bài |
 | Lịch sử đăng theo ngày, xóa từng lượt hoặc xóa tất cả | Nút Lịch sử |
-| PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
+| PhotoBooth: chụp từng ô (khung ngắm phủ sẵn đúng phần khung che lên ảnh), xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
 | Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, **Nhắn tin** trong Bạn bè, hoặc bấm **Nhắn…** dưới bài của họ rồi chọn **Trò chuyện** |
 | Khung tin nhắn, màu, cỡ chữ, hình nền từng người | Tin nhắn → mở cuộc trò chuyện → nút bảng màu |
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
 | 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
 | Lời nhạc chạy theo nhịp cạnh đĩa xoay: tìm bài, chọn câu đầu tới câu cuối (tối đa 60 giây), 4 kiểu chữ, 3 kiểu đĩa, tự dán lời | Tab Nhạc |
-| 8 khung caption có hình (cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây), đứng yên hoặc chuyển động, đổi được màu và phông | Tab Khung |
-| 14 hiệu ứng rơi (lì xì, cây thông, hoa mai…), trong caption hoặc cả ảnh | Tab Hiệu ứng |
+| 23 khung caption có hình (ông già Noel, tuần lộc, dê con, đèn lồng, nơ lụa, thỏ ngủ, gấu bông, vịt tắm, vườn hoa, bánh kem, thư có cánh, len ấm, trà sữa, bong bóng, pháo hoa, cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây), đứng yên hoặc chuyển động, đổi được màu và phông | Tab Khung |
+| 27 hiệu ứng (mưa, tuyết, nắng, bong bóng, cánh hoa, đom đóm, kim tuyến, cực quang, sao băng, pháo hoa, bướm bay, lì xì, cây thông…), trong caption hoặc cả ảnh, 5 thanh chỉnh; gửi dạng video 5 giây; dùng được cho ảnh và PhotoBooth | Tab Hiệu ứng |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
 
@@ -119,5 +118,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 ## Cho người sửa code
 
 - Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`. Tiện ích: `ios/App/TienIch/` và `ios/App/Shared/`.
+- Mẫu PhotoBooth: `python3 tools/khungmem.py` (kiểu mềm) và `python3 tools/khung.py` (kiểu nhãn dán) vẽ ra `www/booth/`; danh sách nằm ở `www/js/boothlist.js`. Đổi mẫu nào thì chạy lại `python3 tools/nho.py` để làm lại tấm ảnh nhỏ `nho.webp`.
+- Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

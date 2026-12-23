@@ -3,9 +3,14 @@ import { canvasOf } from './media.js';
 import { cssFont, fontById } from './fonts.js';
 import { FONT, fitText, pillPath } from './captext.js';
 import { createFrame, frameReady } from './capframes.js';
+import { SOFT_EFFECTS, CROSSING } from './softfx.js';
 
+export const FRESH_EFFECTS = Object.keys(SOFT_EFFECTS);
 export const EFFECTS = [
   ['', 'Tắt'], ['rain', 'Mưa rơi'], ['snow', 'Tuyết rơi'], ['sun', 'Nắng rơi'],
+  ['bongbong', 'Bong bóng'], ['canhhoa', 'Cánh hoa'], ['domdom', 'Đom đóm'], ['kimtuyen', 'Kim tuyến'],
+  ['cucquang', 'Cực quang'], ['saobang', 'Sao băng'], ['phaohoa', 'Pháo hoa'], ['phaogiay', 'Pháo giấy'],
+  ['buom', 'Bướm bay'], ['longvu', 'Lông vũ'], ['timbay', 'Tim bay'], ['notnhac', 'Nốt nhạc'], ['maytroi', 'Mây trôi'],
   ['lixi', 'Lì xì'], ['tet', 'Ngày Tết'], ['mai', 'Hoa mai'], ['dao', 'Hoa đào'], ['thong', 'Cây thông'], ['noel', 'Giáng sinh'],
   ['tim', 'Tim rơi'], ['sao', 'Sao rơi'], ['dau', 'Dâu tây'], ['cung', 'Thú cưng'], ['long', 'Khủng long'],
 ];
@@ -123,8 +128,17 @@ function sprite(effect, light) {
   return sprites.get(key);
 }
 
-/** full: rơi trên cả ảnh thay vì trong viên caption. */
-export function drawParticles(ctx, width, height, time, config, full = false) {
+/** Chữ tối thì nền sau chữ là màu nhạt. */
+export const isPale = ({ textColor }) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(textColor.slice(i, i + 2), 16)); return r * 0.3 + g * 0.59 + b * 0.11 <= 130; };
+/** full: chạy trên cả ảnh thay vì trong viên caption. pale: nền nhạt, cần màu đậm hơn để thấy. */
+export function drawParticles(ctx, width, height, time, config, full = false, pale = false) {
+  const soft = SOFT_EFFECTS[config.effect];
+  if (soft) {
+    ctx.save();
+    ctx.imageSmoothingQuality = 'high';
+    soft(ctx, { w: width, h: height, u: full ? 270 : Math.max(4, Math.min(height, width * 0.3)), t: time, n: Math.round(config.density), v: config.speed / 100, k: config.size / 100, o: config.opacity / 100, l: config.light / 100, full, pale });
+    return ctx.restore();
+  }
   if (!rates[config.effect]) return;
   const pack = PACKS[config.effect];
   const rain = config.effect === 'rain';
@@ -152,7 +166,7 @@ export function drawParticles(ctx, width, height, time, config, full = false) {
     if (rain) {
       const radius = unit * p.size * scale * 0.053;
       ctx.globalAlpha = opacity * (0.3 + p.size * 0.25);
-      ctx.strokeStyle = `hsl(199, 85%, ${45 + light * 48}%)`;
+      ctx.strokeStyle = `hsl(199, 85%, ${45 + light * (pale ? 18 : 48)}%)`;
       ctx.lineWidth = Math.max(0.65, radius * 0.7);
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -217,14 +231,19 @@ export function createPill(style, lift = 0) {
   text.paint(front.getContext('2d'), width / 2, (height - text.height) / 2);
 
   // Quầng sau chữ, để nhãn dán bay qua vẫn đọc được. Chữ tối thì quầng sáng và ngược lại.
-  let halo = null;
-  const makeHalo = () => {
-    const [r, g, b] = [1, 3, 5].map(i => parseInt(textColor.slice(i, i + 2), 16));
-    halo = canvasOf(width, height);
-    const glow = halo.getContext('2d');
-    glow.shadowColor = r * 0.3 + g * 0.59 + b * 0.11 > 130 ? 'rgba(40,14,52,.85)' : 'rgba(255,255,255,.9)';
-    for (const blur of [14, 6]) { glow.shadowBlur = blur; glow.drawImage(front, 0, 0); }
-    return halo;
+  const halos = new Map();
+  /** Nhãn dán đặc màu thì quầng đậm; vật mềm bay ngang thì quầng nhẹ; ánh sáng, sao thì không cần. */
+  const letters = effect => {
+    const kind = PACKS[effect] ? 'dam' : CROSSING.has(effect) ? 'nhe' : '';
+    if (!kind) return front;
+    if (!halos.has(kind)) {
+      const pale = !isPale(style); // chữ sáng màu
+      const canvas = canvasOf(width, height), glow = canvas.getContext('2d');
+      glow.shadowColor = kind === 'dam' ? pale ? 'rgba(40,14,52,.85)' : 'rgba(255,255,255,.9)' : pale ? 'rgba(60,24,80,.6)' : 'rgba(255,255,255,.85)';
+      for (const blur of kind === 'dam' ? [14, 6] : [11]) { glow.shadowBlur = blur; glow.drawImage(front, 0, 0); }
+      halos.set(kind, canvas);
+    }
+    return halos.get(kind);
   };
 
   const clip = pillPath(left, top, width, height);
@@ -237,10 +256,10 @@ export function createPill(style, lift = 0) {
         target.save();
         target.clip(clip);
         target.translate(left, top);
-        drawParticles(target, width, height, time, config);
+        drawParticles(target, width, height, time, config, false, isPale(style));
         target.restore();
       }
-      target.drawImage(PACKS[config?.effect] ? halo || makeHalo() : front, left, top);
+      target.drawImage(letters(config?.effect), left, top);
     },
   };
 }
@@ -251,7 +270,7 @@ export function createCaption(style, lift = 0) {
   const frame = createFrame(style, { side: SIDE, lift });
   return frame && {
     ...frame,
-    draw: (ctx, time, config) => frame.draw(ctx, time, config?.effect ? (target, width, height) => drawParticles(target, width, height, time, config) : null, Boolean(PACKS[config?.effect])),
+    draw: (ctx, time, config) => frame.draw(ctx, time, config?.effect ? (target, width, height) => drawParticles(target, width, height, time, config, false, isPale(style)) : null, Boolean(PACKS[config?.effect]) || CROSSING.has(config?.effect)),
   };
 }
 
