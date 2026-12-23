@@ -7,6 +7,7 @@ import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
 import * as motion from './motion.js';
 import { FONTS } from './fonts.js';
+import { FRAME_LIST, createFrame, frameLook, frameReady } from './capframes.js';
 import { createPlayer } from './player.js';
 import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
@@ -19,7 +20,7 @@ const locket = new Locket();
 const VIDEO_LIMIT = 6291455;       // trần dung lượng video của Locket
 const HEX = /^#[0-9a-f]{6}$/i;
 
-const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', font: '', target: 'self' };
+const style = { caption: 'Hôm nay thật xinh ✨', icon: '💜', colorA: '#A777F5', colorB: '#FA8BBA', textColor: '#FFFFFF', font: '', frame: '', alive: true, target: 'self' };
 let effects = motion.defaults();
 let draft = null;        // { kind: 'image' | 'video' | 'booth', blob, media, crop }
 let busy = false;
@@ -408,6 +409,7 @@ function openEditor(next) {
     draft.media.element.play().catch(() => {});
     paintVideoBar();
   }
+  if (video && style.frame) pickFrame(''); // video dùng caption của Locket, không in khung lên được
   selectTab('text');
   paintStyle();
   loop();
@@ -422,7 +424,8 @@ const musicOn = () => Boolean(musicAllowed() && music.clip);
 
 // Video do phần iOS nén, không in chữ lên được nên vẫn để Locket hiện caption.
 const fontAllowed = () => draft?.kind !== 'video';
-const drawnStyle = () => ({ ...style, font: fontAllowed() ? style.font : '' });
+const drawnStyle = () => ({ ...style, ...(!fontAllowed() && { font: '', frame: '' }) });
+const aliveOn = () => Boolean(fontAllowed() && style.frame && style.alive && style.caption.trim());
 
 function drawStage() {
   if (!draft) return;
@@ -435,6 +438,7 @@ function drawStage() {
 
 let pill = null;        // viên caption đã vẽ sẵn
 let pillKey = '';
+let frameStart = 0;      // lúc vừa chọn khung, để chuyển động chạy từ đầu
 let player = null;      // đĩa xoay và lời chạy
 let playerKey = '';
 let playerStart = 0;     // lúc bắt đầu chạy đoạn nhạc, để xem trước từ câu đầu
@@ -446,7 +450,7 @@ function drawPill(time = 0) {
   const ctx = $('pillCanvas').getContext('2d');
   ctx.clearRect(0, 0, 1080, 1080);
   if (player && photoMoved && time - photoAt > 0.25) { photoMoved = false; photoAt = time; player.setPhoto($('stageCanvas')); }
-  motion.paintOverlay(ctx, pill, player ? time - playerStart : time, motionOn() ? effects : null, player);
+  motion.paintOverlay(ctx, pill, Math.max(0, time - (player ? playerStart : style.frame ? frameStart : 0)), motionOn() ? effects : null, player);
 }
 
 /** Mỗi thẻ hiệu ứng chạy thử hiệu ứng của nó; chỉ vẽ những thẻ đang thấy. */
@@ -466,6 +470,43 @@ function drawEffectCards(time) {
   }
 }
 
+/* Thẻ khung: mỗi thẻ là chính khung đó thu nhỏ, có chữ mẫu. Hình chỉ được tải khi mở tab lần đầu. */
+const SAMPLES = { thong: 'Noel', den: 'Merry', qua: 'Quà nè', cau: 'Tuyết', lixi: 'Phát tài', cuon: 'Như ý', meo: 'Meo meo', may: 'Yêu đời' };
+const samples = new Map();
+function loadFrameCards() {
+  for (const card of $('frames').children) {
+    const id = card.dataset.frame;
+    if (samples.has(id)) continue;
+    samples.set(id, null);
+    if (!id) continue;
+    const look = { caption: SAMPLES[id] || 'Xin chào', icon: '', frame: id, ...frameLook(id), get alive() { return style.alive; } };
+    motion.ready(look).then(() => { samples.set(id, createFrame(look, { side: motion.SIDE, k: 0.5 })); });
+  }
+}
+let plainCard = { key: '', pill: null };
+/** Thẻ "Mặc định": viên bo tròn với màu của caption thường. */
+function plainSample() {
+  const look = { ...style, ...plainLook, frame: '', caption: 'Caption', icon: '' }, key = JSON.stringify(LOOK.map(name => look[name]));
+  if (plainCard.key !== key) plainCard = { key, pill: motion.createPill(look) };
+  return plainCard.pill;
+}
+function drawFrameCards(time) {
+  const view = document.querySelector('.panels').getBoundingClientRect();
+  for (const card of $('frames').children) {
+    const box = card.getBoundingClientRect(), id = card.dataset.frame;
+    if (box.bottom < view.top || box.top > view.bottom) continue;
+    const canvas = card.firstElementChild, ctx = canvas.getContext('2d');
+    const sample = id ? samples.get(id) : plainSample();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!sample) continue;
+    const zoom = Math.min((canvas.width - 6) / sample.width, (canvas.height - 6) / sample.height, 0.62);
+    ctx.setTransform(zoom, 0, 0, zoom, canvas.width / 2 - (sample.left + sample.width / 2) * zoom, canvas.height / 2 - (sample.top + sample.height / 2) * zoom);
+    ctx.imageSmoothingQuality = 'high';
+    sample.draw(ctx, time, null);
+  }
+}
+
 let odd = false;
 function loop(now = 0) {
   if (!draft || $('editor').hidden) return;
@@ -473,8 +514,9 @@ function loop(now = 0) {
   if (!$('modal').hidden) return; // đang có hộp thoại che, khỏi vẽ
   odd = !odd;
   if (draft.kind === 'video' && odd) drawStage();
-  if (motionOn() || player) drawPill(now / 1000);
+  if (motionOn() || player || aliveOn()) drawPill(now / 1000);
   if (odd && !tuning && !document.querySelector('[data-panel=motion]').hidden) drawEffectCards(motionAllowed() ? now / 1000 : 0);
+  if (odd && !document.querySelector('[data-panel=frame]').hidden) drawFrameCards(now / 1000);
 }
 
 function paintStyle() {
@@ -494,13 +536,14 @@ function paintStyle() {
     } else player = null;
     playerKey = tune;
   }
-  const key = JSON.stringify([style.caption, style.icon, look, player?.height]);
+  const key = JSON.stringify([style.caption, style.icon, look, drawn.frame, style.alive, player?.height]);
   if (key !== pillKey) {
     pillKey = key;
     const lift = player?.height;
-    pill = motion.createPill(drawn, lift);
-    // Phông vừa chọn có thể chưa tải xong: vẽ lại khi có.
-    if (drawn.font) motion.ready(drawn).then(() => { if (pillKey === key) { pill = motion.createPill(drawn, lift); drawPill(performance.now() / 1000); } });
+    const renew = () => { const old = pill; pill = motion.createCaption(drawn, lift); old?.dispose?.(); };
+    renew();
+    // Phông hoặc hình của khung vừa chọn có thể chưa tải xong: vẽ lại khi có.
+    if (drawn.font || drawn.frame) motion.ready(drawn).then(() => { if (pillKey === key) { renew(); drawPill(performance.now() / 1000); } });
   }
   drawPill(performance.now() / 1000);
   $('pill').style.color = style.textColor;
@@ -522,6 +565,21 @@ function paintStyle() {
     button.setAttribute('aria-pressed', String(button.dataset.font === drawn.font));
     button.disabled = !fontAllowed();
   }
+  for (const button of $('frames').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.frame === drawn.frame));
+    button.disabled = !fontAllowed();
+  }
+  $('frameBar').classList.toggle('off', !drawn.frame);
+  for (const button of $('frameMove').children) {
+    button.setAttribute('aria-selected', String(Boolean(button.dataset.alive) === style.alive));
+    button.disabled = !drawn.frame;
+  }
+  // Lời nhắc cần để ý thì đưa lên trên lưới, còn lại nằm dưới.
+  (!fontAllowed() || (drawn.frame && !text) ? $('frameBar') : $('frames')).after($('frameHint'));
+  $('frameHint').textContent = !fontAllowed() ? 'Khung chỉ dùng cho ảnh và PhotoBooth. Video dùng caption của Locket.'
+    : !drawn.frame ? 'Chọn một khung cho caption. Màu và phông vẫn đổi được ở tab Màu và Chữ.'
+      : !text ? 'Nhập caption ở tab Chữ để khung hiện ra.'
+        : aliveOn() ? `Bài sẽ được gửi dưới dạng video ${musicOn() ? minutes(music.clip.seconds) : '5 giây'}.` : 'Khung được in thẳng lên ảnh.';
   $('fontHint').textContent = !fontAllowed() ? 'Video dùng phông của Locket.' : drawn.font ? 'Phông này được in thẳng lên ảnh.' : '';
   for (const button of $('effectArea').children) button.setAttribute('aria-selected', String(button.dataset.area === effects.area));
   if (!motionOn()) tuning = false;
@@ -531,6 +589,7 @@ function paintStyle() {
   $('effectTuneLabel').textContent = tuning ? 'Xong' : 'Chỉnh';
   $('motionSliders').hidden = !tuning;
   $('effects').hidden = tuning;
+  (motionAllowed() ? $('effects') : $('effectBar')).after($('motionHint'));
   $('motionHint').textContent = !motionAllowed()
     ? 'Hiệu ứng chỉ dùng cho ảnh chụp hoặc ảnh chọn từ máy (không dùng cho video, PhotoBooth).'
     : motionOn() ? `Ảnh và hiệu ứng sẽ được gửi dưới dạng video ${musicOn() ? minutes(music.clip.seconds) : '5 giây'}.` : '';
@@ -541,6 +600,7 @@ function paintStyle() {
 function selectTab(name) {
   for (const button of $('tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
+  if (name === 'frame') loadFrameCards();
 }
 $('tabs').onclick = event => { const tab = event.target.closest('[data-tab]'); if (tab) selectTab(tab.dataset.tab); };
 $('editorClose').onclick = () => { if (!busy) enterHome(false); };
@@ -556,6 +616,29 @@ $('emojiClear').onclick = () => { style.icon = ''; paintStyle(); };
 $('targets').onclick = event => {
   const target = event.target.closest('button')?.dataset.target;
   if (target) { style.target = target; paintStyle(); }
+};
+
+/* Khung caption */
+const LOOK = ['colorA', 'colorB', 'textColor', 'font'];
+let plainLook = null;    // màu và phông của caption thường, trả lại khi bỏ khung
+/** Chọn khung kèm màu và phông gốc của nó. Chọn lại đúng khung đang dùng thì về màu gốc. */
+function pickFrame(id) {
+  if (id && !style.frame) plainLook = Object.fromEntries(LOOK.map(key => [key, style[key]]));
+  Object.assign(style, id ? frameLook(id) : plainLook, { frame: id });
+  if (!id) plainLook = null;
+  frameStart = performance.now() / 1000;
+}
+$('frames').append(...[['', 'Mặc định'], ...FRAME_LIST].map(([id, label]) => {
+  const button = el('button', { type: 'button', onclick: () => { pickFrame(id); paintStyle(); } }, canvasOf(240, 172), el('span', { textContent: label }));
+  button.dataset.frame = id;
+  return button;
+}));
+$('frameMove').onclick = event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  style.alive = Boolean(button.dataset.alive);
+  frameStart = performance.now() / 1000;
+  paintStyle();
 };
 
 /* Emoji */
@@ -764,7 +847,7 @@ function previewPost(job) {
   target.imageSmoothingQuality = 'high';
   const paint = () => target.drawImage(scene.canvas, 0, 0, 540, 540);
   paint();
-  if (!job.motion && !job.music) return;
+  if (!job.motion && !job.music && !job.alive) return;
   const from = performance.now();
   const tick = now => {
     scene.draw(Math.max(0, now - from) / 1000);
@@ -781,7 +864,7 @@ async function prepareMotion(job, temps) {
   const seconds = job.music?.clip.seconds || motion.SECONDS;
   const fps = motion.rateFor(seconds);
   const total = Math.round(seconds * fps);
-  const title = job.music ? 'Đang ghép lời nhạc…' : 'Đang ghép hiệu ứng…';
+  const title = job.music ? 'Đang ghép lời nhạc…' : job.motion ? 'Đang ghép hiệu ứng…' : 'Đang làm khung động…';
   let cancelled = false;
   const progress = value => {
     const spent = (performance.now() - started) / 1000;
@@ -825,15 +908,16 @@ async function prepareMotion(job, temps) {
       if (video.size <= VIDEO_LIMIT) break;
     }
   }
-  // Ảnh bìa lấy lúc câu đầu đang hiện rõ.
-  draw(job.music ? job.music.clip.cues[0].end * (job.music.options.text === 'fade' || job.music.options.text === 'slide' ? 0.5 : 0.78) : 1);
-  return { thumbnail: await encodeWebp(canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
+  // Ảnh bìa: khung ở dáng đứng yên cho đủ hình, và lúc câu hát đầu đang hiện rõ.
+  const cover = job.alive ? motion.compose(background, { ...job.style, alive: false }, job.motion, player) : { canvas, draw };
+  cover.draw(job.music ? job.music.clip.cues[0].end * (job.music.options.text === 'fade' || job.music.options.text === 'slide' ? 0.5 : 0.78) : 1);
+  return { thumbnail: await encodeWebp(cover.canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
 }
 
 /** Chuẩn bị tệp gửi đi. Trả về { thumbnail, video, caption, icon }. */
 async function prepare(job, temps) {
   const { kind, media, blob, crop } = job;
-  if (job.motion || job.music) return prepareMotion(job, temps);
+  if (job.motion || job.music || job.alive) return prepareMotion(job, temps);
   const text = { caption: job.style.caption.trim(), icon: job.style.icon.trim() };
   if (kind === 'video') {
     studio('Đang xử lý video…', 'Cắt khung vuông và nén. Video dài sẽ lâu hơn 🎬', 0);
@@ -848,8 +932,8 @@ async function prepare(job, temps) {
   }
   modalState({ ...FLYING, text: 'Đang gói ảnh thật xinh 💗', step: 0 });
   flight.start();
-  if (job.style.font && text.caption) {
-    // Phông riêng: in caption thẳng lên ảnh, không gửi chữ cho Locket nữa để khỏi hiện hai lần.
+  if ((job.style.font || job.style.frame) && text.caption) {
+    // Phông riêng hoặc khung có hình: in caption thẳng lên ảnh, không gửi chữ cho Locket nữa để khỏi hiện hai lần.
     await motion.ready(job.style);
     const { canvas } = motion.compose(kind === 'booth' ? media.element : cropToCanvas(media, crop, motion.SIDE), job.style, null);
     return { thumbnail: await encodeWebp(canvas), video: null, caption: '', icon: '' };
@@ -864,6 +948,7 @@ async function send() {
     kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop },
     style: drawnStyle(), motion: motionOn() ? { ...effects } : null,
     music: musicOn() ? { clip: music.clip, options: { ...music.options } } : null,
+    alive: aliveOn(),
   };
   if (job.motion && !job.music && job.motion.area !== 'full' && !job.style.caption.trim()) return toast('Hãy nhập caption, hoặc cho hiệu ứng rơi trên cả ảnh.');
   const onlyMe = job.style.target === 'self';
@@ -874,7 +959,7 @@ async function send() {
     stage: 'photo', pals: true, title: 'Xác nhận đăng bài 💗',
     chip: onlyMe ? '🔒 Chế độ: Chỉ mình tôi' : '👥 Chế độ: Tất cả bạn bè',
     text: `Bạn sắp gửi khoảnh khắc thật lên Locket cho ${onlyMe ? 'chỉ mình bạn xem' : 'tất cả bạn bè'}. Sẵn sàng chưa?`,
-    note: job.music ? `🎵 Đoạn lời dài ${minutes(job.music.clip.seconds)}, gửi dạng video không có tiếng.` : '',
+    note: job.music ? `🎵 Đoạn lời dài ${minutes(job.music.clip.seconds)}, gửi dạng video không có tiếng.` : job.alive || job.motion ? '🎞️ Gửi dạng video 5 giây.' : '',
     actions: [['Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
   });
   cancelAnimationFrame(previewFrame);
@@ -883,7 +968,7 @@ async function send() {
   draft.media.element.pause?.();
   const temps = [];
   const actor = locket.session.uid;
-  const entry = history.start(actor, job.motion || job.music || job.kind === 'video' ? 'video' : 'image', job.style.target);
+  const entry = history.start(actor, job.motion || job.music || job.alive || job.kind === 'video' ? 'video' : 'image', job.style.target);
   paintHistoryCount();
   let stage = 'prepare';
   let outcome, failure;

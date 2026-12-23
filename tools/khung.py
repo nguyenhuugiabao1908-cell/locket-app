@@ -115,6 +115,11 @@ SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino,
          'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': deer, 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg,
          # hộp thoại và lịch sử
          'tenlua': rocket, 'tho': bunny, 'mua': rainy, 'thungrac': bin_, 'mayanh': camera, 'phim': clapper, 'bong': balloon}
+# Chi tiết của khung caption: tên -> (hình, số điểm ảnh mỗi đơn vị, độ dày viền trắng, nửa cạnh ô vẽ). Nửa cạnh phải khớp HALF trong www/js/capframes.js.
+CAPTION = {'thong': (pine, 1.7, 2.6, 132), 'sao': (star, 1.1, 3.2, 72), 'nguoituyet': (snowman, 1.3, 3, 86), 'qua': (gift, 1.35, 3, 80), 'nha': (cabin, 1.25, 0, 74),
+           'mu': (hat, 1.9, 2.2, 84), 'nhua': (holly, 1.3, 2.8, 80), 'no': (lambda: bow('#fff0b8', '#f2a93d'), 2, 2.2, 72), 'xu': (coin, 1, 2.6, 50), 'thoi': (ingot, 1.2, 3, 74),
+           'mai': (mai, 1.3, 2.8, 62), 'dao': (dao, 1.3, 2.8, 62), 'canh': (lambda: branch(mai(), dao()), 2, 2, 88), 'tua': (tassel, 1.2, 1.8, 68),
+           'meo': (tabby, 1.7, 2.6, 80), 'meo2': (lambda: tabby(True), 1.7, 2.6, 80), 'chan': (pawtop, 1.6, 2.4, 34), 'len': (yarn, 1.3, 2.8, 74), 'may': (lambda: cloudy(face=False), 1.2, 0, 92), 'tim': (heart, .9, 3.4, 66)}
 async def main():
     only = sys.argv[1:]
     out = ROOT / 'www/booth'; small = ROOT / 'www/img/nd'; small.mkdir(parents=True, exist_ok=True)
@@ -132,6 +137,11 @@ async def main():
             if only and 'nd' not in only: break  # "nd": chỉ vẽ lại nhãn dán nhỏ
             N.reset(); body = make()
             await draw(f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-94 -94 188 188"><defs>{CUT("cut", 3.6)}{"".join(N.DEFS.values())}</defs><g filter="url(#cut)">{body}</g></svg>', small / f'{name}.webp', 160, 88)
+        caption = ROOT / 'www/img/kc'; caption.mkdir(parents=True, exist_ok=True)
+        for name, (make, scale, edge_, half) in CAPTION.items():
+            if only and 'kc' not in only: break  # "kc": chỉ vẽ lại chi tiết của khung caption
+            N.reset(); body = make(); px = round(2*half*scale)
+            await draw(f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="{-half} {-half} {2*half} {2*half}"><defs>{CUT("cut", edge_) if edge_ else ""}{"".join(N.DEFS.values())}</defs><g{" filter=" + chr(34) + "url(#cut)" + chr(34) if edge_ else ""}>{body}</g></svg>', caption / f'{name}.webp', px, 90)
         await b.close()
-    print(sum(f.stat().st_size for f in out.iterdir())//1024, 'KB khung,', sum(f.stat().st_size for f in small.iterdir())//1024, 'KB nhãn dán')
+    print(sum(f.stat().st_size for f in out.iterdir())//1024, 'KB khung,', sum(f.stat().st_size for f in small.iterdir())//1024, 'KB nhãn dán,', sum(f.stat().st_size for f in (ROOT / 'www/img/kc').iterdir())//1024, 'KB khung caption')
 if __name__ == '__main__': asyncio.run(main())

@@ -1,7 +1,8 @@
 // Vẽ đĩa xoay và lời chạy theo nhịp. Khung xem trước và video gửi đi dùng chung.
 import { canvasOf } from './media.js';
 import { cssFont, fontById } from './fonts.js';
-import { SIDE, wrap, inkWidth, pillPath, drawParticles } from './motion.js';
+import { wrap, inkWidth, pillPath } from './captext.js';
+import { SIDE, drawParticles } from './motion.js';
 
 export const TEXTS = [['fade', 'Mờ dần'], ['slide', 'Trượt lên'], ['type', 'Gõ chữ'], ['karaoke', 'Karaoke']];
 export const DISCS = [['vinyl', 'Đĩa than'], ['cd', 'Đĩa CD'], ['wave', 'Sóng nhạc']];

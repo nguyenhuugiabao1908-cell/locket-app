@@ -14,7 +14,7 @@ const list = folder => readdirSync(folder, { recursive: true, withFileTypes: tru
 rmSync(dist, { recursive: true, force: true });
 cpSync(join(root, 'www'), dist, { recursive: true });
 mkdirSync(join(dist, 'admin'), { recursive: true });
-for (const [from, to] of [['native.js', 'js/native.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
+for (const [from, to] of [['native.js', 'js/native.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
   ['icons', 'icons'], ['admin/index.html', 'admin/index.html'], ['admin/admin.js', 'admin/admin.js'], ['admin/admin.css', 'admin/admin.css']]) cpSync(join(client, from), join(dist, to), { recursive: true });
 cpSync(join(root, 'web/vendor/mediabunny.js'), join(dist, 'js/mediabunny.js'));
 cpSync(join(root, 'web/vendor/mediabunny.LICENSE.txt'), join(dist, 'js/mediabunny.LICENSE.txt'));
@@ -37,7 +37,7 @@ put(/<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(html)[0], `<meta htt
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">`);
 put('</head>', '<link rel="stylesheet" href="css/web.css">\n</head>');
-put('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/native.js"></script>\n<script type="module" src="js/app.js"></script>\n<script type="module" src="js/install.js"></script>');
+put('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/native.js"></script>\n<script type="module" src="js/app.js"></script>\n<script type="module" src="js/install.js"></script>\n<script type="module" src="js/fit.js"></script>');
 put('<span class="badge">Riêng tư trên máy của bạn</span>', '<span class="badge">Bản web</span>');
 put('  <form id="loginForm" class="card">', `  <button type="button" class="install-card" data-install><img src="img/nd/tenlua.webp" alt=""><span><strong>Thêm vào màn hình chính</strong><small>Mở như một app, không cần chứng chỉ</small></span></button>
   <form id="loginForm" class="card">`);
@@ -60,7 +60,7 @@ const digest = createHash('sha256');
 for (const path of files) digest.update(path).update(readFileSync(join(dist, path)));
 const hash = digest.digest('hex').slice(0, 12);
 write('js/native.js', text('js/native.js').replace('__HASH__', hash).replace('__BUILD__', build));
-const later = /^(booth|admin|icons)\/|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/login|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
+const later = /^(booth|admin|icons)\/|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\/)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
 const core = ['/', ...files.filter(path => path !== 'index.html' && !later.test(path)).map(path => `/${path}`)];
 write('sw.js', text('sw.js').replace('__HASH__', hash).replace('__CORE__', JSON.stringify(core)));
 const size = core.slice(1).reduce((sum, path) => sum + statSync(join(dist, path)).size, 0);

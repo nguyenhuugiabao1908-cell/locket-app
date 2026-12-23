@@ -10,3 +10,6 @@ html{touch-action:manipulation;overscroll-behavior:none}
 #webLock{position:fixed;inset:0;z-index:99;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;background:radial-gradient(120% 60% at 50% 0,rgb(var(--a-rgb)/.4),transparent),var(--bg)}
 #webLock img{width:140px;height:140px;animation:bob 3s ease-in-out infinite}#webLock p{color:var(--muted);max-width:320px}#webLock .primary{width:auto;padding:13px 30px}
 @media (min-width:700px){body{background:radial-gradient(60% 60% at 50% 0,rgb(var(--a-rgb)/.25),transparent),var(--bg)}}
+/* Safari báo hụt chiều cao (xem fit.js): dải phía dưới đã đủ chỗ cho vạch Home, nên bỏ đệm và cho nền tan dần vào dải đó */
+html.short{--bottom:0px}
+html.short #wall::before{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:34%;background:linear-gradient(transparent,var(--bg) 94%)}

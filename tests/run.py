@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import nhac, quay
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import khung, nhac, quay
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -178,6 +178,7 @@ async def main():
         w=await m('({f:__mock.lastWriter.frames,s:__mock.lastWriter.sample[45]})'); open('/tmp/fx-frame.jpg','wb').write(base64.b64decode(w['s'])); check(w['f']==150,'hiệu ứng rơi cả ảnh không cần caption'); await press('Tuyệt vời')
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#fonts [data-font=""]')
         await page.click('[data-tab=motion]'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects button:has-text("Tắt")')
+        await khung.run(page,m,shot,check,press,wait_title)
         await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
         await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
@@ -190,7 +191,7 @@ async def main():
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')
         await m('(document.body.classList.add("typing"),document.documentElement.style.setProperty("--kb","336px"))'); await shot('keyboard')
         bottom=await m('document.getElementById("caption").getBoundingClientRect().bottom'); check(bottom<852-336,f'ô caption nằm trên bàn phím ({bottom:.0f})')
-        await m('document.body.classList.remove("typing")'); await page.click('#editorClose')
+        await m('document.body.classList.remove("typing")'); await page.click('[data-tab=frame]'); await khung.pick(page,'meo'); await page.click('#editorClose')
         # video
         import os
         r=subprocess.run('which ffmpeg || python3 -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"',shell=True,capture_output=True,text=True)
@@ -199,6 +200,7 @@ async def main():
             subprocess.run([ff,'-y','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=30:duration=3','-c:v','libvpx','-b:v','600k','/tmp/v.webm'],check=True)
             await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700); await shot('editor-video')
             await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled() and await page.locator('#fonts [data-font=tron]').is_disabled(),'video không dùng hiệu ứng, phông riêng')
+            await page.click('[data-tab=frame]'); await page.wait_for_timeout(700); await shot('khung-video'); check(await page.locator('#frames [data-frame=lixi]').is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true' and 'Khung chỉ dùng cho ảnh' in await page.text_content('#frameHint'),'video không dùng khung, tự bỏ khung đang chọn')
             await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
             await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
             crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')
@@ -245,7 +247,8 @@ async def main():
         await page.click('#boothSave'); await page.wait_for_function('()=>__mock.shared.length===1',timeout=8000); check(len(await m('__mock.shared'))==1,'lưu PNG')
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
-        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); await press('Tuyệt vời')
+        await page.click('[data-tab=frame]'); await khung.pick(page,'den'); await shot('booth-khung')
+        await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth dùng được khung chuyển động'); await press('Tuyệt vời')
         # lịch sử
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')

@@ -1,0 +1,49 @@
+"""Kiểm tra tab Khung: khung có hình cho caption, đứng yên và chuyển động. Dùng chung cho run.py và web.py."""
+import base64, io, json
+from PIL import Image, ImageChops
+FRAMES=['thong','den','qua','cau','lixi','cuon','meo','may']
+INK='''()=>{const o=window.__muc||=Object.assign(document.createElement('canvas'),{width:1080,height:1080}),x2=o.getContext('2d',{willReadFrequently:true});x2.clearRect(0,0,1080,1080);x2.drawImage(document.getElementById('pillCanvas'),0,0);const d=x2.getImageData(0,0,1080,1080).data;let l=1080,t=1080,r=-1,b=-1,sum=0;
+ for(let y=0;y<1080;y+=2)for(let x=0;x<1080;x+=2){const i=(y*1080+x)*4;if(d[i+3]>24){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>b)b=y;sum=(sum*31+d[i]+d[i+1]*3+d[i+2]*7)%1000000007}}return {l,t,r,b,sum}}'''
+async def pick(page,name):
+    await page.click(f'#frames [data-frame="{name}"]'); await page.wait_for_timeout(450)
+
+async def run(page,m,shot,check,press,wait_title):
+    """Bắt đầu và kết thúc ở màn chỉnh sửa: ảnh ngang, có caption, caption kiểu mặc định, không hiệu ứng, không nhạc."""
+    sent=lambda: m('JSON.parse(__mock.log.filter(x=>/postMomentV2/.test(x.url)).at(-1).body).data')
+    colors=lambda: m('[getComputedStyle(document.getElementById("startDot")).backgroundColor,getComputedStyle(document.getElementById("endDot")).backgroundColor,getComputedStyle(document.getElementById("pill")).color]')
+    look=await colors(); plain=await m(INK); await page.click('[data-tab=frame]'); await page.wait_for_timeout(900); await shot('khung-0')
+    cols=await m('new Set([...document.querySelectorAll("#frames button")].map(b=>Math.round(b.getBoundingClientRect().left))).size'); wide=await m('(()=>{const p=document.querySelector(".panels");return p.scrollWidth<=p.clientWidth+1&&p.scrollHeight>p.clientHeight})()')
+    check(await page.locator('#frames button').count()==9 and cols==4 and wide,'8 khung và mặc định, 4 cột, lướt xuống'); check(await page.locator('#frameMove button').first.is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true','chưa chọn khung thì chưa bật Chuyển động')
+    drawn=await m('''(async()=>{const p=document.querySelector('.panels'),out=[];for(const c of document.querySelectorAll('#frames canvas')){c.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,140));const o=Object.assign(document.createElement('canvas'),{width:c.width,height:c.height}),x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;out.push(n/(c.width*c.height))}p.scrollTop=0;return out})()'''); check(len(drawn)==9 and min(drawn)>.08,'thẻ khung nào cũng có hình xem trước khi lướt tới')
+    # từng khung: có hình, nằm gọn trong ảnh, chuyển động thật; đứng yên thì không nhúc nhích
+    seen=set(); bad=[]
+    for f in FRAMES:
+        await pick(page,f); a=await m(INK); await page.wait_for_timeout(260); b=await m(INK)
+        await page.click('#frameMove button[data-alive=""]'); await page.wait_for_timeout(120); c=await m(INK); await page.wait_for_timeout(260); d=await m(INK); await page.click('#frameMove button[data-alive="1"]')
+        seen.add(c['sum']); inside=all(k['l']>2 and k['t']>2 and k['r']<1076 and k['b']<1076 for k in (a,b,c))
+        if not(a['sum']!=b['sum'] and c==d and c['b']-c['t']>plain['b']-plain['t'] and inside): bad.append((f,a,b,c,d))
+    check(not bad and len(seen)==8,f'8 khung khác nhau, chuyển động thật, đứng yên thì đứng yên {bad[:1] or ""}')
+    # caption dài vẫn gọn trong ảnh
+    await page.click('[data-tab=text]'); await page.fill('#caption','Cuối tuần này cả nhà mình cùng nhau đi chơi thật xa rồi chụp thật nhiều ảnh gửi cho mọi người xem nhé '*3); await page.click('[data-tab=frame]'); bad=[]
+    for f in FRAMES:
+        await pick(page,f); a=await m(INK)
+        if not(a['l']>2 and a['t']>2 and a['r']<1076 and a['b']<1076): bad.append((f,a))
+    check(not bad,f'caption dài 300 chữ vẫn nằm gọn trong ảnh {bad}'); await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]')
+    # màu: khung mang màu riêng, đổi được, chọn lại thì về màu gốc, bỏ khung thì trả màu cũ
+    await pick(page,'lixi'); own=await colors(); await page.click('[data-tab=color]'); await page.click('#gradients button[title="Xanh biển"]'); await page.wait_for_timeout(200); blue=await colors(); await shot('khung-mau'); await page.click('[data-tab=frame]'); await pick(page,'lixi'); back=await colors()
+    check(own!=look and blue[0]!=own[0] and back==own,'khung có màu riêng, đổi được, chọn lại thì về màu gốc')
+    # đứng yên: vẫn là ảnh, không gửi chữ lần nữa
+    await page.click('#frameMove button[data-alive=""]'); check('in thẳng lên ảnh' in await page.text_content('#frameHint'),'đứng yên thì vẫn là ảnh'); await shot('khung-lixi')
+    await page.click('#send'); await page.wait_for_timeout(500); check(await page.locator('#modalNote').is_hidden() or 'video' not in await page.text_content('#modalNote'),'xác nhận không nhắc video'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent()
+    check(post['overlays']==[] and 'video_url' not in post,'khung đứng yên: gửi ảnh, chữ nằm trong ảnh'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+    # chuyển động: video 5 giây
+    await pick(page,'thong'); await page.click('#frameMove button[data-alive="1"]'); await page.wait_for_timeout(900); await shot('khung-thong'); check('video 5 giây' in await page.text_content('#frameHint'),'chuyển động thì nói rõ gửi dạng video')
+    await page.click('#send'); await page.wait_for_timeout(700); check('video 5 giây' in await page.text_content('#modalNote'),'xác nhận nói rõ gửi dạng video'); await shot('khung-xacnhan'); await press('Đăng ngay'); await page.wait_for_selector('#modalActions .cancel'); await page.wait_for_timeout(900); await page.screenshot(path='/tmp/shot-khung-ghep.png'); await wait_title('Đăng thành công rồi nè! 💖')
+    w=await m('({f:__mock.lastWriter.frames,w:__mock.lastWriter.width,s:__mock.lastWriter.sample})'); post=await sent(); ims=[Image.open(io.BytesIO(base64.b64decode(v))).convert('RGB') for v in w['s'].values()]
+    open('/tmp/khung-hinh.jpg','wb').write(base64.b64decode(list(w['s'].values())[0])); moved=len(ims)<2 or max(ImageChops.difference(ims[0],ims[1]).convert('L').getextrema())>60
+    check(w['f']==150 and w['w']==1080 and moved and post['overlays']==[] and 'video_url' in post,f"khung chuyển động: video {w['f']} khung {w['w']}px, chữ nằm trong video"); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+    # chưa có caption thì khung không hiện, bài vẫn là ảnh thường
+    await page.click('[data-tab=text]'); await page.fill('#caption',''); await page.click('[data-tab=frame]'); await page.wait_for_timeout(200); check('Nhập caption' in await page.text_content('#frameHint') and (await m(INK))['r']==-1,'chưa nhập caption thì nhắc'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent(); check('video_url' not in post and post['overlays']==[],'không có caption thì gửi ảnh thường'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+    # về mặc định: trả lại màu cũ, caption lại do Locket hiện
+    await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]'); await pick(page,''); await page.wait_for_timeout(200); check(await colors()==look and await page.get_attribute('#fonts [data-font=""]','aria-pressed')=='true','bỏ khung thì trả lại màu và phông cũ')
+    await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent(); check(post['overlays'] and post['overlays'][0]['data']['text']=='Đi chơi cuối tuần' and 'video_url' not in post,'caption mặc định vẫn gửi như cũ'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')

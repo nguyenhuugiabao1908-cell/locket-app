@@ -26,6 +26,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 4c5 0 9 3.3 9 7.5S17 19 12 19c-.9 0-1.8-.1-2.6-.3L5 21v-4c-1.3-1.3-2-3-2-5.5C3 7.3 7 4 12 4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><rect x="2.5" y="10" width="19" height="10" rx="5" fill="currentColor" fill-opacity=".22"/><path d="M8 15h8"/><path d="M17.5 2.5 18.6 5.4 21.5 6.5 18.6 7.6 17.5 10.5 16.4 7.6 13.5 6.5 16.4 5.4z" fill="currentColor" stroke-width="1.2"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2.5v12"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor" fill-opacity=".22"/><circle cx="17.5" cy="15.5" r="2.7" fill="currentColor" fill-opacity=".22"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M6 8h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M4 7h16M9.5 7V4.5h5V7M10.3 11.5v5.5M13.7 11.5v5.5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
@@ -114,7 +115,7 @@
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt ảnh</button>
+    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="frame" aria-selected="false"><svg><use href="#i-frame"/></svg>Khung</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt</button>
   </nav>
   <div class="panels">
     <div data-panel="text">
@@ -123,6 +124,11 @@
       <div class="emoji-quick" id="emojiQuick"></div>
       <div class="font-row" id="fonts" role="group" aria-label="Phông chữ"></div>
       <p class="hint" id="fontHint"></p>
+    </div>
+    <div data-panel="frame" hidden>
+      <div class="effect-bar" id="frameBar"><div class="segments" id="frameMove" role="group" aria-label="Khung đứng yên hay chuyển động"><button type="button" data-alive="">Đứng yên</button><button type="button" data-alive="1">Chuyển động</button></div></div>
+      <div class="effect-cards frame-cards" id="frames" role="group" aria-label="Khung caption"></div>
+      <p class="hint" id="frameHint"></p>
     </div>
     <div data-panel="color" hidden>
       <h4>Nền</h4><div class="dots" id="backgroundColors"></div>

@@ -1,6 +1,8 @@
 // Nền caption chuyển động: mưa, tuyết, nắng (chuyển từ caption_motion.js của bản web).
 import { canvasOf } from './media.js';
 import { cssFont, fontById } from './fonts.js';
+import { FONT, fitText, pillPath } from './captext.js';
+import { createFrame, frameReady } from './capframes.js';
 
 export const EFFECTS = [
   ['', 'Tắt'], ['rain', 'Mưa rơi'], ['snow', 'Tuyết rơi'], ['sun', 'Nắng rơi'],
@@ -103,6 +105,7 @@ export function ready(style, config, clip) {
   const font = fontById(style.font);
   return Promise.all([
     font.family ? document.fonts.load(cssFont(font, FONT), [style.caption, ...(clip?.cues || []).map(cue => cue.text)].join(' ') || 'a').catch(() => {}) : null,
+    frameReady(style.frame),
     ...(PACKS[config?.effect] || []).map(name => sticker(name).ready),
   ]);
 }
@@ -179,72 +182,23 @@ export function drawParticles(ctx, width, height, time, config, full = false) {
   ctx.restore();
 }
 
-export function wrap(ctx, text, maxWidth) {
-  return text.split('\n').flatMap(paragraph => {
-    const lines = [];
-    let line = '';
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word;
-      if (ctx.measureText(next).width <= maxWidth) { line = next; continue; }
-      if (line) lines.push(line);
-      line = '';
-      for (const character of Array.from(word)) {
-        if (line && ctx.measureText(line + character).width > maxWidth) { lines.push(line); line = ''; }
-        line += character;
-      }
-    }
-    return [...lines, line];
-  });
-}
-
-/* Cỡ chữ trên khung 1080px, bằng cỡ bản web dùng khi ghép video. */
-const FONT = 44;
-const MIN_FONT = 28;
-
-export function pillPath(x, y, width, height) {
-  const r = Math.min(height / 2, 76);
-  const path = new Path2D();
-  path.moveTo(x + r, y);
-  path.arcTo(x + width, y, x + width, y + height, r);
-  path.arcTo(x + width, y + height, x, y + height, r);
-  path.arcTo(x, y + height, x, y, r);
-  path.arcTo(x, y, x + width, y, r);
-  path.closePath();
-  return path;
-}
-
-/** Bề rộng nét thật: phông bay bướm có nét thò ra ngoài bề rộng chữ. */
-export function inkWidth(ctx, line) {
-  const box = ctx.measureText(line);
-  return Math.max(box.width, (box.actualBoundingBoxLeft || 0) + (box.actualBoundingBoxRight || 0));
-}
-
 /**
  * Viên caption vẽ sẵn thành hai lớp (nền và chữ), hạt chuyển động nằm giữa.
  * Khung xem trước và video gửi đi dùng chung hàm này nên luôn giống nhau.
  * lift: nâng viên lên để chừa chỗ cho đĩa nhạc bên dưới.
  */
-export function createPill({ caption, icon, colorA, colorB, textColor, font: fontId }, lift = 0) {
-  if (!caption.trim()) return null;
-  const font = fontById(fontId);
-  const fontOf = size => cssFont(font, size);
-  const text = [icon.trim(), caption.trim()].filter(Boolean).join(' ');
-  const measure = canvasOf(1, 1).getContext('2d');
-  let size = FONT, lines;
-  for (;; size -= 4) {
-    measure.font = fontOf(size);
-    lines = wrap(measure, text, SIDE * 0.8);
-    if (lines.length <= 4 || size - 4 < MIN_FONT) break;
-  }
-  const lineHeight = Math.round(size * 1.4);
-  const width = Math.min(SIDE - 60, Math.ceil(Math.max(...lines.map(line => inkWidth(measure, line))) + size * 2.3));
-  const height = lines.length * lineHeight + Math.round(size * 1.26);
+export function createPill(style, lift = 0) {
+  const text = fitText(style, { width: SIDE * 0.8 });
+  if (!text) return null;
+  const { size } = text, { colorA, colorB, textColor } = style;
+  const width = Math.min(SIDE - 60, Math.ceil(text.width + size * 2.3));
+  const height = text.height + Math.round(size * 1.26);
   const left = Math.round((SIDE - width) / 2);
   const top = SIDE - height - 80 - lift;
   const margin = 80; // chừa chỗ cho bóng đổ
 
   const back = canvasOf(width + margin * 2, height + margin * 2);
-  let ctx = back.getContext('2d');
+  const ctx = back.getContext('2d');
   const shape = pillPath(margin, margin, width, height);
   const gradient = ctx.createLinearGradient(margin, margin, margin + width, margin + height * 0.35);
   gradient.addColorStop(0, colorA);
@@ -260,23 +214,7 @@ export function createPill({ caption, icon, colorA, colorB, textColor, font: fon
   ctx.fill(shape);
 
   const front = canvasOf(width, height);
-  ctx = front.getContext('2d');
-  ctx.font = fontOf(size);
-  ctx.textAlign = 'center';
-  // Mỗi phông có chân chữ cao thấp khác nhau, nên canh giữa theo chiều cao chữ hoa và chữ thường thật.
-  const rise = font.family ? (ctx.measureText('H').actualBoundingBoxAscent + ctx.measureText('x').actualBoundingBoxAscent) / 4 : 0;
-  ctx.textBaseline = font.family ? 'alphabetic' : 'middle';
-  ctx.fillStyle = textColor;
-  ctx.shadowColor = '#211328aa';
-  ctx.shadowBlur = 3;
-  const first = (height - lines.length * lineHeight) / 2;
-  if (font.bold) {
-    ctx.strokeStyle = textColor;
-    ctx.lineWidth = size * font.scale * font.bold;
-    ctx.lineJoin = 'round';
-    lines.forEach((line, i) => ctx.strokeText(line, width / 2, first + (i + 0.5) * lineHeight + rise));
-  }
-  lines.forEach((line, i) => ctx.fillText(line, width / 2, first + (i + 0.5) * lineHeight + rise));
+  text.paint(front.getContext('2d'), width / 2, (height - text.height) / 2);
 
   // Quầng sau chữ, để nhãn dán bay qua vẫn đọc được. Chữ tối thì quầng sáng và ngược lại.
   let halo = null;
@@ -307,6 +245,16 @@ export function createPill({ caption, icon, colorA, colorB, textColor, font: fon
   };
 }
 
+/** Caption theo kiểu đang chọn: khung có hình, hoặc viên bo tròn thường. */
+export function createCaption(style, lift = 0) {
+  if (!style.frame) return createPill(style, lift);
+  const frame = createFrame(style, { side: SIDE, lift });
+  return frame && {
+    ...frame,
+    draw: (ctx, time, config) => frame.draw(ctx, time, config?.effect ? (target, width, height) => drawParticles(target, width, height, time, config) : null, Boolean(PACKS[config?.effect])),
+  };
+}
+
 /** Vẽ hiệu ứng và viên caption lên khung 1080. Cả ảnh: hạt rơi trước ảnh, caption nằm trên cùng cho dễ đọc. */
 export function paintOverlay(ctx, pill, time, config, player = null) {
   const full = config?.effect && config.area === 'full';
@@ -323,7 +271,7 @@ export function compose(background, style, config, player = null) {
   const canvas = canvasOf(SIDE, SIDE);
   const ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingQuality = 'high';
-  const pill = createPill(style, player?.height);
+  const pill = createCaption(style, player?.height);
   const draw = time => {
     ctx.drawImage(background, 0, 0, SIDE, SIDE);
     paintOverlay(ctx, pill, time, config, player);

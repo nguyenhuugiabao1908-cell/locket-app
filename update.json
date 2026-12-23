@@ -1,7 +1,7 @@
 {
- "build": 14,
+ "build": 15,
  "minNative": 2,
- "notes": "Quay video ngay trong app: giữ nút chụp, hoặc chọn Quay",
+ "notes": "🎄 Khung caption có hình: cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây. Chọn Đứng yên (vẫn là ảnh) hoặc Chuyển động (video 5 giây) ở tab Khung mới. Màu và phông của khung đổi được.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 45388,
-   "sha256": "67461d531e579bb74fac3d05e4a867377bf9a88090f8f31a1ce5fd650b82702e"
+   "size": 45618,
+   "sha256": "e962f3196cc8620b4bb9df24cd005cd0926daa302c6313de0aaff3d9e59d8828"
   },
   {
    "path": "css/effects.css",
@@ -282,6 +282,106 @@
    "path": "fonts/vuinhon-vn.woff2",
    "size": 6660,
    "sha256": "accb1e4c0f19ef418dfaea5be90f24cd667ec299164b3ce68a5b3fd884cbe82f"
+  },
+  {
+   "path": "img/kc/canh.webp",
+   "size": 20758,
+   "sha256": "150b3caf9ac7055c357bc4ae2a1aef9c52bfbfc6c9f7fb2464a55a6040de97a4"
+  },
+  {
+   "path": "img/kc/chan.webp",
+   "size": 3674,
+   "sha256": "aba05a60be7020b378478226fb019e335f2af3404d31338a2958489cd71ad992"
+  },
+  {
+   "path": "img/kc/dao.webp",
+   "size": 6592,
+   "sha256": "a5e7046a62a21ae5585e710f08b3a7dd17fede1c9237baf5bf53a8706de2a392"
+  },
+  {
+   "path": "img/kc/len.webp",
+   "size": 7842,
+   "sha256": "fc84f28272351cd4e50c50c373dce38eff045561fe73b374bcb564ac015f508a"
+  },
+  {
+   "path": "img/kc/mai.webp",
+   "size": 6914,
+   "sha256": "988fea4232de1a5accb92092ba2c66d3bcf65ee160ccba77cb952fa02eb5727a"
+  },
+  {
+   "path": "img/kc/may.webp",
+   "size": 1378,
+   "sha256": "578d82d21cf732ec5e13b5d2236bd8a0cfa659ef6a09773b49f223257f2e35cb"
+  },
+  {
+   "path": "img/kc/meo.webp",
+   "size": 13352,
+   "sha256": "d004e2283b4ce6298061bde82bfdb35accfcaf6f1c46cbbe2a7e5913ee5029b3"
+  },
+  {
+   "path": "img/kc/meo2.webp",
+   "size": 13000,
+   "sha256": "15c06eeef9ddfc2d8f05137e84690b9a5839749a730700be0c06d8aa8516ecb6"
+  },
+  {
+   "path": "img/kc/mu.webp",
+   "size": 9146,
+   "sha256": "5a5f3540e838da6be6537f52b5eb8460be6604b95247aeb4b77e87a15b44292c"
+  },
+  {
+   "path": "img/kc/nguoituyet.webp",
+   "size": 13058,
+   "sha256": "f0c5deb3b229bd2c8a4b3fa74ed111e832b07a0eb1a8097fbd76cf6ddd63294e"
+  },
+  {
+   "path": "img/kc/nha.webp",
+   "size": 3806,
+   "sha256": "36939ca65c520d706a77e51bd098f91124e732bb83cadff56194389fb56ec356"
+  },
+  {
+   "path": "img/kc/nhua.webp",
+   "size": 7652,
+   "sha256": "3c299c168f0d52b6c75d576d009867854e8a5ddea7167cccfaae0e28a8187be1"
+  },
+  {
+   "path": "img/kc/no.webp",
+   "size": 14586,
+   "sha256": "94eb04595422f3d336fb6304eb369002e08c41770198b30ffff6de8387af48c2"
+  },
+  {
+   "path": "img/kc/qua.webp",
+   "size": 6990,
+   "sha256": "f7584be89ddc6af3d979b49c5587bb1d2f38476ca13cac0a3eaed27518de62e3"
+  },
+  {
+   "path": "img/kc/sao.webp",
+   "size": 5958,
+   "sha256": "2fbf50efaab4345e2a03f17470b7ca55d25aa270a4d4809c9b3d440ad5d335cf"
+  },
+  {
+   "path": "img/kc/thoi.webp",
+   "size": 6110,
+   "sha256": "1fd984137fb07718a88697a22abf6150f2dfdd029c1a9674429da1baf24de7e2"
+  },
+  {
+   "path": "img/kc/thong.webp",
+   "size": 25450,
+   "sha256": "db16e1f375964002b385d683aac394bfe2ec2e25cb3b9af847fb3a359739157e"
+  },
+  {
+   "path": "img/kc/tim.webp",
+   "size": 4038,
+   "sha256": "4b6d61391bb3629f87047b6c18426ee065fbd53f135aa3bb31161400c80eeff8"
+  },
+  {
+   "path": "img/kc/tua.webp",
+   "size": 3836,
+   "sha256": "9dbae1aa767fb7327dc54e06834585e506ca0f8bc976c7e549dba9344cc481eb"
+  },
+  {
+   "path": "img/kc/xu.webp",
+   "size": 4248,
+   "sha256": "d1c72500ecacfe6d349f2df0d3402de2fb1cb2c74a007f87a9e9b2319a156ca0"
   },
   {
    "path": "img/login.jpg",
@@ -460,13 +560,13 @@
   },
   {
    "path": "index.html",
-   "size": 38618,
-   "sha256": "d7715cde747d4fce5916a7bffe26c3759fcfb3206ee3fd5da21414514f626fa7"
+   "size": 39465,
+   "sha256": "b889531a14b5b304690a4a69e45383e791d772b6540f8dd727cd053ab671d009"
   },
   {
    "path": "js/app.js",
-   "size": 54974,
-   "sha256": "00cc688d91e0190a073eded29e701c28c59beeb78fd3194867b09f9355ce36a8"
+   "size": 60361,
+   "sha256": "a7a7a3cb4363102733d7345c75892ed62e9abcdc0dec7c649deab75620c65296"
   },
   {
    "path": "js/booth.js",
@@ -482,6 +582,16 @@
    "path": "js/camera.js",
    "size": 9413,
    "sha256": "6ef9ae2777dea2b899e1c38216ef7748ac5cd90c273d87018164398c7016754f"
+  },
+  {
+   "path": "js/capframes.js",
+   "size": 46487,
+   "sha256": "3920be8d2545894fdce5e54a8247c493ac04d556c8a4188c7213fe880754fec9"
+  },
+  {
+   "path": "js/captext.js",
+   "size": 3704,
+   "sha256": "0840f1c0807c3acb921e779f91dc56317e46432952ceda705fe62c31d7bcd7cb"
   },
   {
    "path": "js/chat.js",
@@ -520,8 +630,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 14253,
-   "sha256": "92743b4c06c014b704da08398584074940ee9bca498b11765fb0a0d53fdf7a4b"
+   "size": 12264,
+   "sha256": "616fe6bed155576872c4be7dfbddc14a4505a74b31e35f64cd54ff0283dec6f5"
   },
   {
    "path": "js/music.js",
@@ -530,8 +640,8 @@
   },
   {
    "path": "js/player.js",
-   "size": 14024,
-   "sha256": "4a5ade8b924dd54aec6ea6b27f9bc03b6f66193d55e2d6a740700678b8432de4"
+   "size": 14055,
+   "sha256": "78945f96d06843b42ed1d56ba507365879191aa8dc7a3e3874cd38a80ed8eaf9"
   },
   {
    "path": "js/presets.js",
@@ -581,7 +691,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "bd98aaba37fbdc4f53b27e56d79422a5385f085639fe778ed13edc2551eff7b5"
+   "sha256": "d21642de859146f10b48b399b62dc9a82d94f92b2aa06e3bf88aad61f96eaee3"
   }
  ]
 }

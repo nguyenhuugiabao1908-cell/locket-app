@@ -68,6 +68,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
 | 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
 | Lời nhạc chạy theo nhịp cạnh đĩa xoay: tìm bài, chọn câu đầu tới câu cuối (tối đa 60 giây), 4 kiểu chữ, 3 kiểu đĩa, tự dán lời | Tab Nhạc |
+| 8 khung caption có hình (cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây), đứng yên hoặc chuyển động, đổi được màu và phông | Tab Khung |
 | 14 hiệu ứng rơi (lì xì, cây thông, hoa mai…), trong caption hoặc cả ảnh | Tab Hiệu ứng |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
@@ -75,6 +76,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 ## Không có trong app
 
 - Trang quản trị chỉ có ở bản web, xem `WEB.md`.
+- Khung caption được in thẳng lên bài nên chỉ dùng cho ảnh và PhotoBooth. Đứng yên thì vẫn là ảnh; chuyển động thì bài được gửi dưới dạng video 5 giây.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
 - Sticker, bộ lọc, chat: web không có.
 

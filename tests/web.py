@@ -3,7 +3,7 @@ Cần chạy trước: node tests/web-upstream.mjs 9401
 và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TEST_LOCK_FILE:http://127.0.0.1:9401/_khoa --var ADMIN_PASSWORD:quan-tri-thu"""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import nhac, quay, run
+sys.path.insert(0,str(Path(__file__).parent)); import khung, nhac, quay, run
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -13,6 +13,9 @@ def probe(f):
     v=next(s for s in d['streams'] if s['codec_type']=='video'); a=[s for s in d['streams'] if s['codec_type']=='audio']
     return dict(codec=v['codec_name'],w=v['width'],h=v['height'],frames=int(v['nb_read_frames']),sec=float(d['format']['duration']),size=int(d['format']['size']),audio=a and a[0]['codec_name'],tags=d['format'].get('tags',{}))
 IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+async def thick(route):
+    """Giả viền an toàn của iPhone có Dynamic Island."""
+    r=await route.fetch(); await route.fulfill(response=r,body=(await r.text()).replace('env(safe-area-inset-top,0px)','59px').replace('env(safe-area-inset-bottom,0px)','34px'))
 async def main():
     run.make_images(); errors=[]; os.makedirs(TMP,exist_ok=True); [os.remove(f) for f in glob.glob(TMP+'/gui-*')]
     subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc2=s=1280x720:r=30:d=6','-f','lavfi','-i','sine=440:d=6','-c:v','libx264','-pix_fmt','yuv420p','-b:v','12M','-c:a','aac','-metadata','location=+21.0285+105.8542/','-movflags','use_metadata_tags',TMP+'/quay.mp4'],check=True)
@@ -40,6 +43,12 @@ async def main():
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('[data-tab=music]'); await page.click('#musicOpen'); await page.fill('#musicQuery','meo'); await page.wait_for_selector('.song'); await page.click('.song >> nth=0'); await page.wait_for_selector('#musicLinesStep:not([hidden])')
         await page.click('.lyric >> nth=0'); await page.click('#linesMax'); await page.click('#linesUse'); await page.click('#targets [data-target=friends]'); await page.click('#send'); await press('Đăng ngay'); await page.wait_for_timeout(1500); await page.screenshot(path='/tmp/shot-web-ghep.png'); await title('Đăng thành công rồi nè! 💖')
         v=probe(sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]); check(v['codec']=='h264' and v['w']==v['h']==1080 and v['frames']==1160 and abs(v['sec']-58)<.2 and v['size']<=6291455,f"video nhạc 58 giây ghép trên trình duyệt: {v['w']}px, {v['frames']} khung, {v['size']/1e6:.1f} MB"); await press('Tuyệt vời')
+        # khung caption chuyển động
+        await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('[data-tab=music]')
+        if await page.locator('#musicRemove').is_visible(): await page.click('#musicRemove')
+        await page.click('[data-tab=text]'); await page.fill('#caption','Giáng sinh an lành'); await page.click('[data-tab=frame]'); await khung.pick(page,'thong'); await page.wait_for_timeout(600); await shot('web-khung'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
+        L=up('_log'); post=json.loads(next(x for x in reversed(L) if x['path']=='/postMomentV2')['body'])['data']; g=sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]; v=probe(g); subprocess.run(['ffmpeg','-v','error','-y','-ss','1.6','-i',g,'-frames:v','1',TMP+'/khung.png']); check(v['codec']=='h264' and v['w']==v['h']==1080 and v['frames']==150 and abs(v['sec']-5)<.1 and v['size']<=6291455 and post['overlays']==[],f"khung chuyển động: {v['w']}px, {v['frames']} khung, {v['size']/1e6:.1f} MB"); await press('Đăng lại kiểu khác')
+        await page.click('[data-tab=frame]'); await khung.pick(page,'lixi'); await page.click('#frameMove button[data-alive=""]'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖'); L=up('_log'); post=json.loads(next(x for x in reversed(L) if x['path']=='/postMomentV2')['body'])['data']; check(post['overlays']==[] and 'video_url' not in post,'khung đứng yên: gửi ảnh, chữ nằm trong ảnh'); await press('Đăng lại kiểu khác'); await page.click('[data-tab=frame]'); await khung.pick(page,''); await page.click('#editorClose')
         # video có tiếng, cắt vuông
         await page.set_input_files('#videoInput',TMP+'/quay.mp4'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
         v=probe(sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]); check(v['w']==v['h']==720 and v['audio']=='aac' and abs(v['sec']-6)<.2 and v['size']<=6291455 and not any('location' in k for k in v['tags']),f"cắt nén video có tiếng: {v['w']}px, {v['audio']}, {v['size']/1e6:.1f} MB, bỏ vị trí"); await press('Tuyệt vời')
@@ -53,8 +62,8 @@ async def main():
         actx=await b.new_context(**opt); a=await actx.new_page(); a.on('pageerror',lambda e:errors.append('admin '+str(e))); a.on('console',lambda x: x.type=='error' and 'Failed to load' not in x.text and errors.append('admin '+x.text))
         await a.goto(URL+'/admin'); await a.wait_for_selector('#login:not([hidden])'); await a.fill('#password','sai'); await a.click('#login button'); await a.wait_for_function('()=>document.getElementById("notice").textContent.includes("không đúng")'); await shot('web-admin-login',a)
         await a.fill('#password','quan-tri-thu'); await a.click('#login button'); await a.wait_for_selector('.person'); await shot('web-admin',a)
-        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='5' and await a.locator('.post').count()==5,'quản trị thấy ai đã đăng, email được che bớt')
-        o=[await x.text_content() for x in await a.locator('.post').all()]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'tất cả bạn bè' in o[3] and 'Ảnh' in o[4] and 'chỉ mình họ' in o[4],'từng lượt: loại, người nhận, kết quả')
+        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='7' and await a.locator('.post').count()==7,'quản trị thấy ai đã đăng, email được che bớt')
+        o=[await x.text_content() for x in await a.locator('.post').all()]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'Ảnh' in o[3] and 'tất cả bạn bè' in o[3] and 'Video' in o[4] and 'Ảnh' in o[6] and 'chỉ mình họ' in o[6],'từng lượt: loại, người nhận, kết quả')
         d=await a.evaluate('fetch("/api/admin/posts?before=0&uid=").then(r=>r.text())'); check('Chào từ' not in d and 'Con Mèo' not in d and 'locket-img' not in d,'nhật ký không có caption hay đường dẫn ảnh')
         await a.click('.person'); await a.wait_for_function('()=>document.getElementById("postsTitle").textContent==="Bài của Bảo Nguyễn"')
         # khóa
@@ -64,6 +73,10 @@ async def main():
         await page.wait_for_function('()=>navigator.serviceWorker.controller'); await ctx.set_offline(True); await page.reload(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mất mạng vẫn mở được giao diện'); await ctx.set_offline(False)
         r=await a.evaluate('(async()=>{const r=[];for(let i=0;i<8;i++)r.push((await fetch("/api/admin/login",{method:"POST",body:JSON.stringify({password:"do"+i})})).status);return r})()'); check(r[-1]==429 and 403 in r,f'dò mật khẩu quản trị bị chặn {r}')
         z=await b.new_context(**{**opt,'user_agent':IPHONE+' Zalo/24'}); zp=await z.new_page(); await zp.goto(URL); await zp.click('.install-card'); check('Mở bằng Safari' in await zp.text_content('#installSteps') and await zp.locator('#installCopy').is_visible(),'mở trong Zalo thì nhắc sang Safari')
+        # iPhone báo hụt chiều cao khi mở từ màn hình chính
+        for hut in (False,True):
+            h=await b.new_context(**{**opt,'viewport':{'width':393,'height':798 if hut else 852}}); await h.add_init_script('Object.defineProperty(Navigator.prototype,"standalone",{get:()=>true});Object.defineProperty(Screen.prototype,"height",{get:()=>852})'); hp=await h.new_page(); hp.on('pageerror',lambda e:errors.append(str(e))); await hp.route('**/css/app.css*',thick); await hp.goto(URL); await hp.wait_for_selector('#login:not([hidden])'); await hp.click('#email'); await hp.evaluate('document.activeElement.blur()'); await hp.wait_for_timeout(700)
+            r=await hp.evaluate('[document.documentElement.classList.contains("short"),getComputedStyle(document.documentElement).getPropertyValue("--bottom").trim()]'); check(r==([True,'0px'] if hut else [False,'34px']),f"{'báo hụt chiều cao: nền hòa vào dải dưới' if hut else 'chiều cao đúng thì để nguyên'} {r}")
         w=await b.new_context(viewport={'width':1280,'height':800}); wp=await w.new_page(); await wp.goto(URL); await wp.wait_for_selector('#login:not([hidden])'); await shot('web-may-tinh',wp)
         print('JS errors:',errors[:8]); await b.close()
 asyncio.run(main())
