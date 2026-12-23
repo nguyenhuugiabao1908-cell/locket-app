@@ -5,7 +5,7 @@ import { blobToBase64 } from './bridge.js';
 import { saveFile } from './save.js';
 import { createCamera, zoomBar } from './camera.js';
 
-import { SIZE, THEMES, FRESH, ACROSS, readFrame, turn, myFrames } from './frames.js';
+import { SIZE, THEMES, ACROSS, readFrame, turn, myFrames } from './frames.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const drafts = new Map();
@@ -63,7 +63,7 @@ async function paintMine() {
 
 function loadCatalog() {
   $('boothCatalog').replaceChildren(...THEMES.flatMap(([theme, name, kinds]) => [
-    el('h4', {}, name, ...(FRESH.includes(theme) ? [el('em', { className: 'fresh', textContent: 'Mới' })] : [])),
+    el('h4', { textContent: name }),
     el('div', { className: 'booth-grid' }, ...kinds.map(([kind, title]) => tile(`${theme}-${kind}`, `${name} · ${title}`, title, `booth/${theme}-${kind}.webp`, thumb(`${theme}-${kind}`)))),
   ]));
   return paintMine();

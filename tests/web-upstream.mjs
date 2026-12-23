@@ -24,6 +24,7 @@ createServer(async (request, response) => {
   if (host === 'securetoken.googleapis.com') return send({ id_token: token('uid-me'), refresh_token: 'R2', expires_in: '3600', user_id: 'uid-me' });
   if (path === '/getLatestMomentV2') return send({ result: { data: [], streak: { count: 6, last_updated_yyyymmdd: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10).replaceAll('-', '') }, status: 200 } });
   if (path === '/getMomentViews') return send({ result: { data: { moment_views: [{ user: 'uid-1', viewed_at: { _seconds: Math.floor(Date.now() / 1000) - 600 } }, { user: 'uid-2', viewed_at: { _seconds: Math.floor(Date.now() / 1000) - 60 } }] }, status: 200 } });
+  if (path === '/deleteMomentV2') { const { moment_uid: id } = JSON.parse(body).data, at = posts.findIndex(p => p.fields.canonical_uid.stringValue === id); if (at >= 0) posts.splice(at, 1); return send({ result: { data: [id], status: 200 } }); }
   if (path.endsWith('/reactions')) return send({ documents: [{ name: 'x/r/1', fields: { user: value('uid-2'), string: value('😍'), intensity: value(900), created_at: { timestampValue: new Date().toISOString() } } }] });
   if (path.endsWith(':lookup')) return send({ users: [{ email: 'baonguyen@example.com', photoUrl: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/me?alt=media' }] });
   if (path === '/fetchUserV2') { const uid = JSON.parse(body).data.user_uid; return send({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: 'Nguyễn' } : { uid, first_name: `Bạn ${uid.slice(-1)}` }, status: 200 } }); }

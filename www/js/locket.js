@@ -508,6 +508,16 @@ export class Locket {
   /** Báo cho người đăng là mình đã xem, như app Locket. notify: false để máy họ không kêu lên mỗi lần. */
   viewed(moment) { return this.api('markMomentAsViewed', { moment_uid: moment, notify: false }, 15); }
 
+  /** Xóa hẳn một bài của mình, ở cả máy những bạn đã nhận. */
+  async erase(moment) {
+    try {
+      await this.api('deleteMomentV2', { moment_uid: moment, owner_uid: this.session.uid, delete_globally: true }, 20);
+    } catch (error) {
+      if (error.kind !== 'rejected') throw error;
+      await this.api('deleteMomentV2', { moment_uid: moment, canonical_uid: moment }, 20); // bản Locket khác nhận bài theo kiểu này
+    }
+  }
+
   /** Thả cảm xúc vào bài của bạn bè. power từ 0 đến 1000: giữ càng lâu thì bên kia thấy càng nhiều. */
   async cheer(moment, emoji, power = 0) {
     const basic = { moment_uid: moment, reaction: emoji };

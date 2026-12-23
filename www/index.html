@@ -132,7 +132,10 @@
       <span class="reply-quick" id="reactQuick"></span>
       <button type="button" class="react-more" id="reactMore" aria-label="Chọn cảm xúc khác"><svg><use href="#i-smile"/></svg></button>
     </div>
-    <button type="button" class="feed-reply audience off" id="feedAudience"></button>
+    <div class="feed-own off" id="feedOwn">
+      <button type="button" class="feed-reply audience" id="feedAudience"></button>
+      <button type="button" class="feed-bin" id="feedDelete" aria-label="Xóa bài này"><svg><use href="#i-trash"/></svg></button>
+    </div>
   </div>
   <div class="shutter-row feed-bar">
     <button class="side" id="feedMode"><span class="tile"><svg><use href="#i-grid"/></svg></span><small>Lưới</small></button>
@@ -158,7 +161,7 @@
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="frame" aria-selected="false"><svg><use href="#i-frame"/></svg>Khung</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="photo" aria-selected="false"><svg><use href="#i-image"/></svg>Ảnh</button>
+    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="frame" aria-selected="false"><svg><use href="#i-frame"/></svg>Khung</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="photo" aria-selected="false"><svg><use href="#i-image"/></svg><span id="photoTab">Ảnh</span></button>
   </nav>
   <div class="panels">
     <div data-panel="text">

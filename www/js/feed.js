@@ -1,6 +1,6 @@
 // Bài của bạn bè: vuốt từng bài như Locket, lọc theo người, xem dạng lưới và lướt về bài cũ.
 // Danh sách chỉ nằm trong bộ nhớ. Trên máy chỉ lưu mã bài đã xem và mốc bài mới nhất từng thấy, không lưu ảnh hay caption.
-import { $, el, show, openSheet, closeSheets, toast, stickerImage, arrange, dayOf, since } from './ui.js';
+import { $, el, show, ask, wait, calm, openSheet, closeSheets, toast, stickerImage, arrange, dayOf, since } from './ui.js';
 import { canvasOf } from './media.js';
 import { person, face, watchPeople } from './people.js';
 import { pullBetween } from './pull.js';
@@ -13,6 +13,7 @@ const FRESH = 30_000;          // danh sách mới hơn mức này thì mở l�
 const NEWS_EVERY = 180_000;    // ở màn chụp: bao lâu ngó bài mới một lần
 const NEAR = 2, KEEP = 5;      // số bài kề bên được tải sẵn ảnh, và số bài kề bên còn giữ ảnh
 const LOOK = 900;              // nhìn đủ lâu mới tính là đã xem
+const LINGER = 30_000;         // xóa xong, Locket còn trả bài đó về thêm một lúc: trong lúc ấy không hiện lại
 const STORE = 'feed.v1';
 
 let env = null;                // { locket, friends(), me(), expired(), camera(on), home(), chat(uid, back), pickEmoji(pick, current), glanced(), idle(), unhold() }
@@ -67,6 +68,60 @@ function markViewed(post) {
   });
 }
 
+/* ---------- Xóa bài của mình ---------- */
+const erased = new Map();      // mã bài vừa xóa -> lúc xóa
+/** Bỏ bài vừa xóa khỏi trang mới tải. Quá lâu mà Locket vẫn trả về thì tức là chưa xóa được: hiện lại và nói thật. */
+function sift(items) {
+  return items.filter(post => {
+    if (!erased.has(post.id)) return true;
+    if (Date.now() - erased.get(post.id) < LINGER) return false;
+    erased.delete(post.id);
+    toast('Bài bạn xóa lúc nãy vẫn còn trên Locket. Thử xóa lại, hoặc xóa trong app Locket nhé.');
+    return true;
+  });
+}
+/** Xóa một bài của mình trên Locket. Trả về true khi Locket đã nhận; không thì đã báo cho người dùng. */
+export async function erasePost(id) {
+  const me = run;
+  try {
+    await env.locket.erase(id);
+  } catch (error) {
+    if (me !== run) return false; // Locket từ chối, kể cả 401, cũng không phải lý do để đăng xuất
+    feedStale();
+    toast(error?.kind === 'network' ? 'Mạng chập chờn nên chưa chắc đã xóa. Tải lại danh sách để xem nhé.' : `Locket chưa chịu xóa bài này${error?.status ? ` (${error.status})` : ''}. Thử lại, hoặc xóa trong app Locket nhé.`);
+    return false;
+  }
+  if (me !== run) return false;
+  erased.set(id, Date.now());
+  return true;
+}
+async function removeShown() {
+  const post = shelf().items[index], me = run, button = $('feedDelete');
+  if (!post || !mine(post.user) || button.classList.contains('busy')) return;
+  const yes = await ask({
+    sticker: 'thungrac', around: ['mayanh', 'tim', 'sao', 'may', 'no'], title: 'Xóa bài này nhé?', chip: `${post.video ? 'Video' : 'Ảnh'} · đăng ${since(new Date(post.at))}`,
+    text: post.onlyMe ? 'Bài này chỉ mình bạn thấy. Xóa rồi thì không lấy lại được.' : 'Bài sẽ biến mất khỏi Locket của bạn và của những bạn đã nhận. Xóa rồi thì không lấy lại được.',
+    actions: [['Xóa bài này', true, 'primary'], ['Giữ lại', false]],
+  });
+  if (!yes || me !== run) return;
+  button.classList.add('busy');
+  const done = await erasePost(post.id);
+  button.classList.remove('busy');
+  if (!done || me !== run) return;
+  const item = cards.get(post.id), seen = shelf().items[index]?.id === post.id && visible('feed') && mode === 'pages';
+  if (seen && item && !calm()) { item.node.classList.add('leaving'); await wait(250); if (me !== run) return; }
+  if (playing === item) stop();
+  for (const box of shelves.values()) box.items = box.items.filter(({ id }) => id !== post.id);
+  if (item) { release(item); cards.delete(post.id); }
+  const spot = cells.get(post.id);
+  if (spot) { watcher.unobserve(spot.node); spot.job?.cancel(); cells.delete(post.id); }
+  if (index >= shelf().items.length) index = Math.max(0, shelf().items.length - 1); // vừa xóa bài cuối thì lùi về bài trước
+  toast('Đã xóa bài khỏi Locket');
+  if (!visible('feed')) return;
+  paint();
+  if (mode === 'pages') goTo(index);
+}
+
 /* ---------- Tải danh sách ---------- */
 /** Ghép trang đầu vừa tải vào danh sách đang có. Bài đã bị xóa trên Locket thì biến mất theo. */
 function mergeTop(box, page) {
@@ -89,6 +144,7 @@ async function load(box, quiet = true) {
   try {
     const page = await env.locket.moments({ from: box.from, size: SIZE });
     if (me !== run) return;
+    page.items = sift(page.items);
     added = mergeTop(box, page);
     Object.assign(box, { loaded: true, error: '', at: Date.now() });
   } catch (error) {
@@ -129,7 +185,7 @@ async function more() {
       if (me !== run) return;
       if (box.next !== next) break; // trong lúc chờ, cả danh sách đã được thay mới
       const known = new Set(box.items.map(post => post.id));
-      box.items.push(...page.items.filter(post => !known.has(post.id)));
+      box.items.push(...sift(page.items).filter(post => !known.has(post.id)));
       box.next = page.next;
     }
   } catch (error) {
@@ -570,6 +626,7 @@ export function resetFeed() {
   cards.clear();
   cells.clear();
   sections.clear();
+  erased.clear();
   from = '';
   mode = 'pages';
   index = late = 0;
@@ -612,6 +669,7 @@ export function initFeed(handlers) {
   $('feedWho').onclick = () => { paintPeople(); openSheet('feedSheet'); };
   $('feedReload').onclick = () => load(shelf(), false);
   $('feedMode').onclick = switchMode;
+  $('feedDelete').onclick = removeShown;
   $('feedNew').onclick = () => { $('feedNew').hidden = true; goTo(0, true); };
   $('feedPages').addEventListener('scroll', onScroll, { passive: true });
   $('feedPages').addEventListener('touchstart', event => {

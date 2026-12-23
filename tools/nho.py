@@ -47,7 +47,7 @@ def fill(frame, views, shift):
 def main():
     names, across = catalog(); views = asyncio.run(scenes()); down = -(-len(names)//across); sheet = np.full((down*CELL, across*CELL, 3), 255, np.uint8); big = []
     for i, name in enumerate(names):
-        full = fill(np.array(Image.open(ROOT / f'www/booth/{name}.webp').convert('RGBA')), views, i); big.append(full)
+        full = fill(np.array(Image.open(ROOT / f'www/booth/{name}.webp').convert('RGBA')), views, i+i//across); big.append(full)
         r, c = divmod(i, across); sheet[r*CELL:(r+1)*CELL, c*CELL:(c+1)*CELL] = cv2.resize(full, (CELL, CELL), interpolation=cv2.INTER_AREA)
     out = ROOT / 'www/booth/nho.webp'; Image.fromarray(sheet).save(out, quality=82, method=6); print(f'{len(names)} mẫu, {sheet.shape[1]}×{sheet.shape[0]}, {out.stat().st_size//1024} KB')
     if '--xem' in sys.argv:

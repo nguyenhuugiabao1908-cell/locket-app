@@ -1,9 +1,11 @@
-// Dựng và cắt video ngay trong trình duyệt bằng WebCodecs. Bản web dùng để đăng bài, cả app lẫn web dùng để lưu bài về máy.
+// Dựng, cắt và trang trí video ngay trong trình duyệt bằng WebCodecs. Bản web dùng để đăng bài; cả app lẫn web dùng để trang trí video và lưu bài về máy.
 import { toast } from './ui.js';
 
 let library;
 const kit = () => (library ??= import('../vendor/mediabunny.js').catch(error => { library = undefined; throw error; }));
 const NEED = 'Máy này chưa ghép được video. Cần iPhone iOS 16.4 trở lên, hoặc Chrome mới trên Android.';
+/** Máy này có in được khung, hiệu ứng và màu lên video không. */
+export const canDress = () => typeof VideoEncoder !== 'undefined' && typeof VideoDecoder !== 'undefined';
 let awake = null, holds = 0;
 /** Giữ màn hình sáng trong lúc dựng; nhiều việc chồng nhau thì việc cuối xong mới thả. */
 async function hold(on) {
@@ -36,8 +38,12 @@ export async function startWriter({ fps, seconds, maxBytes, most = 6_000_000 }) 
   };
 }
 
-/** Cắt vuông và nén một video. stamp(ctx, cạnh): vẽ thêm lên từng khung hình, ví dụ caption. Trả về { blob, thumbnail, duration }. */
-export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, most = 6_000_000, onProgress, stamp }) {
+/**
+ * Cắt vuông và nén một video. Trả về { blob, thumbnail, duration }.
+ * stamp(ctx, cạnh, giây, put): tự vẽ từng khung hình; put(ctx) đặt hình gốc đã cắt vuông lên canvas nào cũng được.
+ * least: cạnh nhỏ nhất của video làm ra, để hình và chữ in lên một video cỡ nhỏ vẫn nét. stopped(): trả về true thì dừng ngay.
+ */
+export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, most = 6_000_000, least = 0, onProgress, stamp, stopped }) {
   need();
   const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, CanvasSink, MP4, QTFF, WEBM, canEncodeAudio } = await kit();
   const open = source => new Input({ source: new BlobSource(source), formats: [MP4, QTFF, WEBM] });
@@ -51,6 +57,7 @@ export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, mos
     const width = await track.getDisplayWidth(), height = await track.getDisplayHeight();
     const side = Math.min(width, height) / Math.max(1, Math.min(4, zoom));
     const left = Math.max(0, Math.min(width - side, x * width - side / 2)), top = Math.max(0, Math.min(height - side, y * height - side / 2));
+    const upright = await track.getRotation() === 0 && !await track.getFlip(); // video không phải xoay thì tự cắt lúc vẽ, bớt một lần chép hình
     const aac = Boolean(sound && await sound.getCodec() === 'aac');
     const silent = Boolean(sound && !aac && !await canEncodeAudio('aac').catch(() => false));
     if (silent) toast('Máy này không giữ được tiếng, video sẽ không có tiếng.');
@@ -60,15 +67,20 @@ export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, mos
 
     for (let attempt = 0; attempt < 3; attempt++, bitrate *= 0.7) {
       const largest = bitrate < 350_000 ? 480 : bitrate < 700_000 ? 720 : 1080;
-      const target = Math.floor(Math.min(largest, side) / 2) * 2;
+      const target = Math.floor(Math.min(largest, Math.max(side, least)) / 2) * 2;
       const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
       const rate = (await track.computePacketStats(100)).averagePacketRate;
       const board = stamp && Object.assign(document.createElement('canvas'), { width: target, height: target }), ctx = board?.getContext('2d', { alpha: false });
       const job = await Conversion.init({
         input, output, tracks: 'primary', showWarnings: false, tags: {}, // không giữ vị trí hay tên máy có trong tệp gốc
         video: {
-          crop: { left: Math.round(left), top: Math.round(top), width: Math.floor(side), height: Math.floor(side) }, width: target, height: target, fit: 'fill', codec: 'avc', bitrate: Math.round(bitrate), keyFrameInterval: 3, forceTranscode: true, ...(rate > 31 && { frameRate: 30 }),
-          ...(stamp && { process: sample => { sample.draw(ctx, 0, 0, target, target); stamp(ctx, target); return board; } }),
+          ...(stamp && upright ? { processedWidth: target, processedHeight: target } : { crop: { left: Math.round(left), top: Math.round(top), width: Math.floor(side), height: Math.floor(side) }, width: target, height: target, fit: 'fill' }), codec: 'avc', bitrate: Math.round(bitrate), keyFrameInterval: 3, forceTranscode: true, ...(rate > 31 && { frameRate: 30 }),
+          ...(stamp && { process: sample => {
+            if (stopped?.()) throw Object.assign(new Error('Đã hủy'), { kind: 'cancelled' });
+            const k = sample.displayWidth / width, from = upright ? [left * k, top * k, side * k, side * k] : [];
+            stamp(ctx, target, Math.max(0, sample.timestamp), canvas => sample.draw(canvas, ...from, 0, 0, target, target));
+            return board;
+          } }),
         },
         audio: aac ? {} : { codec: 'aac', bitrate: 96_000, discard: silent },
       });

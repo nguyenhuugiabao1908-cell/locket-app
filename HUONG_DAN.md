@@ -54,20 +54,21 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Chọn ảnh, chọn hoặc quay video | Nút Ảnh, Video |
 | Caption 300 ký tự, emoji nhanh và bảng emoji | Tab Chữ |
 | Màu nền, màu chữ, 8 kiểu phối, bảng màu tùy chỉnh | Tab Màu |
-| Bộ lọc màu cho ảnh: sáng mịn, hồng phấn, trong trẻo, ấm áp, film, hoàng hôn, mơ màng, matcha, biển xanh, cà phê, đen trắng | Tab Ảnh → **Bộ lọc** |
+| Bộ lọc màu cho ảnh, PhotoBooth và video: sáng mịn, hồng phấn, trong trẻo, ấm áp, film, hoàng hôn, mơ màng, matcha, biển xanh, cà phê, đen trắng | Tab Ảnh (với video là tab Video) → **Bộ lọc** |
 | Độ đậm của bộ lọc, sáng tối, lạnh ấm, mịn da | Tab Ảnh → **Chỉnh** |
 | Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Ảnh → **Cắt** |
 | Đổi chỗ khung caption (kéo ngay trên ảnh), đổi cỡ khung | Tab Khung, nút **−** và **+** |
 | Lưu bài đã trang trí về máy, không cần đăng | Nút mũi tên xuống góc trên bên phải màn chỉnh sửa; đăng xong cũng có nút **Lưu về máy** |
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
 | Ai được xem bài: **Chỉ tôi**, **Tất cả** hoặc **Chọn bạn** (tích từng người), xác nhận, tiến trình, thử lại | Thanh gửi |
-| PhotoBooth 54 mẫu trong 18 chủ đề (đêm Noel, nơ hồng, vườn hoa, gấu bông, bong bóng, nhật ký, năm mới, Tết hoa đào, len ấm, cổ tích…), có ô trái tim, quả châu, đèn lồng, hoa mai, mặt gấu, bong bóng, đám mây và ảnh nghiêng; lưu PNG, dùng để đăng | Nút Booth |
+| PhotoBooth 54 mẫu viền mỏng trong 18 chủ đề (đêm Noel, Giáng sinh, năm mới, Tết hoa đào, Tết, nơ hồng, vườn hoa, gấu bông, thú cưng, nhật ký, tiệm bánh dâu, bong bóng, trên mây, biển hè, khủng long nhí, len ấm, cổ tích, đêm trăng), từ 1 tới 6 ảnh; lưu PNG, dùng để đăng | Nút Booth |
 | Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Quay video tối đa 60 giây: giữ nút chụp, hoặc chọn **Quay** rồi bấm; đổi camera và zoom được khi đang quay | Màn chính |
 | **Bài của bạn bè**: vuốt từng bài, xem video, lướt về bài cũ, xem dạng lưới, lọc theo từng người hoặc bài của mình | Vuốt lên ở màn chụp, thẻ dưới cùng, Menu, hoặc **Xem bài** trong Bạn bè |
 | Ai đã xem và thả cảm xúc vào bài của bạn | Thanh dưới bài của chính bạn |
+| Xóa bài của bạn khỏi Locket | Nút thùng rác dưới bài của chính bạn |
 | Ô ảnh nhỏ: bài mới nhất, chuỗi ngày đăng, số bài chưa xem; 8 khung | Menu, bấm **Khung và tiện ích** để đổi khung |
 | Tiện ích màn hình chính, cỡ nhỏ và cỡ lớn (chỉ app, cần IPA từ bản 19) | Menu → **Khung và tiện ích** → **Thêm ra màn hình chính** |
 | Thả cảm xúc, trả lời, lưu ảnh và video của bài | Thanh emoji và nút **Lưu** dưới mỗi bài |
@@ -79,22 +80,24 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
 | Lời nhạc chạy theo nhịp cạnh đĩa xoay: tìm bài, chọn câu đầu tới câu cuối (tối đa 60 giây), 4 kiểu chữ, 3 kiểu đĩa, tự dán lời | Tab Nhạc |
 | 23 khung caption có hình (ông già Noel, tuần lộc, dê con, đèn lồng, nơ lụa, thỏ ngủ, gấu bông, vịt tắm, vườn hoa, bánh kem, thư có cánh, len ấm, trà sữa, bong bóng, pháo hoa, cây thông, dây đèn, hộp quà, cầu tuyết, lì xì, cuốn thư, mèo ló đầu, đám mây), đứng yên hoặc chuyển động, đổi được màu và phông | Tab Khung |
-| 27 hiệu ứng (mưa, tuyết, nắng, bong bóng, cánh hoa, đom đóm, kim tuyến, cực quang, sao băng, pháo hoa, bướm bay, lì xì, cây thông…), trong caption hoặc cả ảnh, 5 thanh chỉnh; gửi dạng video 5 giây; dùng được cho ảnh và PhotoBooth | Tab Hiệu ứng |
+| 27 hiệu ứng (mưa, tuyết, nắng, bong bóng, cánh hoa, đom đóm, kim tuyến, cực quang, sao băng, pháo hoa, bướm bay, lì xì, cây thông…), trong caption hoặc cả ảnh, 5 thanh chỉnh; ảnh và PhotoBooth thì gửi dạng video 5 giây, video thì chạy suốt video | Tab Hiệu ứng |
 | Cập nhật trong app | Menu |
 | Theme: 6 bộ màu hoặc ảnh của bạn (màu nút tự lấy theo ảnh) | Nút Theme ở màn chụp, hoặc Menu |
 
 ## Không có trong app
 
 - Trang quản trị và chặn từng tài khoản chỉ có ở bản web, xem `WEB.md`.
-- Khung caption được in thẳng lên bài nên chỉ dùng cho ảnh và PhotoBooth. Đứng yên thì vẫn là ảnh; chuyển động thì bài được gửi dưới dạng video 5 giây.
+- Khung caption được in thẳng lên bài. Với ảnh và PhotoBooth: đứng yên thì vẫn là ảnh, chuyển động thì bài được gửi dưới dạng video 5 giây.
+- Lời nhạc chỉ ghép với ảnh và PhotoBooth, chưa ghép vào video quay.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
 
-## Bộ lọc màu, lưu về máy, chọn bạn bè xem
+## Bộ lọc màu, trang trí video, lưu về máy, chọn bạn bè xem
 
-- **Bộ lọc** dùng cho ảnh và PhotoBooth. Với PhotoBooth thì chỉ các tấm ảnh đổi màu, khung mẫu giữ nguyên. Video giữ màu lúc quay. Mỗi ảnh mới bắt đầu lại từ **Gốc**.
+- **Bộ lọc** dùng cho ảnh, PhotoBooth và video. Với PhotoBooth thì chỉ các tấm ảnh đổi màu, khung mẫu giữ nguyên. Mỗi bài mới bắt đầu lại từ **Gốc**.
+- **Trang trí video**: video quay hoặc chọn từ máy dùng được khung caption, hiệu ứng, phông chữ và bộ lọc như ảnh, tiếng vẫn giữ nguyên. Cần iOS 16.4 trở lên. App phải vẽ lại từng hình nên chờ lâu hơn video thường, video càng dài và có bộ lọc thì càng lâu; giữ app mở, muốn thôi thì bấm **Hủy**. Video không trang trí gì thì gửi nhanh như trước, caption do Locket hiện.
 - **Mịn da** chỉ làm mịn chỗ có màu da, giữ nét mắt, môi, tóc. Kéo quá cao thì mất tự nhiên.
 - **Lưu về máy**: ảnh lưu kèm caption đúng như đang thấy. Bài có hiệu ứng, nhạc hoặc khung chuyển động thì lưu thành video 1080 nét hơn bản gửi lên Locket (không có tiếng). Video quay thì lưu bản đã cắt vuông, có tiếng và có caption. Trên iPhone, chọn **Lưu hình ảnh** hoặc **Lưu video** trong bảng hiện ra. Lưu video cần iOS 16.4 trở lên.
-- **Chọn bạn**: chỉ những người được tích mới thấy bài. App nhớ nhóm bạn đã chọn cho lần sau, chỉ trên máy này. Đây là cách Locket cho chọn người nhận mà app dựng lại, nên lần đầu hãy thử với một người bạn thân và một tấm ảnh bình thường. Nếu Locket trả lời là bài đã gửi cho tất cả thì app báo ngay để bạn vào Locket xóa.
+- **Chọn bạn**: chỉ những người được tích mới thấy bài. App nhớ nhóm bạn đã chọn cho lần sau, chỉ trên máy này. Đây là cách Locket cho chọn người nhận mà app dựng lại, nên lần đầu hãy thử với một người bạn thân và một tấm ảnh bình thường. Nếu Locket trả lời là bài đã gửi cho tất cả thì app báo ngay và có nút **Xóa bài ngay**.
 
 ## Bài của bạn bè
 
@@ -102,6 +105,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Dừng ở một bài khoảng 1 giây thì app báo cho người đăng là bạn **đã xem**, giống Locket. Xem dạng lưới thì không tính.
 - **Thả cảm xúc**: chạm một emoji dưới bài, giữ lâu hơn thì thả nhiều hơn, kéo tay ra ngoài rồi thả là thôi. Nút mặt cười mở cả bảng emoji. App chỉ nhớ những cảm xúc bạn thả từ app này, không biết những cái bạn thả trong app Locket, và chưa gỡ lại được.
 - **Trả lời**: tin đi vào cuộc trò chuyện riêng với người đăng, kèm ảnh của bài. Lỡ đóng bảng thì chữ đang gõ vẫn còn tới khi tắt app.
+- **Xóa bài của mình**: mở bài đó, bấm nút thùng rác. Bài mất ở Locket của bạn và của những người đã nhận, không lấy lại được. Lịch sử đăng trong app vẫn còn dòng của bài đó. Đây là cách xóa của app Locket mà app này dựng lại; nếu Locket không nhận thì app báo để bạn xóa trong Locket.
 - **Lưu**: ảnh lưu dạng JPEG, video giữ nguyên tệp gốc. Locket để caption riêng, không in vào ảnh, nên ảnh lưu về không có dòng caption. Trên iPhone, chọn **Lưu hình ảnh** hoặc **Lưu video** trong bảng hiện ra.
 - Ảnh và video hiện thẳng từ kho của Locket. App chỉ ghi trên máy mã những bài đã xem và emoji bạn đã thả, không lưu ảnh, caption hay câu trả lời; trình duyệt có thể giữ tạm ảnh trong bộ nhớ đệm của nó.
 - Caption kiểu riêng của Locket (nhạc, thời tiết, giờ…) hiện gần giống, không giống hệt. Dài quá thì chạm vào để xem hết.
@@ -129,8 +133,8 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 ## Cho người sửa code
 
 - Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`. Tiện ích: `ios/App/TienIch/` và `ios/App/Shared/`.
-- Mẫu PhotoBooth: `python3 tools/khungmem.py` (kiểu mềm) và `python3 tools/khung.py` (kiểu nhãn dán) vẽ ra `www/booth/`; danh sách nằm ở `www/js/boothlist.js`. Đổi mẫu nào thì chạy lại `python3 tools/nho.py` để làm lại tấm ảnh nhỏ `nho.webp`.
-- Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng video để lưu: `www/js/video.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
+- Mẫu PhotoBooth: `python3 tools/khungmem.py [chủ đề]` vẽ ra `www/booth/` (hình trang trí ở `tools/mem.py` và `tools/mem2.py`); danh sách nằm ở `www/js/boothlist.js`. Đổi mẫu nào thì chạy lại `python3 tools/nho.py` để làm lại tấm ảnh nhỏ `nho.webp`. Nhãn dán nhỏ trong hộp thoại và hiệu ứng rơi: `python3 tools/nd.py`.
+- Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng, cắt video: `www/js/video.js`; trang trí từng hình của video: `www/js/dress.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

@@ -101,7 +101,7 @@ export function cropToCanvas(media, crop, edge, canvas = null, reads = false) {
   const size = edge || Math.max(1, Math.min(1080, Math.round(side)));
   canvas ??= canvasOf(size, size);
   const context = canvas.getContext('2d', { willReadFrequently: reads });
-  context.imageSmoothingQuality = 'high';
+  context.imageSmoothingQuality = media.element.tagName === 'VIDEO' ? 'low' : 'high'; // video vẽ lại liên tục, thu nhỏ kiểu nhanh là đủ
   context.drawImage(media.element, sx, sy, side, side, 0, 0, size, size);
   return canvas;
 }

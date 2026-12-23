@@ -81,6 +81,14 @@
         const id = JSON.parse(o.body).data.moment_uid;
         return json({ result: { status: 200, data: { moment_views: id === 'q9' ? [] : [['uid-3', 200], ['uid-0', 90], ['uid-5', 30], ['uid-me', 1], ['uid-77', 12]].map(([user, m]) => ({ user, viewed_at: { _seconds: Math.floor(Date.now() / 1000) - m * 60, _nanoseconds: 0 } })) } } });
       }
+      if (url.pathname === '/deleteMomentV2') {
+        await new Promise(r => setTimeout(r, flags.slowErase || 0));
+        const d = JSON.parse(o.body).data;
+        if (flags.eraseFails || (flags.eraseOld && !d.canonical_uid)) return json({ error: { message: 'x' } }, flags.eraseFails || 400);
+        const at = feed.findIndex(p => p.id === d.moment_uid);
+        if (at >= 0 && !flags.eraseLazy) feed.splice(at, 1);
+        return json({ result: { status: 200, data: [d.moment_uid] } });
+      }
       if (url.pathname === '/reactToMoment') {
         await new Promise(r => setTimeout(r, flags.slowReact || 0));
         const d = JSON.parse(o.body).data;
@@ -140,7 +148,7 @@
     async secureSet({ key, value }) { localStorage.setItem('kc.' + key, value); },
     async secureRemove({ key }) { localStorage.removeItem('kc.' + key); },
     async tempCreate({ ext }) { const id = 't' + (++counter) + '.' + ext; temps[id] = 0; return { id }; },
-    async tempAppend({ id, data }) { temps[id] += atob(data).length; },
+    async tempAppend({ id, data }) { temps[id] += atob(data).length; window.__mock.film = { id, parts: [...(window.__mock.film?.id === id ? window.__mock.film.parts : []), data] }; }, // giữ lại tệp vừa đưa sang, để xem video gửi đi
     async tempRemove({ id }) { delete temps[id]; delete writers[id]; },
     async cropVideo(args) {
       window.__mock.crop = args;

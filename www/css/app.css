@@ -103,6 +103,8 @@ label.check{display:flex;gap:10px;align-items:center;font-size:14px}
 #editor .viewfinder{width:min(100%,38dvh);border-radius:40px}
 .video-bar{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:8px;align-items:center;background:#1119;border:1px solid #fff3;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:99px;padding:6px 13px;font-size:12px}
 .video-bar button{white-space:nowrap;font-weight:700}
+.video-bar input{flex:1;min-width:0}.video-bar output{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:374px),(max-height:700px){.video-bar{gap:7px;padding:5px 12px}.video-bar output{display:none}}
 .tabs,.segments{display:flex;gap:4px;background:rgb(var(--bg-rgb)/.58);border:1px solid var(--line);border-radius:99px;padding:4px;flex:none}
 .tabs{margin:10px 0 8px;border-radius:24px}
 .tabs button,.segments button{flex:1;display:flex;gap:5px;align-items:center;justify-content:center;min-height:38px;padding:7px 4px;border-radius:99px;font-size:13px;color:var(--muted);font-weight:650;white-space:nowrap}
@@ -316,8 +318,7 @@ body.typing #chat{bottom:var(--kb);padding-bottom:8px}
 body.typing .chat-quick{display:none}
 
 /* Khung PhotoBooth */
-#boothCatalog h4,#boothLibrary>h4{font-size:15px;color:var(--text);margin:18px 0 8px;display:flex;gap:8px;align-items:center}
-.fresh{font-style:normal;font-size:10.5px;font-weight:800;line-height:1;letter-spacing:.02em;padding:4px 7px;border-radius:99px;color:#fff;background:linear-gradient(120deg,#ff9cc4,#b58cff);box-shadow:0 2px 8px #b58cff66}
+#boothCatalog h4,#boothLibrary>h4{font-size:15px;color:var(--text);margin:18px 0 8px}
 .booth-thumb{display:block;width:100%;aspect-ratio:1;border-radius:14px;margin-bottom:5px;background:#f6ecff url(../booth/nho.webp)}
 .booth-grid{margin-top:0}
 .booth-grid img{background:repeating-conic-gradient(rgb(255 255 255/.16) 0 25%,rgb(255 255 255/.06) 0 50%) 0 0/16px 16px}
@@ -569,7 +570,17 @@ body.typing .chat-quick{display:none}
 #replyError{margin:0 4px 10px}
 .composer textarea:read-only{opacity:.6}
 .send.sending svg{opacity:0}.send.sending::before{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;border-radius:50%;border:3px solid rgb(255 255 255/.35);border-top-color:#fff;animation:turn .7s linear infinite}
-/* Bài của mình: ai đã xem */
+#modalText,#modalNote{text-wrap:balance}
+/* Bài của mình: ai đã xem, và nút xóa */
+.feed-own{display:flex;align-items:center;justify-content:center;gap:9px;width:min(100% - 16px,430px);transition:opacity .2s,transform .25s cubic-bezier(.22,1,.36,1)}
+.feed-own.off{opacity:0;transform:translateY(6px) scale(.97);pointer-events:none}
+.feed-own .feed-reply{flex:1 1 auto;width:auto;min-width:0}
+.feed-own:has(.plain)::before{content:"";flex:0 1000 52px;min-width:0}
+.feed-bin{position:relative;width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--text);background:rgb(var(--panel-rgb)/.66);border:1px solid rgb(255 255 255/.16);box-shadow:0 8px 22px #0004,var(--shine);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.feed-bin svg{width:23px;height:23px}
+@media (max-width:374px){.feed-own .faces{display:none}.feed-own .audience{font-size:13.5px;padding:4px 9px}}
+.feed-bin.busy svg{opacity:.35}.feed-bin.busy::after{content:"";position:absolute;inset:0;margin:auto;width:26px;height:26px;border-radius:50%;border:3px solid rgb(255 255 255/.2);border-top-color:var(--b);animation:turn .8s linear infinite}
+.post.leaving{opacity:0;transform:scale(.86) translateY(-14px);transition:opacity .24s,transform .26s cubic-bezier(.5,0,.8,.4)}
 .audience{justify-content:center;gap:10px;font-size:14.5px;font-weight:650;color:var(--text)}
 .audience.plain{color:var(--muted);background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 .audience-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

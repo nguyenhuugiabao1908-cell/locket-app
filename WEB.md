@@ -24,11 +24,11 @@ Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; n
 ## Giới hạn
 
 - Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Thả cảm xúc, trả lời, lưu ảnh hay video về máy: mỗi lần 1 lượt. Xem ai đã ghé bài của mình: 2 lượt mỗi bài. Mở Menu: 1 lượt để lấy chuỗi ngày, tối đa 10 phút một lần. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
-- Ghép nhạc, hiệu ứng và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
+- Ghép nhạc, hiệu ứng, trang trí và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
 
 ## Cho người sửa code
 
 - `web/worker.js`: máy chủ. `web/client/`: phần chỉ có ở web. `tools/web.mjs`: ghép với `www/` thành `web/dist`.
-- `www/vendor/mediabunny.js` (gọi qua `www/js/video.js`, app cũng dùng để lưu bài về máy): thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
+- `www/vendor/mediabunny.js` (gọi qua `www/js/video.js`, app cũng dùng để trang trí video và lưu bài về máy): thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
 - Kiểm tra: xem đầu file `tests/web.py`.

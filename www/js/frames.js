@@ -1,6 +1,6 @@
 // Khung PhotoBooth có sẵn và khung người dùng tự thêm (cất trong máy bằng IndexedDB).
 import { canvasOf, loadImage } from './media.js';
-export { THEMES, FRESH, ACROSS } from './boothlist.js';
+export { THEMES, ACROSS } from './boothlist.js';
 
 export const SIZE = 1080;
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));

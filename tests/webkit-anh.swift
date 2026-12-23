@@ -1,5 +1,6 @@
 // Bộ lọc màu và lưu bài về máy trên WebKit thật, bộ máy của iPhone, mở bằng địa chỉ capacitor://localhost y như trong app:
-// so màu từng bộ lọc với Chromium (tests/loc-mau.json), đo thời gian, rồi dựng video, mở lại video, cắt và in chữ lên video.
+// so màu từng bộ lọc với Chromium (tests/loc-mau.json), đo thời gian, rồi dựng video, mở lại video, cắt và in chữ lên video,
+// và trang trí video y như khi đăng: khung, hiệu ứng, bộ lọc.
 // Bản mẫu do Chromium tính từ đúng đoạn mã dưới đây, làm lại bằng: python3 tests/anh.py
 // Chạy ở thư mục gốc của dự án: swiftc tests/webkit-anh.swift -o /tmp/anh && /tmp/anh
 import AppKit
@@ -51,15 +52,34 @@ try {
   const look = async (source, spots) => {
     const clip = await loadVideo(source), video = clip.element;
     if (video.readyState < 2) await new Promise((done, fail) => { video.onloadeddata = done; video.onerror = () => fail(new Error('không mở được video vừa dựng')); setTimeout(() => fail(new Error('video mở quá lâu')), 15000); });
+    await new Promise(done => { video.onseeked = done; setTimeout(done, 4000); video.currentTime = Math.min(1, video.duration / 2); });
+    await new Promise(done => setTimeout(done, 120));
     const c = document.createElement('canvas'); c.width = c.height = 200; const y = c.getContext('2d'); y.drawImage(video, 0, 0, 200, 200);
     return [clip.width, clip.height, +video.duration.toFixed(2), ...spots.map(([u, v]) => [...y.getImageData(u * 200, v * 200, 1, 1).data.slice(0, 3)])];
   };
   const [w, h, seconds, first] = await look(blob, [[0.5, 0.3]]);
   from = performance.now();
-  const cut = await V.cropBlob(blob, { zoom: 1.5, x: 0.5, y: 0.5, maxBytes: big, stamp: (ctx, side) => { ctx.fillStyle = '#ff0000'; ctx.fillRect(side * 0.3, side * 0.75, side * 0.4, side * 0.15); } });
+  const cut = await V.cropBlob(blob, { zoom: 1.5, x: 0.5, y: 0.5, maxBytes: big, stamp: (ctx, side, time, put) => { put(ctx); ctx.fillStyle = '#ff0000'; ctx.fillRect(side * 0.3, side * 0.75, side * 0.4, side * 0.15); } });
   const [w2, , seconds2, red, other] = await look(cut.blob, [[0.5, 0.82], [0.5, 0.3]]);
   answer.video = `dựng ${w}×${h}, ${seconds} giây, ${(blob.size / 1e6).toFixed(1)} MB, hết ${made} ms; cắt còn ${w2}, ${seconds2} giây, hết ${Math.round(performance.now() - from)} ms; dải in thêm ${red}, chỗ khác ${other}`;
-  answer.good = String(w === 1080 && Math.abs(seconds - 5) < 0.2 && w2 === 720 && Math.abs(seconds2 - 5) < 0.2 && red[0] > 180 && red[1] < 80 && first.some(value => value > 40) && !(other[0] > 180 && other[1] < 80));
+  const D = await import('/js/dress.js'), source = await loadVideo(blob), times = [], live = []; let fine = true;
+  for (const [name, id] of [['khung và hiệu ứng', ''], ['thêm Film', 'film'], ['thêm Sáng mịn', 'min']]) {
+    const job = { blob, media: source, crop, look: { ...L.plain(), id, mix: 100 }, style: { caption: 'Đi chơi nè', icon: '', alive: true, scale: 1, edge: 40, ...K.frameLook('santa'), frame: 'santa' }, motion: { ...M.defaults(), effect: 'kimtuyen', area: 'full' } };
+    from = performance.now();
+    const made = await D.dressVideo(job, { print: true, maxBytes: 6_000_000 }), spent = performance.now() - from;
+    const [side, , long, coat] = await look(made.blob, [[0.4, 0.93]]);
+    times.push(`${name} ${Math.round(spent / 150)}`);
+    if (side !== 1080 || Math.abs(long - 5) > 0.2 || made.blob.size > 6_000_000 || coat[0] < coat[1] + 30) { fine = false; times.push(`(sai: ${side}px, ${long} giây, ${made.blob.size}, ${coat})`); }
+  }
+  Object.assign(source.element, { muted: true, loop: true });
+  await source.element.play();
+  for (const id of ['film', 'min']) {
+    let canvas = null, total = 0;
+    for (let n = 0; n < 40; n++) { await new Promise(requestAnimationFrame); const at = performance.now(); canvas = L.photoOf({ kind: 'video', media: source, crop, look: { ...L.plain(), id, mix: 100 } }, 540, canvas); total += performance.now() - at; }
+    live.push(`${id} ${(total / 40).toFixed(1)}`);
+  }
+  answer.dress = `mili giây mỗi hình khi trang trí video 1080: ${times.join(', ')}; xem trước ở cỡ 540: ${live.join(', ')}`;
+  answer.good = String(fine && w === 1080 && Math.abs(seconds - 5) < 0.2 && w2 === 720 && Math.abs(seconds2 - 5) < 0.2 && red[0] > 180 && red[1] < 80 && first.some(value => value > 40) && !(other[0] > 180 && other[1] < 80));
 } catch (error) { answer.video = `lỗi: ${error?.message || error}`; answer.good = 'false'; }
 return answer;
 """
@@ -90,6 +110,7 @@ final class Page: NSObject, WKNavigationDelegate {
                 note("chênh màu nhiều nhất so với Chromium (thang 255): \(info["colors"] ?? ""); không đổi màu: \(flat.isEmpty ? "không có" : flat)")
                 note("mili giây lên màu một tấm 1080: \(info["cost"] ?? "")")
                 note("\(info["place"] ?? ""); \(info["video"] ?? "")")
+                note(info["dress"] ?? "chưa trang trí được video")
                 exit(flat.isEmpty && worst <= 8 && info["good"] == "true" ? 0 : 1)
             }
         }

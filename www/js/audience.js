@@ -19,15 +19,15 @@ const burst = ({ emoji, power }) => emoji.repeat(power > 600 ? 3 : power > 200 ?
 export function paintAudience(post) {
   const moved = shown?.id !== post?.id;
   shown = post;
-  $('feedAudience').classList.toggle('off', !post);
-  $('feedAudience').inert = !post;
+  $('feedOwn').classList.toggle('off', !post);
+  $('feedOwn').inert = !post;
   if (!post) return clearTimeout(timer);
   paintBar();
   if (moved && !post.onlyMe) { clearTimeout(timer); timer = setTimeout(() => ask(post), PAUSE); }
 }
 function paintBar() {
   const { list, error } = stateOf(shown.id), box = $('feedAudience');
-  const text = shown.onlyMe ? '🔒 Chỉ mình bạn thấy bài này' : list ? list.length ? `${list.length} người đã xem` : 'Chưa ai xem bài này' : error ? 'Chưa biết ai đã xem · chạm để thử lại' : 'Đang xem ai đã ghé…';
+  const text = shown.onlyMe ? '🔒 Chỉ mình bạn thấy bài này' : list ? list.length ? `${list.length} người đã xem` : 'Chưa ai xem bài này' : error ? 'Chưa biết ai đã xem · thử lại' : 'Đang xem ai đã ghé…';
   const marks = [...new Set((list || []).map(row => row.emoji).filter(Boolean))].slice(0, 5);
   box.classList.toggle('plain', shown.onlyMe || Boolean(list && !list.length));
   box.replaceChildren(...(list?.length ? [el('span', { className: 'faces' }, ...list.slice(0, 3).map(row => face(person(row.user))))] : []), el('span', { className: 'audience-text', textContent: text }), ...(marks.length ? [el('span', { className: 'marks', textContent: marks.join('') })] : []));
