@@ -292,7 +292,8 @@ async function endFilm() {
   filming = null;
   $('shutter').style.removeProperty('--done');
   paintMode();
-  if (!clip?.blob.size || clip.seconds < 0.7) return toast('Ngắn quá, giữ lâu hơn một chút nhé.');
+  if (!clip || clip.seconds < 0.7) return toast('Ngắn quá, giữ lâu hơn một chút nhé.');
+  if (!clip.blob.size) return toast('Máy không ghi được hình. Đóng app mở lại rồi thử lần nữa nhé.');
   $('polaroid').className = 'polaroid blank';
   modalState({ stage: 'photo', tone: 'working', title: 'Đang mở video…', text: 'Một chút thôi nhé ✨' });
   try {
