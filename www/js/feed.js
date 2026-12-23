@@ -95,9 +95,22 @@ async function load(box, quiet = true) {
     box.error = error?.message || 'Chưa tải được bài.';
     if (!quiet && box.items.length) toast(box.error);
   } finally { if (me === run) box.loading = false; }
-  if (box.from === '') paintPeek();
+  if (box.from === '') { paintPeek(); warm(); }
   if (box !== shelf()) return;
   if (pulling() || gliding()) late = Math.max(1, late) + added; else if (visible('feed')) paint(added);
+}
+
+/** Lúc rảnh ở màn chụp thì dựng sẵn các bài, để lần vuốt lên đầu tiên không bị khựng. */
+let warming = 0;
+function warm() {
+  clearTimeout(warming);
+  const queue = visible('feed') ? [] : shelfOf('').items.filter(post => !cards.has(post.id)), me = run;
+  const step = () => {
+    if (me !== run || pulling() || visible('feed')) return;
+    for (const post of queue.splice(0, 3)) card(post);
+    if (queue.length) warming = setTimeout(step, 60);
+  };
+  if (queue.length) warming = setTimeout(step, 500);
 }
 
 /** Lướt tới cuối thì tải bài cũ hơn. */
@@ -387,7 +400,8 @@ function paint(added = 0) {
     // Giữ nguyên bài đang xem khi có bài chèn lên trên; vừa mở màn này thì đứng ở bài mới nhất.
     const still = pages.scrollTop < 2, fresh = Date.now() - entered < 4000 && index === 0 && still;
     const current = pages.children[index]?.dataset?.id, lean = pages.scrollTop - index * pageHeight(); // lean: đang lướt lệch bao nhiêu
-    arrange(pages, [...box.items.map(post => { const { node } = card(post); node.dataset.id = post.id; return node; }), tail]);
+    const list = settled() ? box.items : box.items.slice(0, NEAR + 1); // đang kéo vào thì chỉ dựng vài bài đầu cho nhẹ, vào hẳn rồi mới dựng hết
+    arrange(pages, [...list.map(post => { const { node } = card(post); node.dataset.id = post.id; return node; }), tail]);
     const before = index, at = fresh ? 0 : box.items.findIndex(post => post.id === current);
     index = at >= 0 ? at : Math.min(index, box.items.length);
     if (opening) goTo(index); else if (index !== before) pages.scrollTop = index * pageHeight() + lean; // đặt vị trí tuyệt đối: có trình duyệt đã tự dời theo

@@ -1,5 +1,5 @@
 {
- "build": 16,
+ "build": 17,
  "minNative": 2,
  "notes": "📸 Xem bài của bạn bè: vuốt lên ở màn chụp để lướt từng bài như Locket, xem video, lướt về bài cũ. Lọc theo từng người, xem dạng lưới, nhắn tin cho người đăng. Màn chụp có thẻ báo ai vừa đăng.",
  "files": [
@@ -605,8 +605,8 @@
   },
   {
    "path": "js/feed.js",
-   "size": 30633,
-   "sha256": "5e40ec5e572002afea63de01cf1b13a5b0d590f872a9acf5361565a5e7bce231"
+   "size": 31351,
+   "sha256": "407d955b77fc6688a14b34407febb1a6b6eb083705f1c47a570fd68960e83e12"
   },
   {
    "path": "js/fonts.js",
@@ -711,7 +711,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "3c8e270690149ff69b0fce25fc4d3ce42a88562f92ba4e38860dc6e2bbdc3d59"
+   "sha256": "6187d3f1b20acc26503df903fdc64ff8abe5ab74283712c1ff2e765be1e322bc"
   }
  ]
 }
