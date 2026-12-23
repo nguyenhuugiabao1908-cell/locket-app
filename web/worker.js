@@ -9,7 +9,7 @@ const HISTORY = /^\/v1\/projects\/locket-4252a\/databases\/locket\/documents\/hi
 const ROUTES = {
   'identitytoolkit.googleapis.com': { methods: ['POST'], path: /^\/v1\/accounts:(signInWithPassword|lookup)$/ },
   'securetoken.googleapis.com': { methods: ['POST'], path: /^\/v1\/token$/ },
-  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|reactToMoment)$/ },
+  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|reactToMoment|getMomentViews)$/ },
   'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
   'firebasestorage.googleapis.com': { methods: ['GET', 'POST', 'PUT'], path: /^\/v0\/b\/locket-(img|video)\/o(\/|$)/ },
 };
@@ -37,18 +37,28 @@ function tooMany(key, limit, span) {
   return ++entry.count > limit;
 }
 
-/* ---------- Khóa: nút trong trang quản trị, hoặc workflow "Khóa hoặc mở app" ---------- */
-let known = { at: 0, value: { locked: false, message: '' } };
-async function lockState(env) {
-  if (Date.now() - known.at < 30_000) return known.value;
+/* ---------- Khóa cả trang (nút trong trang quản trị, hoặc workflow "Khóa hoặc mở app") và chặn từng tài khoản ---------- */
+const OPEN = { locked: false, message: '' };
+let known = { at: 0, lock: OPEN, mails: new Set(), uids: new Set() };
+async function gate(env) {
+  if (Date.now() - known.at < 30_000) return known;
   const [own, shared] = await Promise.all([
-    book(env).lock().catch(() => known.value),
+    book(env).gate().catch(() => ({ lock: known.lock, mails: known.mails, uids: known.uids })),
     fetch(env.TEST_LOCK_FILE || LOCK_FILE, { cf: { cacheTtl: 60 } }).then(r => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
-  const value = own.locked ? own : shared.khoa === true ? { locked: true, message: String(shared.loiNhan || '') } : { locked: false, message: '' };
-  known = { at: Date.now(), value };
-  return value;
+  const lock = own.lock.locked ? own.lock : shared.khoa === true ? { locked: true, message: String(shared.loiNhan || '') } : OPEN;
+  known = { at: Date.now(), lock, mails: new Set(own.mails), uids: new Set(own.uids) };
+  return known;
 }
+/** Gmail coi b.a.o+x@gmail.com và bao@gmail.com là một hòm thư, nên so theo dạng đã gộp. */
+function mailKey(email) {
+  const [name, host = ''] = String(email || '').trim().toLowerCase().split('@');
+  if (!name || !host) return '';
+  return /^(gmail|googlemail)\.com$/.test(host) ? `${name.split('+')[0].replaceAll('.', '')}@gmail.com` : `${name}@${host}`;
+}
+const readJson = text => { try { return JSON.parse(text) || {}; } catch (_) { return {}; } };
+/** Trả lời thay Locket cho tài khoản bị chặn: app hiểu là hết phiên nên tự đăng xuất, đăng nhập lại thì báo rõ. */
+const refuse = status => new Response(JSON.stringify({ error: { message: 'KK_BLOCKED' } }), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store', 'x-kk-status': String(status), 'x-kk-headers': encode('{}') } });
 
 /* ---------- Chuyển tiếp ---------- */
 /** Người gửi, đọc từ token mà Locket vừa chấp nhận. */
@@ -56,8 +66,8 @@ function senderOf(authorization) {
   try {
     const part = authorization.replace(/^Bearer /, '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const claims = JSON.parse(decode(part));
-    return { uid: String(claims.user_id || claims.sub || '').slice(0, 64), email: hideEmail(claims.email || '') };
-  } catch (_) { return { uid: '', email: '' }; }
+    return { uid: String(claims.user_id || claims.sub || '').slice(0, 64), email: hideEmail(claims.email || ''), mail: mailKey(claims.email) };
+  } catch (_) { return { uid: '', email: '', mail: '' }; }
 }
 /** baonguyen@gmail.com -> bao•••@gmail.com */
 function hideEmail(email) {
@@ -68,7 +78,7 @@ function hideEmail(email) {
 async function relay(request, env, context) {
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   if (tooMany(`all:${ip}`, 600, 60_000)) return fail('Quá nhiều yêu cầu, chờ một phút nhé.', 429);
-  const lock = await lockState(env);
+  const { lock, mails, uids } = await gate(env);
   if (lock.locked) return json(lock, 423);
 
   let order, target;
@@ -89,6 +99,16 @@ async function relay(request, env, context) {
     if (body.byteLength > MAX_BODY) return fail('Tệp quá lớn.', 413);
   }
 
+  const entering = target.pathname.endsWith(':signInWithPassword'), renewing = target.hostname === 'securetoken.googleapis.com';
+  const who = entering ? { uid: '', mail: mailKey(readJson(new TextDecoder().decode(body)).email) } : senderOf(headers.get('authorization') || '');
+  /** Chặn theo email hay theo mã tài khoản đều được; biết thêm được cái kia thì ghi lại, để đổi email cũng không lách được. */
+  const banned = (uid, mail) => {
+    const byMail = mails.has(mail), byUid = uids.has(uid);
+    if (uid && mail && byMail !== byUid) context.waitUntil(book(env).learn(uid, mail).then(() => { known.at = 0; }).catch(() => {}));
+    return byMail || byUid;
+  };
+  if (banned(who.uid, who.mail)) return refuse(entering ? 403 : 401);
+
   const url = env.TEST_UPSTREAM ? `${env.TEST_UPSTREAM}/${target.hostname}${target.pathname}${target.search}` : target.href;
   let upstream;
   try { upstream = await fetch(url, { method: order.method, headers, body, redirect: 'manual' }); } catch (_) { return fail('Không gọi được Locket.', 502); }
@@ -96,6 +116,11 @@ async function relay(request, env, context) {
   const back = {};
   for (const name of RECEIVE) if (upstream.headers.has(name)) back[name] = upstream.headers.get(name);
   let answer = upstream.body;
+  if ((entering || renewing) && uids.size) { // chặn theo mã tài khoản thì lúc này mới biết là ai
+    answer = await upstream.text();
+    const reply = readJson(answer);
+    if (banned(String(reply.localId || reply.user_id || ''), who.mail)) return refuse(403);
+  }
   if (target.hostname === 'api.locketcamera.com' && target.pathname === '/postMomentV2') {
     answer = await upstream.text();
     context.waitUntil(book(env).add(postRow(request, headers, body, upstream.status, answer)).catch(() => {}));
@@ -110,9 +135,9 @@ function postRow(request, headers, body, status, answer) {
   try { result = JSON.parse(answer).result || {}; } catch (_) { /* như trên */ }
   let name = '';
   try { name = decode(request.headers.get('x-kk-name') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60); } catch (_) { /* không có tên */ }
-  const moment = result.data?.canonical_uid || result.data?.id;
+  const moment = result.data?.canonical_uid || result.data?.id, sender = senderOf(headers.get('authorization') || '');
   return {
-    ...senderOf(headers.get('authorization') || ''), name,
+    uid: sender.uid, email: sender.email, name,
     media: data.video_url ? 'video' : 'image', target: data.sent_to_self_only ? 'self' : 'friends',
     outcome: status === 200 && moment ? 'confirmed' : status >= 500 || status === 200 ? 'unknown' : 'rejected',
   };
@@ -160,6 +185,15 @@ async function admin(request, env, path) {
     known.at = 0;
     return json(await store.lock());
   }
+  if ((path === 'block' || path === 'unblock') && request.method === 'POST') {
+    const { email = '', uid = '', id = 0 } = await request.json().catch(() => ({})), text = String(email).trim().slice(0, 120);
+    if (path === 'unblock') await store.unblock(Number(id) || 0);
+    else if (uid) await store.block({ uid: String(uid).slice(0, 64) });
+    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) await store.block({ mail: mailKey(text), label: text });
+    else return fail('Email chưa đúng. Ví dụ: ten@gmail.com', 400);
+    known.at = 0;
+    return json(await store.overview());
+  }
   if (path === 'clear' && request.method === 'POST') { await store.clear(); return json({ ok: true }); }
   return fail('Không có mục này.', 404);
 }
@@ -173,7 +207,7 @@ export default {
     const site = request.headers.get('sec-fetch-site');
     if ((origin && origin !== url.origin) || (site && site !== 'same-origin')) return fail('Chỉ dùng được từ trang Khoảnh Khắc.', 403);
     try {
-      if (url.pathname === '/api/status') return json(await lockState(env));
+      if (url.pathname === '/api/status') return json((await gate(env)).lock);
       if (url.pathname === '/api/relay' && request.method === 'POST') return await relay(request, env, context);
       if (url.pathname.startsWith('/api/admin/')) return await admin(request, env, url.pathname.slice(11));
     } catch (_) { return fail('Máy chủ gặp lỗi. Thử lại sau.', 500); }
@@ -188,7 +222,8 @@ export class Book extends DurableObject {
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, uid TEXT, name TEXT, email TEXT, media TEXT, target TEXT, outcome TEXT);
       CREATE INDEX IF NOT EXISTS posts_uid ON posts (uid, id);
-      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`);
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+      CREATE TABLE IF NOT EXISTS blocked (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, mail TEXT NOT NULL DEFAULT '', uid TEXT NOT NULL DEFAULT '', label TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '')`);
   }
   get(key, fallback) { const row = this.sql.exec('SELECT value FROM settings WHERE key = ?', key).toArray()[0]; return row ? JSON.parse(row.value) : fallback; }
   set(key, value) { this.sql.exec('INSERT OR REPLACE INTO settings VALUES (?, ?)', key, JSON.stringify(value)); }
@@ -202,13 +237,32 @@ export class Book extends DurableObject {
       .map(({ newest, ...row }) => ({ ...row, ...this.sql.exec('SELECT name, email FROM posts WHERE id = ?', newest).one() }));
     const { total } = this.sql.exec('SELECT COUNT(*) AS total FROM posts').one();
     const { today } = this.sql.exec('SELECT COUNT(*) AS today FROM posts WHERE at >= ?', Math.floor((Date.now() + 7 * HOUR) / (24 * HOUR)) * 24 * HOUR - 7 * HOUR).one(); // ngày theo giờ Việt Nam
-    return { people, total, today, lock: this.lock() };
+    const blocked = this.sql.exec('SELECT id, at, uid, label, name FROM blocked ORDER BY id DESC').toArray(), shut = new Set(blocked.map(row => row.uid).filter(Boolean));
+    return { people: people.map(row => ({ ...row, blocked: shut.has(row.uid) })), total, today, lock: this.lock(), blocked: blocked.map(({ uid, ...row }) => row) };
   }
   posts(before, uid) {
     const rows = this.sql.exec(`SELECT * FROM posts WHERE (? = 0 OR id < ?) AND (? = '' OR uid = ?) ORDER BY id DESC LIMIT 51`, before, before, uid, uid).toArray();
     return { rows: rows.slice(0, 50), more: rows.length > 50 };
   }
   clear() { this.sql.exec('DELETE FROM posts'); }
+  gate() {
+    const rows = this.sql.exec('SELECT mail, uid FROM blocked').toArray();
+    return { lock: this.lock(), mails: rows.map(row => row.mail).filter(Boolean), uids: rows.map(row => row.uid).filter(Boolean) };
+  }
+  block({ mail = '', uid = '', label = '' }) {
+    if (this.sql.exec("SELECT id FROM blocked WHERE (mail <> '' AND mail = ?) OR (uid <> '' AND uid = ?)", mail, uid).toArray().length) return;
+    const seen = uid ? this.sql.exec('SELECT name, email FROM posts WHERE uid = ? ORDER BY id DESC LIMIT 1', uid).toArray()[0] : null;
+    this.sql.exec('INSERT INTO blocked (at, mail, uid, label, name) VALUES (?, ?, ?, ?, ?)', Date.now(), mail, uid, label || seen?.email || '', seen?.name || '');
+    this.sql.exec('DELETE FROM blocked WHERE id <= (SELECT MAX(id) FROM blocked) - 1000');
+  }
+  unblock(id) { this.sql.exec('DELETE FROM blocked WHERE id = ?', id); }
+  /** Người bị chặn vừa vào bằng một tài khoản biết được cả email lẫn mã: ghi đủ cả hai. */
+  learn(uid, mail) {
+    this.sql.exec("UPDATE blocked SET uid = ? WHERE mail = ? AND uid = ''", uid, mail);
+    this.sql.exec("UPDATE blocked SET mail = ? WHERE uid = ? AND mail = ''", mail, uid);
+    const seen = this.sql.exec('SELECT name FROM posts WHERE uid = ? ORDER BY id DESC LIMIT 1', uid).toArray()[0];
+    if (seen?.name) this.sql.exec("UPDATE blocked SET name = ? WHERE uid = ? AND name = ''", seen.name, uid);
+  }
   lock() { return this.get('lock', { locked: false, message: '' }); }
   setLock(locked, message) { this.set('lock', { locked, message }); }
   // Đếm riêng từng nơi truy cập, để người khác dò mật khẩu không làm chủ trang bị chặn lây.

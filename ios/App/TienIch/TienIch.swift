@@ -36,6 +36,7 @@ struct MiniView: View {
 
     var body: some View {
         picture
+            .unredacted() // lúc chờ dữ liệu iOS che trắng mọi ảnh; ở đây đã có sẵn ảnh mẫu
             .accessibilityLabel(entry.label)
             .widgetURL(URL(string: "khoanhkhac://bai"))
             .modifier(Backdrop())

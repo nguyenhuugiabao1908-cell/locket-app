@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 64022,
-   "sha256": "c87eb5cca5dbb367c2dd883e8b0564b8fa781fb3adf925907c3bdee2cb23c561"
+   "size": 64656,
+   "sha256": "0408cde7e36de54a15362866a93472e049c0c3e2c7259d919c8609386257279c"
   },
   {
    "path": "css/effects.css",
@@ -560,8 +560,8 @@
   },
   {
    "path": "index.html",
-   "size": 46606,
-   "sha256": "732ca9a680166aaddc9243d6e175b39cb027c7950048cd565396f6aa063afce0"
+   "size": 46633,
+   "sha256": "e55e4611e2ddce5b672a33f00913c96c9794cf86ae4d665ff0059daab956ff9c"
   },
   {
    "path": "js/app.js",
@@ -625,8 +625,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 34981,
-   "sha256": "8d18050f64784cb179f729f46ed87c7cbfcfb65712c16551ab23a70fc8c913cf"
+   "size": 35152,
+   "sha256": "cfd1f4b0b227e8154ca2b8a366aa6c49090c972effcb3ef85457b0bf585803c3"
   },
   {
    "path": "js/lyrics.js",

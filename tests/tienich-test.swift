@@ -22,11 +22,11 @@ struct Tests {
         ].merging(extra) { $1 })
     }
     static let latest: [String: Any] = ["result": ["status": 200, "streak": ["count": 5, "last_updated_yyyymmdd": 20261223], "missed_moments_count": 9, "data": [
-        ["canonical_uid": "toi1", "user": "toi", "date": ["_seconds": 1766494500, "_nanoseconds": 0], "thumbnail_url": photo("toi1")],
-        ["canonical_uid": "a", "user": "an", "date": ["_seconds": 1766494000, "_nanoseconds": 0], "thumbnail_url": photo("a"), "overlays": [["alt_text": "x", "data": ["type": "standard", "text": " Nữa rùi đóo ", "icon": ["type": "emoji", "data": "🚂"], "text_color": "#FFFFFFE6", "background": ["colors": []]]]]],
+        ["canonical_uid": "toi1", "user": "toi", "date": ["_seconds": 1798030500, "_nanoseconds": 0], "thumbnail_url": photo("toi1")],
+        ["canonical_uid": "a", "user": "an", "date": ["_seconds": 1798030000, "_nanoseconds": 0], "thumbnail_url": photo("a"), "overlays": [["alt_text": "x", "data": ["type": "standard", "text": " Nữa rùi đóo ", "icon": ["type": "emoji", "data": "🚂"], "text_color": "#FFFFFFE6", "background": ["colors": []]]]]],
         ["canonical_uid": "b", "user": "users/duc", "date": "2026-12-23T12:20:00Z", "thumbnail_url": photo("b"), "caption": "kiểu cũ"],
-        ["canonical_uid": "c", "user": "an", "date": ["_seconds": 1766480000, "_nanoseconds": 0], "thumbnail_url": photo("c")],
-        ["canonical_uid": "la", "user": "an", "date": ["_seconds": 1766499999, "_nanoseconds": 0], "thumbnail_url": "https://trang-la.example/x.webp"]
+        ["canonical_uid": "c", "user": "an", "date": ["_seconds": 1798016000, "_nanoseconds": 0], "thumbnail_url": photo("c")],
+        ["canonical_uid": "la", "user": "an", "date": ["_seconds": 1798035999, "_nanoseconds": 0], "thumbnail_url": "https://trang-la.example/x.webp"]
     ]]]
 
     static func main() async {

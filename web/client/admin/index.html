@@ -31,13 +31,16 @@
     </section>
 
     <section class="card"><h2>Ai đã đăng</h2><div id="people"></div></section>
+    <section class="card"><div><h2>Chặn tài khoản</h2><p class="hint">Người bị chặn bị đăng xuất trong vòng một phút và không đăng nhập lại được trên web. App IPA không đi qua trang này nên không bị ảnh hưởng.</p></div>
+      <form id="blockForm" class="inline"><input id="blockEmail" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="120" placeholder="Email Locket của họ" aria-label="Email cần chặn" required><button class="main">Chặn</button></form>
+      <div id="blocked"></div></section>
     <section class="card"><div class="title"><h2 id="postsTitle">Lượt đăng gần đây</h2><button type="button" class="quiet" id="postsAll" hidden>Xem tất cả</button></div>
       <div id="posts"></div><button type="button" class="quiet wide" id="more" hidden>Xem cũ hơn</button></section>
-    <p class="hint">Chỉ ghi tên, một phần email, thời gian, ảnh hay video, gửi cho ai và kết quả. Không ghi ảnh, caption, tin nhắn hay mật khẩu. Giữ 10.000 lượt gần nhất.</p>
+    <p class="hint">Chỉ ghi tên, một phần email, thời gian, ảnh hay video, gửi cho ai và kết quả. Không ghi ảnh, caption, tin nhắn hay mật khẩu. Giữ 10.000 lượt gần nhất. Email bạn gõ vào ô chặn được giữ tới khi bạn bỏ chặn.</p>
     <button type="button" class="quiet wide danger" id="clear">Xóa toàn bộ nhật ký</button>
   </div>
 </main>
-<dialog id="ask"><img src="../img/nd/thungrac.webp" alt=""><h2 id="askTitle"></h2><p id="askText"></p><div><button type="button" class="main" id="askYes"></button><button type="button" class="quiet" id="askNo">Thôi</button></div></dialog>
+<dialog id="ask"><img id="askPicture" src="../img/nd/thungrac.webp" alt=""><h2 id="askTitle"></h2><p id="askText"></p><div><button type="button" class="main" id="askYes"></button><button type="button" class="quiet" id="askNo">Thôi</button></div></dialog>
 <script type="module" src="admin.js"></script>
 </body>
 </html>

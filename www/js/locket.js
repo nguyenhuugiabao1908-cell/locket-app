@@ -183,6 +183,7 @@ export class Locket {
     const data = parse(response);
     if (response.status !== 200 || !data.idToken) {
       const code = String(data.error?.message || '');
+      if (code === 'KK_BLOCKED') throw new LocketError('auth', 'Tài khoản này không dùng được ở đây nữa. Có nhầm lẫn thì nhắn chủ trang nhé.');
       if (code.startsWith('TOO_MANY_ATTEMPTS')) throw new LocketError('auth', 'Thử quá nhiều lần. Hãy chờ vài phút.');
       throw new LocketError('auth', 'Đăng nhập không thành công. Kiểm tra email và mật khẩu.');
     }

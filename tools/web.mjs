@@ -42,7 +42,7 @@ put('<span class="badge">Riêng tư trên máy của bạn</span>', '<span class
 put('  <form id="loginForm" class="card">', `  <button type="button" class="install-card" data-install><img src="img/nd/tenlua.webp" alt=""><span><strong>Thêm vào màn hình chính</strong><small>Mở như một app, không cần chứng chỉ</small></span></button>
   <form id="loginForm" class="card">`);
 put('Mật khẩu chỉ gửi tới dịch vụ đăng nhập của Locket và không được lưu. Phiên đăng nhập được cất trong Keychain.', 'Mật khẩu đi qua máy chủ của trang này tới dịch vụ đăng nhập của Locket, không được lưu lại. Người chia sẻ trang xem được tên, một phần email và thời gian bạn đăng bài, không xem được ảnh hay tin nhắn.');
-put('Người chia sẻ app có thể khóa app từ xa.', 'Người chia sẻ có thể khóa trang này.');
+put('Người chia sẻ app có thể khóa app từ xa.', 'Người chia sẻ có thể khóa trang này hoặc chặn một tài khoản.');
 put('<aside class="sheet" id="themeSheet" hidden>', `<aside class="sheet" id="installSheet" hidden>
   <i class="grabber"></i>
   <header><h2 class="with-sticker"><img src="img/nd/tenlua.webp" alt="">Thêm vào màn hình chính</h2></header>
@@ -60,7 +60,7 @@ const digest = createHash('sha256');
 for (const path of files) digest.update(path).update(readFileSync(join(dist, path)));
 const hash = digest.digest('hex').slice(0, 12);
 write('js/native.js', text('js/native.js').replace('__HASH__', hash).replace('__BUILD__', build));
-const later = /^(booth|admin|icons)\/|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\/)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
+const later = /^(booth|admin|icons)\/|^mini\/[a-z]+\.webp$|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\/)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
 const core = ['/', ...files.filter(path => path !== 'index.html' && !later.test(path)).map(path => `/${path}`)];
 write('sw.js', text('sw.js').replace('__HASH__', hash).replace('__CORE__', JSON.stringify(core)));
 const size = core.slice(1).reduce((sum, path) => sum + statSync(join(dist, path)).size, 0);

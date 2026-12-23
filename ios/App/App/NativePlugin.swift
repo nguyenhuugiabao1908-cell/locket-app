@@ -376,6 +376,9 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     }
 
     @objc func widgetClear(_ call: CAPPluginCall) {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "kk.tienich") != nil { call.resolve(); return } // đang thử tiện ích bằng gói mẫu
+        #endif
         MiniStore.clear()
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()

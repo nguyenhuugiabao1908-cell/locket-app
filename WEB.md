@@ -16,13 +16,14 @@ Từ đó, mỗi lần code trên GitHub đổi thì trang tự cập nhật.
 
 - Xem ai đã đăng: tên, một phần email, thời gian, ảnh hay video, gửi cho ai, kết quả.
 - Khóa hoặc mở trang. Workflow **Khóa hoặc mở app** trên GitHub cũng khóa luôn bản web.
-- Xóa nhật ký.
+- Chặn một tài khoản: bấm **Chặn** cạnh tên người đã đăng, hoặc gõ email Locket của họ. Họ bị đăng xuất trong vòng một phút và không đăng nhập lại được, kể cả khi đổi sang email khác sau lúc bị chặn. Bỏ chặn lúc nào cũng được. App IPA gọi thẳng Locket nên không bị ảnh hưởng.
+- Xóa nhật ký (không xóa danh sách chặn).
 
-Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; những thứ đó chỉ đi qua. Trang đăng nhập nói rõ điều này với người dùng.
+Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; những thứ đó chỉ đi qua. Trang đăng nhập nói rõ điều này với người dùng. Email bạn gõ vào ô chặn được giữ tới khi bỏ chặn.
 
 ## Giới hạn
 
-- Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Thả cảm xúc, trả lời, lưu ảnh hay video về máy: mỗi lần 1 lượt. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
+- Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Thả cảm xúc, trả lời, lưu ảnh hay video về máy: mỗi lần 1 lượt. Xem ai đã ghé bài của mình: 2 lượt mỗi bài. Mở Menu: 1 lượt để lấy chuỗi ngày, tối đa 10 phút một lần. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
 - Ghép nhạc, hiệu ứng và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
 
