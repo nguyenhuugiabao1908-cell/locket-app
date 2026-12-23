@@ -96,9 +96,8 @@ function paintEmpty(ctx, [x, y, w, h], number, now) {
   ctx.fillText(String(number), x + w / 2, y + h / 2 + 3);
 }
 
-function render() {
-  const ctx = canvas().getContext('2d');
-  $('boothShoot').textContent = draft.slots[draft.selected].image ? 'Chụp lại ô này' : 'Chụp ô này';
+/** Các ảnh đặt vào ô của khung, chưa phủ khung lên. */
+function paintPhotos(ctx) {
   ctx.fillStyle = '#fffafa';
   ctx.fillRect(0, 0, SIZE, SIZE);
   draft.frame.windows.forEach((window, index) => {
@@ -110,6 +109,12 @@ function render() {
     else paintEmpty(ctx, window.rect, index + 1, index === draft.selected);
     ctx.restore();
   });
+}
+
+function render() {
+  const ctx = canvas().getContext('2d');
+  $('boothShoot').textContent = draft.slots[draft.selected].image ? 'Chụp lại ô này' : 'Chụp ô này';
+  paintPhotos(ctx);
   ctx.drawImage(draft.frame.overlay, 0, 0);
   const filled = draft.slots.filter(s => s.image).length;
   const current = draft.slots[draft.selected];
@@ -384,9 +389,10 @@ export function initBooth(handlers) {
   };
   $('boothUse').onclick = () => {
     if (!draft || draft.slots.some(s => !s.image)) return;
-    const copy = canvasOf(SIZE, SIZE);
+    const copy = canvasOf(SIZE, SIZE), photos = canvasOf(SIZE, SIZE);
     copy.getContext('2d').drawImage(canvas(), 0, 0);
-    onUse({ element: copy, width: SIZE, height: SIZE });
+    paintPhotos(photos.getContext('2d'));
+    onUse({ element: copy, width: SIZE, height: SIZE, photos, cover: draft.frame.overlay }); // photos, cover: để bộ lọc màu chỉ đổi ảnh, không đổi khung
   };
 
   const point = event => {

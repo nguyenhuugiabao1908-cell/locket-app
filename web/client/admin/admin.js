@@ -70,7 +70,7 @@ async function posts(person = null, more = false) {
   for (const row of data.rows) {
     const [label, tone] = OUTCOMES[row.outcome] || OUTCOMES.unknown;
     $('posts').append(el('div', { className: 'post' }, el('img', { src: `../img/nd/${row.media === 'video' ? 'phim' : 'mayanh'}.webp`, alt: row.media === 'video' ? 'Video' : 'Ảnh' }),
-      el('span', { className: 'grow' }, el('strong', { textContent: nameOf(row) }), el('small', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${row.target === 'self' ? 'chỉ mình họ' : 'tất cả bạn bè'}` })),
+      el('span', { className: 'grow' }, el('strong', { textContent: nameOf(row) }), el('small', { textContent: `${row.media === 'video' ? 'Video' : 'Ảnh'} · ${{ self: 'chỉ mình họ', some: 'vài bạn được chọn' }[row.target] || 'tất cả bạn bè'}` })),
       el('span', { className: 'side' }, el('small', { textContent: when(row.at) }), el('em', { className: tone, textContent: label }))));
     oldest = row.id;
   }

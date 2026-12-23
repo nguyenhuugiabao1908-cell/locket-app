@@ -161,6 +161,7 @@ function card(post) {
   const frame = el('div', { className: 'viewfinder post-photo waiting' }, photo);
   if (post.caption) frame.append(pillOf(post.caption));
   if (post.onlyMe) frame.append(el('span', { className: 'chip left' }, use('lock'), 'Chỉ mình tôi'));
+  else if (post.some && mine(post.user)) frame.append(el('span', { className: 'chip left' }, use('pick'), 'Bạn được chọn'));
   if (post.video) {
     frame.append(el('button', { type: 'button', className: 'chip post-sound', onclick: event => { event.stopPropagation(); setSound(!sound); } }, use(sound ? 'sound' : 'mute')), el('span', { className: 'post-play' }, use('play')));
     frame.onclick = () => toggle(item);

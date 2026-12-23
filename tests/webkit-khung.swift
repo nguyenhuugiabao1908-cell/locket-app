@@ -33,9 +33,9 @@ for (const [i, { name, time, style, effect, at }] of cells.entries()) {
   const scene = M.compose(photo, style, effect || null), whole = effect?.area === 'full', view = scene.canvas.getContext('2d');
   if (time) { const from = performance.now(); for (let n = 0; n < 40; n++) scene.draw(n / 30); view.getImageData(0, 0, 1, 1); cost[name] = +((performance.now() - from) / 40).toFixed(1); }
   scene.draw(at);
-  o.drawImage(scene.canvas, 0, whole ? 0 : 1080 - 708, 1080, whole ? 1080 : 708, i % ACROSS * W + (whole ? 48 : 0), Math.floor(i / ACROSS) * H, whole ? 176 : 266, whole ? 176 : 174);
+  o.drawImage(scene.canvas, whole ? 0 : 220, whole ? 0 : 660, whole ? 1080 : 640, whole ? 1080 : 420, i % ACROSS * W + (whole ? 48 : 0), Math.floor(i / ACROSS) * H, whole ? 176 : 266, whole ? 176 : 174);
   // Có hiện không: khung so với ảnh trơn, hiệu ứng so với đúng caption đó khi chưa có hiệu ứng.
-  const room = whole ? [0, 0, 1080, 1080] : [200, 780, 680, 200], seen = view.getImageData(...room).data; let changed = 0;
+  const room = whole ? [0, 0, 1080, 1080] : [260, 800, 560, 230], seen = view.getImageData(...room).data; let changed = 0;
   const before = (effect ? M.compose(photo, style, null).canvas.getContext('2d') : p).getImageData(...room).data;
   for (let n = 0; n < seen.length; n += 16) changed += Math.abs(seen[n] - before[n]) + Math.abs(seen[n + 1] - before[n + 1]) + Math.abs(seen[n + 2] - before[n + 2]) > (effect ? 18 : 48);
   if (changed < seen.length / 16 * (effect ? 0.002 : 0.15)) blank.push(name);

@@ -28,7 +28,7 @@ export const FEAST_FRAMES = {
   santa: {
     label: 'Ông Noel', look: { colorA: '#FF979F', colorB: '#DF4459', textColor: '#FFFFFF', font: 'vuinhon' }, size: 48, room: 680, pose: 0.6,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 132), h = text.height + 96, x = -w / 2, y = -h / 2 - 12, r = Math.min(h / 2, 62), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.45);
+      const w = Math.max(320, text.width + 116), h = text.height + 96, x = -w / 2, y = -h / 2 - 12, r = Math.min(h / 2, 62), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.45);
       const board = kit.layer([x - 70, y - 60, -x + 70, y + h + 80], ctx => {
         fluff(ctx, kit, rimPoints(w, h, r, around(w, h, r, 13)).map(([px, py]) => [px, py - 12]));
         const inner = roundPath(x + 9, y + 9, w - 18, h - 18, r - 9);
@@ -61,7 +61,7 @@ export const FEAST_FRAMES = {
   tuanloc: {
     label: 'Tuần lộc', look: { colorA: '#F1FAF1', colorB: '#B3DDC4', textColor: '#2E6E57', font: 'tron' }, size: 47, room: 690, pose: 0.7,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(440, text.width + 128), h = text.height + 82, x = -w / 2, y = -h / 2 - 14, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.45);
+      const w = Math.max(320, text.width + 112), h = text.height + 82, x = -w / 2, y = -h / 2 - 14, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.45);
       const board = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}66`, depth: 18 });
         within(ctx, path, () => { // bông tuyết chìm trên nỉ
@@ -106,7 +106,7 @@ export const FEAST_FRAMES = {
   decon: {
     label: 'Dê con', look: { colorA: '#FFFDF8', colorB: '#FFD3D3', textColor: '#B4465C', font: 'vuinhon' }, size: 47, room: 690, pose: 0.4,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 126), h = text.height + 82, x = -w / 2, y = -h / 2 - 8, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.4);
+      const w = Math.max(320, text.width + 112), h = text.height + 82, x = -w / 2, y = -h / 2 - 8, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.4);
       const board = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}66`, depth: 17 });
         ctx.lineWidth = 3; ctx.strokeStyle = linear(ctx, x, y, -x, y + h, ...GOLD); ctx.stroke(roundPath(x + 12, y + 12, w - 24, h - 24, r - 12));
@@ -138,7 +138,7 @@ export const FEAST_FRAMES = {
   longden: {
     label: 'Đèn lồng', look: { colorA: '#F5777A', colorB: '#CC3A4F', textColor: '#FFF1C8', font: 'coveo' }, size: 52, room: 560, pose: 0.5,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(400, text.width + 150), h = text.height + 84, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 50), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.5);
+      const w = Math.max(320, text.width + 126), h = text.height + 84, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 50), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.5);
       const card = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}88`, depth: 17 });
         within(ctx, path, () => { // ánh lụa chéo

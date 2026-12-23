@@ -159,7 +159,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:23px;heigh
 .send-bar{display:flex;gap:10px;align-items:center;flex:none;padding-top:8px}
 .send-bar .segments{flex:1;min-width:0}.send-bar .segments button{min-height:46px}
 .glass-btn{white-space:nowrap}
-@media (max-width:350px){#home .dock .glass-btn{padding:0 11px;font-size:12.5px;gap:5px}#home .dock .count{margin-left:-5px}#feedWho{padding:10px 12px;gap:6px}.tabs button{font-size:10.5px}.send-bar .segments button{font-size:11.5px;gap:3px}}
+@media (max-width:350px){#home .dock .glass-btn{padding:0 11px;font-size:12.5px;gap:5px}#home .dock .count{margin-left:-5px}#feedWho{padding:10px 12px;gap:6px}.tabs button{font-size:10.5px}.send-bar .segments{padding:4px 3px;gap:1px}.send-bar .segments button{font-size:11.5px;gap:3px;padding:7px 2px}.send-bar .segments svg{width:15px;height:15px}}
 .send{position:relative;overflow:hidden;width:66px;height:66px;border-radius:50%;background:var(--accent);color:var(--on);border:1px solid rgb(255 255 255/.4);display:grid;place-items:center;flex:none;box-shadow:0 0 30px rgb(var(--b-rgb)/.5),var(--glow),var(--shine)}
 .send svg{width:30px;height:30px}
 
@@ -623,3 +623,36 @@ body.typing .chat-quick{display:none}
   .post-photo{width:min(100%,calc(100dvh - var(--top) - var(--bottom) - 276px))!important}
   .feed-reply{height:46px}.reply-quick button,.react-more{width:38px;height:38px;font-size:23px}
 }
+
+/* Khung caption: nút cỡ */
+.stepper{display:flex;flex:none;border-radius:99px;background:rgb(var(--bg-rgb)/.58);border:1px solid var(--line);padding:4px;gap:2px}
+.stepper button{width:40px;height:38px;border-radius:99px;font-size:21px;font-weight:650;line-height:1;color:var(--text)}
+.stepper button:active:not(:disabled){background:rgb(255 255 255/.16)}
+.stepper button:disabled{color:var(--muted);opacity:.45}
+
+/* Tab Ảnh: bộ lọc màu, thanh chỉnh */
+.tabs button.is-new{position:relative}.tabs button.is-new::after{content:"";position:absolute;top:5px;right:calc(50% - 17px);width:9px;height:9px;border-radius:50%;background:linear-gradient(120deg,#ff9cc4,#b58cff);box-shadow:0 0 0 2px rgb(var(--panel-rgb)),0 0 9px #ff9cc4aa}
+.look-cards canvas{aspect-ratio:1;margin-bottom:4px}
+.slider-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px}
+.slider-pairs .slider{margin:2px 0}.slider-pairs input{height:25px}.slider-pairs .slider>span{gap:8px;white-space:nowrap}
+.slider-pairs output{font-variant-numeric:tabular-nums;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis}
+.slider-pairs .off{opacity:.5}.slider-pairs .off output{font-weight:500;font-size:11.5px;color:var(--muted)}
+#tunePart .soft{margin-top:4px;min-height:36px;padding:6px 16px}
+
+/* Chọn bạn bè được xem bài */
+#sendToSheet:not([hidden]){display:flex;flex-direction:column;overflow:hidden}
+#sendToSheet>*{flex:none}#sendToList{flex:1 1 auto;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px 6px;-webkit-mask:linear-gradient(#000 calc(100% - 22px),#0000);mask:linear-gradient(#000 calc(100% - 22px),#0000)}
+#sendToClear.gone{visibility:hidden}
+body.typing #sendToSheet{min-height:0;height:calc(100dvh - var(--kb) - var(--top) - 6px)}
+#sendToSheet .search{margin:2px 0 8px}
+#sendToSheet .hint{margin:0 0 8px}
+.pick{display:flex;gap:12px;align-items:center;width:100%;padding:8px 12px 8px 10px;margin-bottom:6px;border-radius:22px;text-align:left;background:rgb(255 255 255/.05);border:1.5px solid rgb(255 255 255/.08)}
+.pick .face{width:44px;height:44px;font-size:17px}
+.pick strong{flex:1;min-width:0;font-weight:650;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick .chosen{width:27px;height:27px;border-radius:50%;flex:none;border:2px solid rgb(255 255 255/.34);display:grid;place-items:center}
+.pick .chosen::after{content:"";width:12px;height:6px;margin-top:-3px;border:solid var(--on);border-width:0 0 2.6px 2.6px;transform:rotate(-45deg) scale(.4);opacity:0;transition:transform .2s cubic-bezier(.34,1.7,.6,1),opacity .12s}
+.pick[aria-pressed=true]{background:rgb(var(--a-rgb)/.26);border-color:rgb(var(--b-rgb)/.7)}
+.pick[aria-pressed=true] .chosen{background:var(--accent);border-color:transparent}.pick[aria-pressed=true] .chosen::after{opacity:1;transform:rotate(-45deg)}
+#sendToDone{margin-top:8px}
+#sendToDone:disabled{opacity:1;color:var(--muted);background:rgb(255 255 255/.06);border-color:var(--line);box-shadow:none}#sendToDone:disabled::after{display:none}
+.entry-to b{font-weight:650;max-width:148px;overflow:hidden;text-overflow:ellipsis}

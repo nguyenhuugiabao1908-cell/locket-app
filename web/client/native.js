@@ -1,6 +1,6 @@
 // Bản web của phần native: cùng tên hàm với NativePlugin.swift, nên giao diện dùng chung không cần biết đang chạy ở đâu.
 import { watchLock, showLock } from './lock.js';
-import { toast } from './ui.js';
+import { cropBlob, startWriter } from './video.js';
 
 const HASH = '__HASH__', BUILD = Number('__BUILD__');
 const encode = value => btoa(String.fromCharCode(...new TextEncoder().encode(value)));
@@ -83,91 +83,22 @@ const writers = new Map();
 let count = 0;
 const keep = (blob, id = `tam-${++count}`) => { files.set(id, blob); return id; };
 
-/* ---------- Video: WebCodecs ---------- */
-let library;
-const video = () => (library ??= import('./mediabunny.js').catch(error => { library = undefined; throw error; }));
-const NEED = 'Trình duyệt này chưa ghép được video. Cần iPhone iOS 16.4 trở lên, hoặc Chrome mới trên Android.';
-let awake = null;
-const stayAwake = async on => { try { if (on) awake = await navigator.wakeLock?.request('screen'); else { await awake?.release(); awake = null; } } catch (_) { /* máy không cho thì thôi */ } };
-
-async function writerStart({ width, height, fps, seconds, maxBytes }) {
-  if (typeof VideoEncoder === 'undefined') throw new Error(NEED);
-  const { Output, Mp4OutputFormat, BufferTarget, VideoSampleSource } = await video();
-  // Biết trước độ dài nên chọn luôn mức nén vừa dưới trần, khỏi nén hai lần.
-  const bitrate = Math.round(Math.min(6_000_000, maxBytes * 8 * 0.92 / seconds));
-  const source = new VideoSampleSource({ codec: 'avc', bitrate, keyFrameInterval: 5 });
-  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  output.addVideoTrack(source, { frameRate: fps });
-  await output.start();
+async function writerStart(options) {
   const id = `ghep-${++count}`;
-  writers.set(id, { output, source, fps, frame: 0 });
-  stayAwake(true);
+  writers.set(id, await startWriter(options));
   return { id };
-}
-/** Khung hình là canvas: được chụp lại ngay khi gọi, nên giao diện vẽ khung kế tiếp được liền. */
-let Sample = null;
-async function pushFrame(writer, canvas) {
-  const sample = new Sample(canvas, { timestamp: writer.frame++ / writer.fps, duration: 1 / writer.fps });
-  try { await writer.source.add(sample); } finally { sample.close(); }
 }
 async function writerFinish({ id }) {
   const writer = writers.get(id);
   if (!writer) throw new Error('Không tìm thấy video');
   writers.delete(id);
-  try {
-    await writer.output.finalize();
-    const blob = new Blob([writer.output.target.buffer], { type: 'video/mp4' });
-    keep(blob, id);
-    return { id, size: blob.size };
-  } finally { stayAwake(false); }
+  const blob = await writer.finish();
+  keep(blob, id);
+  return { id, size: blob.size };
 }
-
-async function cropVideo({ id, zoom = 1, x = 0.5, y = 0.5, maxBytes, onProgress }) {
-  if (typeof VideoEncoder === 'undefined') throw new Error(NEED);
-  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, CanvasSink, MP4, QTFF, WEBM, canEncodeAudio } = await video();
-  const open = blob => new Input({ source: new BlobSource(blob), formats: [MP4, QTFF, WEBM] });
-  stayAwake(true);
-  const input = open(files.get(id));
-  try {
-    const track = await input.getPrimaryVideoTrack();
-    if (!track) throw new Error('Tệp không có hình');
-    const sound = await input.getPrimaryAudioTrack();
-    const duration = await input.computeDuration();
-    const width = await track.getDisplayWidth(), height = await track.getDisplayHeight();
-    const side = Math.min(width, height) / Math.max(1, Math.min(4, zoom));
-    const left = Math.max(0, Math.min(width - side, x * width - side / 2)), top = Math.max(0, Math.min(height - side, y * height - side / 2));
-    const aac = sound && await sound.getCodec() === 'aac';
-    const silent = sound && !aac && !await canEncodeAudio('aac').catch(() => false);
-    if (silent) toast('Trình duyệt này không giữ được tiếng, video sẽ đăng không có tiếng.');
-    const voice = silent ? 0 : sound ? (aac ? (await sound.computePacketStats(200)).averageBitrate : 96_000) : 0;
-    let bitrate = Math.min(6_000_000, maxBytes * 8 * 0.92 / duration - voice);
-    if (bitrate < 120_000) throw new Error('Video quá dài để nén dưới 6 MB. Hãy cắt ngắn trước.');
-
-    for (let attempt = 0; attempt < 3; attempt++, bitrate *= 0.7) {
-      const largest = bitrate < 350_000 ? 480 : bitrate < 700_000 ? 720 : 1080;
-      const target = Math.floor(Math.min(largest, side) / 2) * 2;
-      const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-      const rate = (await track.computePacketStats(100)).averagePacketRate;
-      const job = await Conversion.init({
-        input, output, tracks: 'primary', showWarnings: false, tags: {}, // không giữ vị trí hay tên máy có trong tệp gốc
-        video: { crop: { left: Math.round(left), top: Math.round(top), width: Math.floor(side), height: Math.floor(side) }, width: target, height: target, fit: 'fill', codec: 'avc', bitrate: Math.round(bitrate), keyFrameInterval: 3, forceTranscode: true, ...(rate > 31 && { frameRate: 30 }) },
-        audio: aac ? {} : { codec: 'aac', bitrate: 96_000, discard: silent },
-      });
-      if (!job.isValid) throw new Error('Trình duyệt này không đọc được video. Thử quay lại bằng định dạng khác.');
-      if (onProgress) job.onProgress = value => onProgress(value);
-      await job.execute();
-      const blob = new Blob([output.target.buffer], { type: 'video/mp4' });
-      if (blob.size > maxBytes) continue;
-      const still = open(blob);
-      try {
-        const sink = new CanvasSink(await still.getPrimaryVideoTrack());
-        const { canvas } = await sink.getCanvas(Math.min(1, duration / 2));
-        const jpeg = canvas.convertToBlob ? await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 }) : await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
-        return { id: keep(blob), size: blob.size, thumbnail: await toBase64(jpeg), duration };
-      } finally { still.dispose(); }
-    }
-    throw new Error('Không nén được video xuống dưới 6 MB');
-  } finally { input.dispose(); stayAwake(false); }
+async function cropVideo({ id, ...options }) {
+  const { blob, thumbnail, duration } = await cropBlob(files.get(id), options);
+  return { id: keep(blob), size: blob.size, thumbnail: await toBase64(thumbnail), duration };
 }
 
 /* ---------- Lưu ảnh, video ---------- */
@@ -176,8 +107,8 @@ const TYPES = { png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', mov: 'vid
  * iPhone chỉ cho lưu vào Ảnh qua bảng chia sẻ; máy khác thì tải thẳng xuống, thư viện ảnh của Android tự thấy.
  * blocked: tải tệp lâu quá nên Safari đòi người dùng chạm thêm một lần.
  */
-async function share({ data, filename = 'anh.png' }) {
-  const file = new File([toBytes(data)], filename, { type: TYPES[filename.split('.').pop()] || 'application/octet-stream' });
+async function share({ data, blob, filename = 'anh.png' }) {
+  const file = new File([blob || toBytes(data)], filename, { type: TYPES[filename.split('.').pop()] || 'application/octet-stream' });
   if (apple && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return { completed: true }; } catch (error) {
       if (error.name === 'AbortError') return { completed: false };
@@ -214,11 +145,10 @@ const Native = {
   async tempRemove({ id }) {
     files.delete(id);
     const writer = writers.get(id);
-    if (writer) { writers.delete(id); stayAwake(false); await writer.output.cancel().catch(() => {}); }
+    if (writer) { writers.delete(id); await writer.cancel(); }
   },
-  async writerStart(options) { Sample ??= (await video()).VideoSample; return writerStart(options); },
-  writerFrame: ({ id, data }) => { const writer = writers.get(id); return writer ? pushFrame(writer, data) : Promise.reject(new Error('Không tìm thấy video')); },
-  writerFinish, cropVideo, share, updateCheck, updateApply,
+  writerFrame: ({ id, data }) => { const writer = writers.get(id); return writer ? writer.add(data) : Promise.reject(new Error('Không tìm thấy video')); },
+  writerStart, writerFinish, cropVideo, share, updateCheck, updateApply,
   async updateReady() { return { build: BUILD }; },
 };
 window.Capacitor = { Plugins: { Native } };

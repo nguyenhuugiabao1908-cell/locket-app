@@ -16,8 +16,6 @@ cpSync(join(root, 'www'), dist, { recursive: true });
 mkdirSync(join(dist, 'admin'), { recursive: true });
 for (const [from, to] of [['native.js', 'js/native.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
   ['icons', 'icons'], ['admin/index.html', 'admin/index.html'], ['admin/admin.js', 'admin/admin.js'], ['admin/admin.css', 'admin/admin.css']]) cpSync(join(client, from), join(dist, to), { recursive: true });
-cpSync(join(root, 'web/vendor/mediabunny.js'), join(dist, 'js/mediabunny.js'));
-cpSync(join(root, 'web/vendor/mediabunny.LICENSE.txt'), join(dist, 'js/mediabunny.LICENSE.txt'));
 
 /* ---------- Trang chính ---------- */
 let html = text('index.html');

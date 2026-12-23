@@ -119,12 +119,12 @@ function captionOf(overlays, plainText) {
   return { text: Array.from(text).slice(0, 400).join(''), kind, icon: kind === 'music' ? '' : sign, colors, color: COLOR.test(data.text_color) ? data.text_color : '#FFFFFF' };
 }
 
-/** { id, user, at, photo, video, caption, onlyMe }, hoặc null khi thiếu người đăng, ngày hoặc ảnh. */
+/** { id, user, at, photo, video, caption, onlyMe, some }, hoặc null khi thiếu người đăng, ngày hoặc ảnh. */
 function momentOf(row, id, createdAt) {
   const user = ownerOf(row.user) || ownerOf(row.user_uid), at = isoTime(row.date) || isoTime(createdAt);
   const photo = mediaUrl(row.thumbnail_url) || mediaUrl(row.image_url), video = mediaUrl(row.video_url);
   if (!user || !at || !(photo || video)) return null;
-  return { id: String(row.canonical_uid || row.moment_uid || row.id || id), user, at, photo, video, caption: captionOf(row.overlays, row.caption), onlyMe: row.sent_to_self_only === true };
+  return { id: String(row.canonical_uid || row.moment_uid || row.id || id), user, at, photo, video, caption: captionOf(row.overlays, row.caption), onlyMe: row.sent_to_self_only === true, some: row.sent_to_all === false && row.sent_to_self_only !== true };
 }
 
 export class Locket {
@@ -599,9 +599,11 @@ export class Locket {
 
   /**
    * Đăng bài. thumbnail = { base64, size }, video = { fileId, size } (nếu là video).
+   * to: 'self', 'friends' hoặc danh sách mã của những người được xem.
    * onStage('upload' | 'post') cho biết đã tới đâu; sau 'post' thì không được tự gửi lại.
+   * Trả về { id, everyone }: everyone là Locket ghi bài này gửi cho tất cả bạn bè.
    */
-  async post({ thumbnail, video, caption, icon, colors, textColor, private: onlyMe }, onStage) {
+  async post({ thumbnail, video, caption, icon, colors, textColor, to }, onStage) {
     onStage?.('upload');
     const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
     const videoUrl = video ? await this.upload('video', video, video.size) : null;
@@ -609,14 +611,14 @@ export class Locket {
       ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
       : [];
     const payload = {
-      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: onlyMe, sent_to_all: !onlyMe,
-      recipients: [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
+      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: to === 'self', sent_to_all: to === 'friends',
+      recipients: Array.isArray(to) ? to : [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
     };
     if (videoUrl) payload.video_url = videoUrl;
     onStage?.('post');
     const result = await this.api('postMomentV2', payload, 45);
     const data = result.data ?? result;
     if (!data || typeof data !== 'object' || failed(data)) throw new LocketError('rejected', 'Locket từ chối bài đăng.');
-    return data.canonical_uid || data.id || null;
+    return { id: data.canonical_uid || data.id || null, everyone: data.sent_to_all === true };
   }
 }

@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, mau, nhac, quay, tienich
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, khung, mau, nhac, quay, tienich
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -46,6 +46,7 @@ async def main():
         async def inside():
             return await m('[...document.querySelectorAll(".screen:not([hidden]) .viewfinder")].every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})')
         await page.wait_for_selector('#login:not([hidden])'); await shot('login')
+        twice=await m('[...document.querySelectorAll("[id]")].map(n=>n.id).filter((id,i,all)=>all.indexOf(id)!==i)'); check(not twice,f'không có hai phần tử trùng mã {twice}')
         await page.fill('#email','a@b.com'); await page.fill('#password','sai'); await page.click('#loginButton')
         await page.wait_for_selector('#loginError:not([hidden])')
         check('không thành công' in await page.text_content('#loginError'),'sai mật khẩu báo lỗi')
@@ -140,7 +141,7 @@ async def main():
         check(await m('getComputedStyle(document.getElementById("pill")).color')=='rgb(255, 255, 255)','hủy màu trả lại màu cũ')
         await page.click('[data-color=textColor]'); await page.fill('#colorHex','#ffee00'); await page.click('#colorApply')
         check(await m('getComputedStyle(document.getElementById("pill")).color')=='rgb(255, 238, 0)','áp dụng mã HEX')
-        await page.click('[data-tab=crop]')
+        await page.click('[data-tab=photo]'); await page.click('#photoPart [data-part=crop]')
         await page.eval_on_selector('#zoom','e=>{e.value=2;e.dispatchEvent(new Event("input"))}')
         box=await page.locator('#stage').bounding_box()
         await page.mouse.move(box['x']+100,box['y']+150); await page.mouse.down(); await page.mouse.move(box['x']+900,box['y']+150,steps=5); await page.mouse.up()
@@ -184,6 +185,9 @@ async def main():
         await page.click('[data-tab=motion]'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects button:has-text("Tắt")')
         await khung.effects(page,m,shot,check)
         await khung.run(page,m,shot,check,press,wait_title)
+        await anh.looks(page,m,shot,check,press,wait_title)
+        await anh.save(page,m,shot,check,press,wait_title,khung.pick)
+        await anh.friends(page,m,shot,check,press,wait_title)
         await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
         await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
@@ -206,6 +210,7 @@ async def main():
             await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700); await shot('editor-video')
             await page.click('[data-tab=motion]'); check(await page.locator('#effects button:has-text("Mưa rơi")').is_disabled() and await page.locator('#fonts [data-font=tron]').is_disabled(),'video không dùng hiệu ứng, phông riêng')
             await page.click('[data-tab=frame]'); await page.wait_for_timeout(700); await shot('khung-video'); check(await page.locator('#frames [data-frame=lixi]').is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true' and 'Khung chỉ dùng cho ảnh' in await page.text_content('#frameHint'),'video không dùng khung, tự bỏ khung đang chọn')
+            await anh.video(page,m,shot,check)
             await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
             await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
             crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')
@@ -250,6 +255,7 @@ async def main():
         n=await m('__mock.shared.length'); await page.click('#boothSave'); await page.wait_for_function('n=>__mock.shared.length===n+1',arg=n,timeout=8000); f=await m('__mock.shared.at(-1)'); check(f['filename']=='photobooth.png' and f['head'][1:4]==[80,78,71],'lưu PNG')
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
+        await anh.booth(page,m,shot,check)
         await page.click('[data-tab=frame]'); await khung.pick(page,'den'); await shot('booth-khung')
         await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth dùng được khung chuyển động'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
         await page.click('[data-tab=frame]'); await khung.pick(page,''); await page.click('[data-tab=motion]'); check(await page.locator('#effects [data-effect=timbay]').is_enabled(),'PhotoBooth chọn được hiệu ứng'); await page.click('#effects [data-effect=timbay]'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(600); await shot('booth-hieuung'); n=await m('__mock.lastWriter.frames=0'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth có hiệu ứng thì gửi dạng video 5 giây'); await press('Tuyệt vời')
@@ -263,8 +269,9 @@ async def main():
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')
         for s in ['Đã gửi','Chưa gửi · lỗi khi tải lên','Chưa xác định','Máy chủ từ chối']: check(s in txt,'lịch sử có "%s"'%s)
-        n=await page.locator('.entry').count(); await page.click('#historyList .entry-delete >> nth=0'); await wait_title('Xóa lượt này nhé?'); await shot('history-one'); await press('Giữ lại'); check(await page.locator('.entry').count()==n,'giữ lại thì không xóa')
-        await page.click('#historyList .entry-delete >> nth=0'); await press('Xóa lượt này'); await page.wait_for_function('n=>document.querySelectorAll(".entry").length===n',arg=n-1); check(await page.text_content('#statAll')==str(n-1) and await page.text_content('#historyCount')==str(n-1),'xóa một lượt')
+        n=await page.locator('.entry').count(); total=int(await page.text_content('#statAll')); await page.click('#historyList .entry-delete >> nth=0'); await wait_title('Xóa lượt này nhé?'); await shot('history-one'); await press('Giữ lại'); check(await page.locator('.entry').count()==n,'giữ lại thì không xóa')
+        await page.click('#historyList .entry-delete >> nth=0'); await press('Xóa lượt này'); await page.wait_for_function('n=>document.getElementById("statAll").textContent===n',arg=str(total-1)); check(await page.text_content('#historyCount')==str(total-1),f'xóa một lượt ({total} còn {total-1})')
+        if total-1>20: check(await page.locator('.entry').count()==20,'lịch sử dài thì hiện 20 lượt trước'); await page.click('#historyMore'); check(await page.locator('.entry').count()==total-1,'xem thêm thì hiện đủ')
         await page.click('#historyClear'); await wait_title('Xóa tất cả lịch sử?'); await shot('history-all'); await press('Xóa tất cả'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử'); await shot('history-empty')
         await page.click('#backdrop',position={'x':5,'y':5})
         # mở lại app vẫn đăng nhập

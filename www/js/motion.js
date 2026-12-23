@@ -268,10 +268,11 @@ export function createPill(style, lift = 0) {
 export function createCaption(style, lift = 0) {
   if (!style.frame) return createPill(style, lift);
   const frame = createFrame(style, { side: SIDE, lift });
-  return frame && {
-    ...frame,
-    draw: (ctx, time, config) => frame.draw(ctx, time, config?.effect ? (target, width, height) => drawParticles(target, width, height, time, config, false, isPale(style)) : null, Boolean(PACKS[config?.effect]) || CROSSING.has(config?.effect)),
-  };
+  if (!frame) return null;
+  const { draw } = frame; // giữ nguyên đối tượng, vì vị trí của khung còn đổi khi kéo
+  return Object.assign(frame, {
+    draw: (ctx, time, config) => draw(ctx, time, config?.effect ? (target, width, height) => drawParticles(target, width, height, time, config, false, isPale(style)) : null, Boolean(PACKS[config?.effect]) || CROSSING.has(config?.effect)),
+  });
 }
 
 /** Vẽ hiệu ứng và viên caption lên khung 1080. Cả ảnh: hạt rơi trước ảnh, caption nằm trên cùng cho dễ đọc. */

@@ -1,7 +1,7 @@
 {
- "build": 20,
+ "build": 21,
  "minNative": 2,
- "notes": "Thêm 30 mẫu PhotoBooth, 15 khung caption và 13 hiệu ứng kiểu mềm mại, có cả Noel và Tết. Chụp PhotoBooth thấy luôn khung trên hình, và PhotoBooth dùng được hiệu ứng.",
+ "notes": "Khung caption nhỏ gọn, ôm sát chữ, kéo đổi chỗ được ngay trên ảnh. Thêm 11 bộ lọc màu, chỉnh sáng, mịn da. Lưu bài đã trang trí về máy. Chọn từng bạn được xem bài.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -280,8 +280,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 66379,
-   "sha256": "416f2db0babd7b1608cdd3303335f58b31f47df6e2e0d535d402d3379663b31f"
+   "size": 69622,
+   "sha256": "08a6c45d274b497e1ba8c4cb15288608eff2b429c5624d22f7c53a23baa3669e"
   },
   {
    "path": "css/effects.css",
@@ -620,13 +620,13 @@
   },
   {
    "path": "index.html",
-   "size": 46805,
-   "sha256": "9b8b4b1d63a64a977c56286d2139d3edfb2220e5bc92670f1b922f5e704c3296"
+   "size": 48721,
+   "sha256": "0c663a05df4d94f4f0dd327bbea05e8603b70c0e6159f967b427ec748eca6816"
   },
   {
    "path": "js/app.js",
-   "size": 63325,
-   "sha256": "b9e20121f85ce31de0637cb1f05b69f17f9a88a7513c85079edd9e6f70391e6e"
+   "size": 76992,
+   "sha256": "24998d6903961fe2ab2f973cc46376ec7adb6528cf6a9bf4bae7f8f09f08eabd"
   },
   {
    "path": "js/audience.js",
@@ -635,8 +635,8 @@
   },
   {
    "path": "js/booth.js",
-   "size": 18758,
-   "sha256": "f98eac7f19ba9ac114df5ee4a5d9608a86829df322353c78a73f90f8c991fd42"
+   "size": 19068,
+   "sha256": "518d46042ba8130507d619bba4769ce20ea06c61928feb2ca253d0528780097e"
   },
   {
    "path": "js/boothlist.js",
@@ -655,8 +655,8 @@
   },
   {
    "path": "js/capframes.js",
-   "size": 37550,
-   "sha256": "cf3e785087145b7af3abb07865b40ac43f98b5b4c51792a64b70c51e1c556f2b"
+   "size": 39239,
+   "sha256": "12517fed62263d59b0031983213dd30092be1d701b78dc9f84315c127daecdea"
   },
   {
    "path": "js/capkit.js",
@@ -666,17 +666,17 @@
   {
    "path": "js/caple.js",
    "size": 12839,
-   "sha256": "8d4228ada447b5df98dbac956def8ffdcfa5c743bf39c5a0265493c94a68d7fa"
+   "sha256": "d736f4ecdeb09ac00acef50a8b8f770a6e52558b9b7bb95e3579f112095ca024"
   },
   {
    "path": "js/capsoft.js",
-   "size": 53806,
-   "sha256": "ef996c5846f41aff0a657b5227560c41383ac2399de73f9f436ea9b762047b0d"
+   "size": 53804,
+   "sha256": "ae9787f199512b6f5fcdddd6990fb93118ec8462c942296851bb889a249004fb"
   },
   {
    "path": "js/captext.js",
-   "size": 3704,
-   "sha256": "0840f1c0807c3acb921e779f91dc56317e46432952ceda705fe62c31d7bcd7cb"
+   "size": 4075,
+   "sha256": "48b62af187678096d6d27284f0028990646e3fc7850fce94a2ae94d2eb673ae1"
   },
   {
    "path": "js/chat.js",
@@ -690,8 +690,8 @@
   },
   {
    "path": "js/feed.js",
-   "size": 32031,
-   "sha256": "357a4596d7f0773e6536a7fa77074c96fbbc587f4f3b35a3d757b0450f08884c"
+   "size": 32164,
+   "sha256": "309f5b18332ccee856716132a25735d8629707bb80262f3a7229b79ea4955f24"
   },
   {
    "path": "js/fonts.js",
@@ -710,8 +710,13 @@
   },
   {
    "path": "js/locket.js",
-   "size": 35152,
-   "sha256": "cfd1f4b0b227e8154ca2b8a366aa6c49090c972effcb3ef85457b0bf585803c3"
+   "size": 35484,
+   "sha256": "38a678388dde73ceb023340f9caa5b0ced1adffc0a49c4ed8d1754d6295b9435"
+  },
+  {
+   "path": "js/looks.js",
+   "size": 14689,
+   "sha256": "6fee526049122af7758c1b813dd7bd5e9f88bae05e606acb95d419931bd869c0"
   },
   {
    "path": "js/lyrics.js",
@@ -720,8 +725,8 @@
   },
   {
    "path": "js/media.js",
-   "size": 4635,
-   "sha256": "99c77d60ff3828ac008c7d7cff4b91be20b13a472d978dc178e33abd4b7bfec7"
+   "size": 4834,
+   "sha256": "48502fa68cf5d86ba584dff1a05f8d7e7578f3406e1dfd0a9accc5346c0acc99"
   },
   {
    "path": "js/mini.js",
@@ -730,8 +735,8 @@
   },
   {
    "path": "js/motion.js",
-   "size": 13846,
-   "sha256": "c5786c5786204fe7b04e15811c9b72427762ea90447d80985b405be34fba26e0"
+   "size": 13973,
+   "sha256": "4b09a89cf9776c14fa800c52004fcffcc13de9a430a144e9a224c91cf3802eca"
   },
   {
    "path": "js/music.js",
@@ -780,8 +785,13 @@
   },
   {
    "path": "js/save.js",
-   "size": 1058,
-   "sha256": "9a76682b1519709674330e8d4c77b2679d835695e79a11574653b76886d4ec07"
+   "size": 1217,
+   "sha256": "069a4895f58d499fde7c5de7ebd78a80f026f993a32b3b6dd64fe601da0db1bb"
+  },
+  {
+   "path": "js/sendto.js",
+   "size": 4326,
+   "sha256": "67e5ae922a01dc548bf035e618a121fdb87739beef868b58ddf2063e10b594bb"
   },
   {
    "path": "js/softfx.js",
@@ -790,8 +800,8 @@
   },
   {
    "path": "js/store.js",
-   "size": 1581,
-   "sha256": "ff28a893646d56d8ea8263f5d4d04513fecf675696713a7953cbfc813377f18a"
+   "size": 1720,
+   "sha256": "2372027bcb2b176c02771a2610e5cd1b249bce1bb685da245a006a97ac1b1e7c"
   },
   {
    "path": "js/theme.js",
@@ -802,6 +812,11 @@
    "path": "js/ui.js",
    "size": 7205,
    "sha256": "412291fda3e0c7c6d2e70a5682374c8264411c13cd4746ea57302f2742687ff0"
+  },
+  {
+   "path": "js/video.js",
+   "size": 6099,
+   "sha256": "2b08b858fe8c07e9b0853a8cc709495c0ee9c2ec54926287afeb5338155830c8"
   },
   {
    "path": "js/widget.js",
@@ -904,6 +919,16 @@
    "sha256": "8c3690b09c168f196446cf5904332023bbc15eb92b6a7cee470ac829e6a65d20"
   },
   {
+   "path": "vendor/mediabunny.LICENSE.txt",
+   "size": 16726,
+   "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+  },
+  {
+   "path": "vendor/mediabunny.js",
+   "size": 500881,
+   "sha256": "49f1991d7fe904dd10df493ee94e6f3dd3a0beaed3ac723a74c569d98a6efcb9"
+  },
+  {
    "path": "vendor/webp_enc.js",
    "size": 38665,
    "sha256": "5fd62301662e37785aec38e38807926f72933d4c8b919018a43faf1b1ca760f6"
@@ -916,7 +941,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "8e7c39ae23097eac80783708f6323070e82085861fb44e982a5eb061c05b4390"
+   "sha256": "7769a03b42c396f2a8f5b79d24226703c9dff6bfcc4e1791e17b86275da40802"
   }
  ]
 }

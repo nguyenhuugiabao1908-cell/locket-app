@@ -16,7 +16,7 @@ const FRAMES = {
   thong: {
     label: 'Cây thông', look: { colorA: '#C88B4E', colorB: '#8A5630', textColor: '#FFF6E0', font: 'coveo' }, size: 50, room: 690, pose: 0.6,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(440, text.width + 168), h = text.height + 62, x = -w / 2, y = -h / 2, foot = y + Math.min(h * 0.78, 92);
+      const w = Math.max(360, text.width + 150), h = text.height + 62, x = -w / 2, y = -h / 2, foot = y + Math.min(h * 0.78, 92);
       const path = roundPath(x, y, w, h, 26);
       const trees = [[0, 1.22], [-w * 0.26, 0.9], [w * 0.25, 0.98], ...(w > 520 ? [[-w * 0.42, 0.62], [w * 0.41, 0.66]] : [])].map(([cx, s]) => ({ x: cx, s, y: foot - 112 * s }));
       const top = trees[0].y - 122 * trees[0].s - 46;
@@ -87,7 +87,7 @@ const FRAMES = {
   den: {
     label: 'Dây đèn', look: { colorA: '#1FA06C', colorB: '#0C5E43', textColor: '#FFFFFF', font: 'codien' }, size: 50, room: 740, pose: 0,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(330, text.width + 128), h = text.height + 62, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 66);
+      const w = Math.max(270, text.width + 116), h = text.height + 62, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 66);
       const path = roundPath(x, y, w, h, r);
       const count = Math.max(12, Math.round((2 * (w + h) - 8 * r + TAU * r) / 46 / 4) * 4);
       const bulbs = rimPoints(w, h, r, count).map(([px, py, angle], i) => ({ x: px, y: py, angle, color: LAMPS[i % 4], i }));
@@ -146,7 +146,7 @@ const FRAMES = {
   qua: {
     label: 'Hộp quà', look: { colorA: '#FF7F98', colorB: '#DB3A63', textColor: '#B02A50', font: 'tron' }, size: 46, room: 640, pose: 0,
     build(kit, text, { colorA, colorB }) {
-      const lw = Math.max(290, text.width + 76), lh = text.height + 30, w = lw + 74, h = lh + 66, x = -w / 2, y = -h / 2;
+      const lw = Math.max(230, text.width + 66), lh = text.height + 30, w = lw + 74, h = lh + 66, x = -w / 2, y = -h / 2;
       const path = roundPath(x, y, w, h, 24), label = roundPath(-lw / 2, -lh / 2, lw, lh, 24);
       const lidX = x - 18, lidY = y - 34, lidW = w + 36, lidH = 56, lid = roundPath(lidX, lidY, lidW, lidH, 18);
       const ribbon = (ctx, top, height) => {
@@ -215,7 +215,7 @@ const FRAMES = {
   cau: {
     label: 'Cầu tuyết', look: { colorA: '#C4553E', colorB: '#7C2A20', textColor: '#FFF1D2', font: 'coveo' }, size: 50, room: 660, pose: 0.4,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(390, text.width + 118), h = text.height + 58, y = -h / 2, R = 142, cy = y - R + 26, slope = 22;
+      const w = Math.max(330, text.width + 104), h = text.height + 58, y = -h / 2, R = 142, cy = y - R + 26, slope = 22;
       const base = new Path2D();
       base.moveTo(-w / 2 + slope + 14, y);
       base.lineTo(w / 2 - slope - 14, y);
@@ -284,7 +284,7 @@ const FRAMES = {
   lixi: {
     label: 'Lì xì', look: { colorA: '#F2453F', colorB: '#B3122A', textColor: '#FFE9A6', font: 'codien' }, size: 50, room: 660, pose: 0,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(420, text.width + 124), top = -text.height / 2 - 98, bottom = text.height / 2 + 42, h = bottom - top, x = -w / 2;
+      const w = Math.max(340, text.width + 112), top = -text.height / 2 - 98, bottom = text.height / 2 + 42, h = bottom - top, x = -w / 2;
       const path = roundPath(x, top, w, h, 28), fold = 66;
       const flap = new Path2D();
       flap.moveTo(x, top - 2);
@@ -348,7 +348,7 @@ const FRAMES = {
   cuon: {
     label: 'Cuốn thư', look: { colorA: '#E23B36', colorB: '#A30F26', textColor: '#FFE7A0', font: 'coveo' }, size: 54, room: 680, pose: 2,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 124), h = text.height + 78, x = -w / 2, y = -h / 2, rod = 40;
+      const w = Math.max(330, text.width + 108), h = text.height + 78, x = -w / 2, y = -h / 2, rod = 40;
       const sheet = roundPath(x, y, w, h, 4);
       const silk = kit.layer([x - 40, y - 40, -x + 40, y + h + 50], ctx => {
         kit.sticker(ctx, sheet, linear(ctx, 0, y, 0, y + h, colorA, colorB), 6);
@@ -393,7 +393,7 @@ const FRAMES = {
   meo: {
     label: 'Mèo ló đầu', look: { colorA: '#FFF3E0', colorB: '#FFD5A6', textColor: '#7A4326', font: 'vuinhon' }, size: 46, room: 720, pose: 0,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(340, text.width + 118), h = text.height + 66, x = -w / 2, y = -h / 2 - 4, r = Math.min(h / 2, 62), head = Math.max(x + 128, -w * 0.24);
+      const w = Math.max(300, text.width + 106), h = text.height + 66, x = -w / 2, y = -h / 2 - 4, r = Math.min(h / 2, 62), head = Math.max(x + 128, -w * 0.24);
       const path = roundPath(x, y, w, h, r);
       const cushion = kit.layer([x - 60, y - 50, -x + 60, y + h + 70], ctx => {
         kit.sticker(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), 8);
@@ -445,7 +445,7 @@ const FRAMES = {
   may: {
     label: 'Đám mây', look: { colorA: '#FFFFFF', colorB: '#CFE3FF', textColor: '#4F63B4', font: 'tron' }, size: 50, room: 660, pose: 0,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(330, text.width + 104), h = text.height + 34, x = -w / 2, y = -h / 2;
+      const w = Math.max(290, text.width + 96), h = text.height + 34, x = -w / 2, y = -h / 2;
       // Mây ghép từ nhiều cụm tròn quanh khối chữ.
       const puffs = [];
       const upper = Math.max(3, Math.round(w / 122)), lower = Math.max(3, Math.round(w / 118));
@@ -502,25 +502,48 @@ export const frameLook = id => ({ ...FRAMES[id].look });
 /** Chờ hình của khung tải xong. */
 export const frameReady = id => (FRAMES[id] ? artReady() : null);
 
+const SCALE = 0.6;   // các khung được vẽ ở cỡ lớn rồi thu lại, để hình trang trí không lấn ảnh
+const WORDS = 1.3;   // chữ trong khung to hơn so với hình, nên khung ôm sát chữ
+export const FRAME_SIZES = [0.7, 0.85, 1, 1.15, 1.3, 1.5, 1.7]; // các nấc phóng to, thu nhỏ khung
+const EDGE = 8;      // khung kéo đi đâu cũng cách mép ảnh một chút
 /**
  * Dựng khung cho một caption trên ảnh vuông cạnh side. lift: nâng lên để chừa chỗ cho đĩa nhạc.
- * k: tỉ lệ hình thật (thẻ xem thử dùng k nhỏ). Trả về cùng kiểu với createPill, hoặc null khi không có chữ.
+ * style.scale: mức phóng của người dùng; style.at: [lệch ngang, lệch dọc] sau khi kéo; style.edge: cách mép dưới.
+ * k: tỉ lệ hình vẽ sẵn so với cỡ hiện ra (thẻ xem thử dùng k lớn hơn vì được phóng lên). Trả về cùng kiểu với createPill, hoặc null khi không có chữ.
  */
 export function createFrame(style, { side, lift = 0, k = 1 }) {
-  const frame = FRAMES[style.frame], text = frame && fitText(style, { width: frame.room, lines: 3, size: frame.size });
+  const frame = FRAMES[style.frame], wish = SCALE * (style.scale || 1);
+  const text = frame && fitText(style, { width: Math.min(frame.room * 1.32, side * 0.84 / wish), lines: 3, size: Math.round(frame.size * WORDS), least: 40, even: true });
   if (!text) return null;
-  const kit = kitOf(k), made = frame.build(kit, text, style);
-  const [left, top, right, bottom] = made.bounds;
-  const x = side / 2 - clamp((left + right) / 2, -46, 46), y = side - 50 - lift - bottom; // lệch một chút nếu hình hai bên không cân
-  const box = [-text.width / 2 - 24, -text.height / 2 - 16, text.width / 2 + 24, text.height / 2 + 24];
-  const letters = kit.layer(box, ctx => text.paint(ctx, 0, -text.height / 2, [made.ink[0], made.ink[1] * k, made.ink[2] * k]));
+  const build = z => { const kit = kitOf(k * z), made = frame.build(kit, text, style); return { kit, made }; };
+  let zoom = wish, { kit, made } = build(zoom);
+  const wide = made.bounds[2] - made.bounds[0], tall = made.bounds[3] - made.bounds[1], most = Math.min((side - 2 * EDGE) / wide, (side - 2 * EDGE - lift) / tall);
+  if (zoom > most) { // caption quá dài: thu cả khung cho vừa ảnh
+    for (const canvas of kit.used) canvas.width = canvas.height = 0;
+    zoom = most;
+    ({ kit, made } = build(zoom));
+  }
+  const [left, top, right, bottom] = made.bounds.map(value => value * zoom);
+  const home = [side / 2 - clamp((left + right) / 2, -28, 28), side - (style.edge ?? 40) - lift - bottom]; // lệch một chút nếu hình hai bên không cân
+  let x, y;
+  const box = [-text.width / 2 - 24, -text.height / 2 - 16, text.width / 2 + 24, text.height / 2 + 24], q = kit.k;
+  const letters = kit.layer(box, ctx => text.paint(ctx, 0, -text.height / 2, [made.ink[0], made.ink[1] * q, made.ink[2] * q]));
   let halo = null; // quầng sau chữ khi có nhãn dán rơi qua
   const makeHalo = () => {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(style.textColor.slice(i, i + 2), 16)), color = r * 0.3 + g * 0.59 + b * 0.11 > 130 ? 'rgba(40,14,52,.85)' : 'rgba(255,255,255,.95)';
-    return kit.layer(box, ctx => { for (const blur of [14, 6]) text.paint(ctx, 0, -text.height / 2, [color, blur * k, 0]); });
+    return kit.layer(box, ctx => { for (const blur of [14, 6]) text.paint(ctx, 0, -text.height / 2, [color, blur * q, 0]); });
   };
-  return {
-    left: x + left, top: y + top, width: right - left, height: bottom - top,
+  const shape = {
+    width: right - left, height: bottom - top,
+    /** Dời khung khỏi chỗ mặc định, không cho ra ngoài ảnh. Trả về độ lệch thật. */
+    place(at) {
+      const [dx, dy] = at || [0, 0];
+      x = clamp(home[0] + dx, EDGE - left, side - EDGE - right);
+      y = clamp(home[1] + dy, EDGE - top, side - EDGE - bottom);
+      shape.left = x + left;
+      shape.top = y + top;
+      return [x - home[0], y - home[1]];
+    },
     /** Trả bộ nhớ ngay, không chờ trình duyệt dọn: Safari giới hạn tổng bộ nhớ canvas mà mỗi lần gõ chữ lại dựng khung mới. */
     dispose() { for (const canvas of kit.used) canvas.width = canvas.height = 0; },
     /** inside(ctx, w, h): vẽ hiệu ứng rơi trong lòng khung. */
@@ -528,6 +551,7 @@ export function createFrame(style, { side, lift = 0, k = 1 }) {
       const still = !style.alive, time = still ? frame.pose : now;
       ctx.save();
       ctx.translate(x, y);
+      ctx.scale(zoom, zoom);
       if (!still) made.move?.(ctx, time);
       made.under(ctx, time, still);
       if (inside) within(ctx, made.body.path, () => { if (!still) made.reveal?.(ctx, time); ctx.translate(made.body.x, made.body.y); inside(ctx, made.body.w, made.body.h); });
@@ -539,4 +563,6 @@ export function createFrame(style, { side, lift = 0, k = 1 }) {
       ctx.restore();
     },
   };
+  shape.place(style.at);
+  return shape;
 }

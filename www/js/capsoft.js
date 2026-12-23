@@ -141,7 +141,7 @@ export const SOFT_FRAMES = {
   nolua: {
     label: 'Nơ lụa', look: { colorA: '#FFF5F8', colorB: '#FFD2E0', textColor: '#B8507A', font: 'nghieng' }, size: 52, room: 680, pose: 0.4,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(350, text.width + 140), h = text.height + 84, x = -w / 2, y = -h / 2 - 6, r = Math.min(h / 2, 70), path = roundPath(x, y, w, h, r);
+      const w = Math.max(310, text.width + 122), h = text.height + 84, x = -w / 2, y = -h / 2 - 6, r = Math.min(h / 2, 70), path = roundPath(x, y, w, h, r);
       const deep = tint(colorB, -0.3), size = clamp(w / 640, 0.6, 0.8), knot = y - 8, reach = w / 2 + 26;
       const rim = rimPoints(w, h, r, around(w, h, r, 29)).map(([px, py, angle]) => [px, py - 6, Math.cos(angle), Math.sin(angle)]);
       const card = kit.layer([x - 60, y - 60, -x + 60, y + h + 80], ctx => {
@@ -180,7 +180,7 @@ export const SOFT_FRAMES = {
   tho: {
     label: 'Thỏ ngủ', look: { colorA: '#F4EEFF', colorB: '#C2B5F5', textColor: '#574A9E', font: 'tron' }, size: 48, room: 700, pose: 1.6,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 130), h = text.height + 76, x = -w / 2, y = -h / 2, path = pillowPath(x, y, w, h), deep = tint(colorB, -0.42);
+      const w = Math.max(400, text.width + 112), h = text.height + 76, x = -w / 2, y = -h / 2, path = pillowPath(x, y, w, h), deep = tint(colorB, -0.42);
       const pillow = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}88`, depth: 22, far: 38, down: 17 });
         within(ctx, path, () => { for (let i = 0; i < w / 38; i++) { // sao và chấm nhỏ in trên vải
@@ -224,7 +224,7 @@ export const SOFT_FRAMES = {
   hoa: {
     label: 'Vườn hoa', look: { colorA: '#FFFEFA', colorB: '#FFEFE6', textColor: '#96566E', font: 'viettay' }, size: 54, room: 630, pose: 0.9,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 200), h = text.height + 84, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.36);
+      const w = Math.max(360, text.width + 170), h = text.height + 84, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.36);
       const card = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}55`, depth: 14 });
         ctx.lineWidth = 2.6; ctx.strokeStyle = '#eec4a4'; ctx.stroke(roundPath(x + 12, y + 12, w - 24, h - 24, r - 12));
@@ -252,7 +252,7 @@ export const SOFT_FRAMES = {
   banh: {
     label: 'Bánh kem', look: { colorA: '#FFE3EC', colorB: '#FFB9CE', textColor: '#A93A63', font: 'keo' }, size: 50, room: 700, pose: 0.3,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 112), h = text.height + 84, x = -w / 2, y = -h / 2 - 8, path = roundPath(x, y, w, h, 30), foot = y + h, deep = tint(colorB, -0.36);
+      const w = Math.max(340, text.width + 100), h = text.height + 84, x = -w / 2, y = -h / 2 - 8, path = roundPath(x, y, w, h, 30), foot = y + h, deep = tint(colorB, -0.36);
       // Lớp kem phủ mặt bánh, chảy xuống thành giọt dài ngắn.
       const cream = new Path2D(), drips = Math.max(6, Math.round(w / 62)), step = (w + 16) / drips;
       cream.moveTo(x - 8, y + 12);
@@ -307,7 +307,7 @@ export const SOFT_FRAMES = {
   gau: {
     label: 'Gấu bông', look: { colorA: '#FFFCF6', colorB: '#FFE4CB', textColor: '#8A5232', font: 'vuinhon' }, size: 47, room: 700, pose: 0.3,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(420, text.width + 122), h = text.height + 82, x = -w / 2, y = -h / 2 - 8, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.42);
+      const w = Math.max(330, text.width + 108), h = text.height + 82, x = -w / 2, y = -h / 2 - 8, r = Math.min(h / 2, 58), path = roundPath(x, y, w, h, r), deep = tint(colorB, -0.42);
       const board = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, 0, y, 0, y + h, colorA, colorB), { dark: `${deep}66`, depth: 18 });
         within(ctx, path, () => { for (let i = 0; i < w / 64; i++) { // trái tim chìm trên vải
@@ -339,7 +339,7 @@ export const SOFT_FRAMES = {
   vit: {
     label: 'Vịt tắm', look: { colorA: '#FFFFFF', colorB: '#CDE8FF', textColor: '#3E7AB8', font: 'tron' }, size: 48, room: 660, pose: 0.7,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(430, text.width + 140), h = text.height + 92, x = -w / 2, y = -h / 2 - 12, deep = tint(colorB, -0.4), bend = Math.min(h * 0.72, 104);
+      const w = Math.max(380, text.width + 122), h = text.height + 92, x = -w / 2, y = -h / 2 - 12, deep = tint(colorB, -0.4), bend = Math.min(h * 0.72, 104);
       const tub = new Path2D();
       tub.moveTo(x, y);
       tub.lineTo(-x, y);
@@ -389,7 +389,7 @@ export const SOFT_FRAMES = {
   len: {
     label: 'Len ấm', look: { colorA: '#F9BCC6', colorB: '#E68FA2', textColor: '#A8435F', font: 'vuinhon' }, size: 47, room: 620, pose: 0.8,
     build(kit, text, { colorA, colorB }) {
-      const pw = Math.max(290, text.width + 76), ph = text.height + 32, w = pw + 104, h = ph + 122, x = -w / 2, y = -h / 2, path = roundPath(x, y, w, h, 44), patch = roundPath(-pw / 2, -ph / 2, pw, ph, 28);
+      const pw = Math.max(220, text.width + 66), ph = text.height + 32, w = pw + 104, h = ph + 122, x = -w / 2, y = -h / 2, path = roundPath(x, y, w, h, 44), patch = roundPath(-pw / 2, -ph / 2, pw, ph, 28);
       const sw = w / Math.round(w / 17 / 6) / 6, sh = 12.2, deep = tint(colorB, -0.36);
       /** Một mũi đan hình chữ V, vẽ sẵn theo màu rồi dán lại nhiều lần. */
       const knot = color => kit.layer([-sw * 0.75, -sh * 1.1, sw * 0.75, sh * 1.1], ctx => {
@@ -444,18 +444,18 @@ export const SOFT_FRAMES = {
   phao: {
     label: 'Pháo hoa', look: { colorA: '#3F468F', colorB: '#7A55B0', textColor: '#FFF1C6', font: 'coveo' }, size: 54, room: 690, pose: 1.1,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(400, text.width + 150), h = text.height + 78, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 66), path = roundPath(x, y, w, h, r), gold = ctx => linear(ctx, x, y, -x, y + h, '#f6c56a', '#fff3c4', '#eeb65c', '#fff0bd', '#f1bd62');
+      const w = Math.max(340, text.width + 156), h = text.height + 78, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 66), path = roundPath(x, y, w, h, r), gold = ctx => linear(ctx, x, y, -x, y + h, '#f6c56a', '#fff3c4', '#eeb65c', '#fff0bd', '#f1bd62');
       const card = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         kit.puff(ctx, path, linear(ctx, x, y, -x, y + h, colorA, colorB), { drop: 'rgba(30,16,60,.4)', dark: 'rgba(20,10,50,.5)', light: 'rgba(214,200,255,.55)', depth: 18 });
         within(ctx, path, () => { for (let i = 0; i < w / 9; i++) { const dx = random(i + 1), dy = random(i + 70); disc(ctx, x + dx * w, y + dy * h, 1 + random(i + 140) * 2, i % 3 ? '#ffe7a8' : '#ffffff', 0.25 + random(i + 210) * 0.5); } }); // bụi vàng
         ctx.lineWidth = 6; ctx.strokeStyle = gold(ctx); ctx.stroke(path);
         ctx.lineWidth = 1.8; ctx.globalAlpha = 0.75; ctx.stroke(roundPath(x + 12, y + 12, w - 24, h - 24, r - 12)); ctx.globalAlpha = 1;
       });
-      const bursts = [[-0.34, 142, 112, ['#ffc857', '#fff3c9'], 0], [0.03, 214, 146, ['#ff8fbb', '#ffe1ec'], 0.4], [0.38, 150, 116, ['#7fccff', '#e0f4ff'], 0.72], [-0.2, 268, 78, ['#b79bff', '#efe6ff'], 0.56], [0.22, 104, 70, ['#8fe8b8', '#e6fff1'], 0.18]]
+      const bursts = [[-0.34, 108, 92, ['#ffc857', '#fff3c9'], 0], [0.03, 146, 112, ['#ff8fbb', '#ffe1ec'], 0.4], [0.38, 112, 94, ['#7fccff', '#e0f4ff'], 0.72], [-0.19, 190, 64, ['#b79bff', '#efe6ff'], 0.56], [0.22, 78, 58, ['#8fe8b8', '#e6fff1'], 0.18]]
         .map(([dx, up, size, colors, late], i) => ({ x: dx * w, y: y - up, size, colors, late, rays: Array.from({ length: size > 80 ? 30 : 20 }, (_, n, all) => ({ turn: (n + random(n + i * 40) * 0.5) / (size > 80 ? 30 : 20) * TAU, far: n % 2 ? 1 : 0.62 + random(n + i * 9) * 0.16, blink: random(n + i * 17) })) }));
       const bits = Array.from({ length: 16 }, (_, i) => ({ turn: -2.1 + (random(i + 8) - 0.5) * 1.1, speed: 110 + random(i + 28) * 130, late: random(i + 48) * 0.16, color: ['#ff9db8', '#ffe08a', '#9fdcff', '#c9b3ff', '#b6f0cf'][i % 5], spin: random(i + 68) * 6 }));
       return {
-        bounds: [x - 88, y - 340, -x + 66, y + h + 34], body: { path, x, y, w, h }, ink: ['rgba(26,12,56,.7)', 5, 2],
+        bounds: [x - 88, y - 262, -x + 66, y + h + 34], body: { path, x, y, w, h }, ink: ['rgba(26,12,56,.7)', 5, 2],
         under(ctx, time, still) {
           ctx.save();
           ctx.lineCap = 'round';
@@ -503,7 +503,7 @@ export const SOFT_FRAMES = {
   thu: {
     label: 'Thư có cánh', look: { colorA: '#FFD3DF', colorB: '#F79DB9', textColor: '#B24C72', font: 'viettay' }, size: 54, room: 600, pose: 0.5,
     build(kit, text, { colorA, colorB }) {
-      const lw = Math.max(310, text.width + 92), top = -text.height / 2 - 48, mouth = text.height / 2 + 4, ew = lw + 60, bottom = mouth + 122, x = -ew / 2, deep = tint(colorB, -0.36);
+      const lw = Math.max(250, text.width + 82), top = -text.height / 2 - 48, mouth = text.height / 2 + 4, ew = lw + 60, bottom = mouth + 122, x = -ew / 2, deep = tint(colorB, -0.36);
       const letter = roundPath(-lw / 2, top, lw, mouth + 70 - top, 16), back = roundPath(x, mouth - 6, ew, bottom - mouth + 6, 24);
       const peak = Math.max(top + 12, mouth - 144), flap = new Path2D(); flap.moveTo(x + 8, mouth + 6); flap.quadraticCurveTo(x + 2, mouth - 8, x + 20, mouth - 18); flap.lineTo(-24, peak + 16); flap.quadraticCurveTo(0, peak, 24, peak + 16); flap.lineTo(-x - 20, mouth - 18); flap.quadraticCurveTo(-x - 2, mouth - 8, -x - 8, mouth + 6); flap.closePath();
       const pocket = new Path2D(); pocket.moveTo(x, mouth + 4); pocket.quadraticCurveTo(x, mouth - 10, x + 14, mouth - 3); pocket.lineTo(-22, mouth + 62); pocket.quadraticCurveTo(0, mouth + 76, 22, mouth + 62); pocket.lineTo(-x - 14, mouth - 3); pocket.quadraticCurveTo(-x, mouth - 10, -x, mouth + 4);
@@ -547,7 +547,7 @@ export const SOFT_FRAMES = {
   bong: {
     label: 'Bong bóng', look: { colorA: '#DDF1FF', colorB: '#F0DDFF', textColor: '#5550B4', font: 'tron' }, size: 51, room: 700, pose: 0.9,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(360, text.width + 138), h = text.height + 74, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 84), path = roundPath(x, y, w, h, r);
+      const w = Math.max(300, text.width + 118), h = text.height + 74, x = -w / 2, y = -h / 2, r = Math.min(h / 2, 84), path = roundPath(x, y, w, h, r);
       const glass = kit.layer([x - 60, y - 50, -x + 60, y + h + 80], ctx => {
         ctx.save(); // bóng chỉ đổ ra ngoài, lòng bong bóng vẫn trong
         const outside = new Path2D(); outside.rect(x - 60, y - 50, w + 120, h + 130); outside.addPath(path); ctx.clip(outside, 'evenodd');
@@ -590,7 +590,7 @@ export const SOFT_FRAMES = {
   tra: {
     label: 'Trà sữa', look: { colorA: '#FFF1DF', colorB: '#E8BE98', textColor: '#7A4630', font: 'keo' }, size: 48, room: 660, pose: 0.6,
     build(kit, text, { colorA, colorB }) {
-      const w = Math.max(400, text.width + 150), x = -w / 2, y = -text.height / 2 - 46, h = text.height + 124, foot = y + h, r = 60, wall = roundPath(x, y, w, h, r), tea = roundPath(x + 9, y + 4, w - 18, h - 13, r - 9), deep = tint(colorB, -0.45), sugar = blend(colorB, '#7C3414', 0.72);
+      const w = Math.max(320, text.width + 134), x = -w / 2, y = -text.height / 2 - 46, h = text.height + 124, foot = y + h, r = 60, wall = roundPath(x, y, w, h, r), tea = roundPath(x + 9, y + 4, w - 18, h - 13, r - 9), deep = tint(colorB, -0.45), sugar = blend(colorB, '#7C3414', 0.72);
       const foam = new Path2D(), puffs = Math.max(5, Math.round(w / 86)), step = (w + 24) / puffs; // lớp kem sữa phồng trên miệng ly
       foam.moveTo(x - 12, y + 16);
       for (let i = 0; i < puffs; i++) { const left = x - 12 + i * step, dome = 24 + Math.sin((i + 0.5) / puffs * Math.PI) * 20 + random(i + 5) * 8; foam.bezierCurveTo(left - (i ? 0 : 8), y - dome, left + step + (i === puffs - 1 ? 8 : 0), y - dome, left + step, y + (i === puffs - 1 ? 16 : -8)); }

@@ -38,6 +38,11 @@ jobs:
         run: |
           swiftc tests/webkit-khung.swift -o /tmp/khung
           /tmp/khung khung-webkit.jpg
+      - name: Lên màu và lưu bài bằng WebKit
+        continue-on-error: true
+        run: |
+          swiftc tests/webkit-anh.swift -o /tmp/anh
+          /tmp/anh
       - name: Mở màn bài của bạn bè bằng WebKit
         continue-on-error: true
         run: |

@@ -13,6 +13,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
   <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="currentColor" fill-opacity=".22"/><path fill="currentColor" fill-opacity=".22" d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.8c2.2.7 3.5 2.5 3.5 5.2"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.6" fill="currentColor" fill-opacity=".22"/><path fill="currentColor" fill-opacity=".22" d="M3.5 20c0-3.6 2.9-5.6 6.5-5.6 1 0 2 .2 2.9.5L11.5 20z"/><path d="m14 18.3 2.5 2.4 4.7-5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" fill-opacity=".22"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m4 18 5.5-5.5 4 4 2.5-2.5 4.5 4.5"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="currentColor" fill-opacity=".22"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14-4.5L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4.5l2-2.5M20 20v-5h-5"/></symbol>
@@ -146,7 +147,7 @@
   <header class="topbar">
     <button class="round" id="editorClose" aria-label="Bỏ bài này"><svg><use href="#i-close"/></svg></button>
     <strong id="editorTitle">Gửi đến…</strong>
-    <span class="round ghost"></span>
+    <button class="round" id="editorSave" aria-label="Lưu về máy"><svg><use href="#i-update"/></svg></button>
   </header>
   <div class="viewfinder" id="stage">
     <canvas id="stageCanvas" width="1080" height="1080"></canvas>
@@ -157,7 +158,7 @@
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="frame" aria-selected="false"><svg><use href="#i-frame"/></svg>Khung</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt</button>
+    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="frame" aria-selected="false"><svg><use href="#i-frame"/></svg>Khung</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="photo" aria-selected="false"><svg><use href="#i-image"/></svg>Ảnh</button>
   </nav>
   <div class="panels">
     <div data-panel="text">
@@ -168,7 +169,7 @@
       <p class="hint" id="fontHint"></p>
     </div>
     <div data-panel="frame" hidden>
-      <div class="effect-bar" id="frameBar"><div class="segments" id="frameMove" role="group" aria-label="Khung đứng yên hay chuyển động"><button type="button" data-alive="">Đứng yên</button><button type="button" data-alive="1">Chuyển động</button></div></div>
+      <div class="effect-bar" id="frameBar"><div class="segments" id="frameMove" role="group" aria-label="Khung đứng yên hay chuyển động"><button type="button" data-alive="">Đứng yên</button><button type="button" data-alive="1">Chuyển động</button></div><div class="stepper" id="frameSize" role="group" aria-label="Cỡ khung"><button type="button" data-step="-1" aria-label="Thu nhỏ khung">−</button><button type="button" data-step="1" aria-label="Phóng to khung">+</button></div></div>
       <div class="effect-cards frame-cards" id="frames" role="group" aria-label="Khung caption"></div>
       <p class="hint" id="frameHint"></p>
     </div>
@@ -197,14 +198,20 @@
       <div id="motionSliders" hidden></div>
       <p class="hint" id="motionHint"></p>
     </div>
-    <div data-panel="crop" hidden>
+    <div data-panel="photo" hidden>
+      <div class="effect-bar" id="photoBar"><div class="segments" id="photoPart" role="group" aria-label="Chỉnh ảnh"><button type="button" data-part="look">Bộ lọc</button><button type="button" data-part="tune">Chỉnh</button><button type="button" data-part="crop">Cắt</button></div></div>
+      <div class="effect-cards look-cards" id="looks" role="group" aria-label="Bộ lọc màu"></div>
+      <div id="tunePart" hidden><div class="slider-pairs" id="photoSliders"></div><button type="button" class="soft" id="photoReset">Đặt lại</button></div>
+      <p class="hint" id="photoHint"></p>
+      <div id="cropPart" hidden>
       <div class="slider"><span>Phóng to <output id="zoomValue">100%</output></span><span class="zoom-row"><button type="button" class="soft" id="zoomOut" aria-label="Thu nhỏ">−</button><input type="range" id="zoom" min="1" max="4" step="0.01" value="1"><button type="button" class="soft" id="zoomIn" aria-label="Phóng to">+</button></span></div>
       <button class="soft" id="cropReset">Đặt lại</button>
       <p class="hint" id="cropHint">Kéo khung để căn vị trí, chụm hai ngón để phóng. Phần đang thấy là phần được gửi.</p>
+      </div>
     </div>
   </div>
   <footer class="send-bar">
-    <div class="segments target" id="targets"><button data-target="self" aria-selected="true"><svg><use href="#i-lock"/></svg>Chỉ mình tôi</button><button data-target="friends" aria-selected="false"><svg><use href="#i-friends"/></svg>Tất cả bạn bè</button></div>
+    <div class="segments target" id="targets"><button data-target="self" aria-selected="true"><svg><use href="#i-lock"/></svg>Chỉ tôi</button><button data-target="friends" aria-selected="false"><svg><use href="#i-friends"/></svg>Tất cả</button><button data-target="some" aria-selected="false" aria-haspopup="dialog"><svg><use href="#i-pick"/></svg><span id="someLabel">Chọn bạn</span></button></div>
     <button class="send" id="send" aria-label="Đăng lên Locket"><svg><use href="#i-send"/></svg></button>
   </footer>
 </section>
@@ -391,6 +398,14 @@
   <i class="grabber"></i>
   <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
   <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
+</aside>
+<aside class="sheet tall" id="sendToSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2 class="with-sticker"><img src="img/nd/tim.webp" alt="">Ai được xem bài này?</h2><button type="button" class="soft" id="sendToClear">Bỏ chọn</button></header>
+  <input type="search" class="search" id="sendToSearch" placeholder="Tìm bạn bè" autocomplete="off" aria-label="Tìm bạn bè">
+  <p class="hint" id="sendToState" role="status"></p>
+  <div id="sendToList"></div>
+  <button type="button" class="primary" id="sendToDone">Xong</button>
 </aside>
 <aside class="sheet" id="replySheet" hidden>
   <i class="grabber"></i>

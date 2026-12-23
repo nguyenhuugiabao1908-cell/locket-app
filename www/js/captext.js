@@ -48,7 +48,7 @@ export const pillPath = (x, y, width, height) => roundPath(x, y, width, height, 
  * Xếp caption vào bề rộng cho phép; quá số dòng thì thu nhỏ chữ dần.
  * Trả về { size, lines, lineHeight, width, height, paint(ctx, giữa, trên) }, hoặc null khi không có chữ.
  */
-export function fitText({ caption, icon, textColor, font: fontId }, { width: room, lines: most = 4, size: from = FONT, gap = 1.4 }) {
+export function fitText({ caption, icon, textColor, font: fontId }, { width: room, lines: most = 4, size: from = FONT, gap = 1.4, least = MIN_FONT, even = false }) {
   if (!caption.trim()) return null;
   const font = fontById(fontId);
   const text = [icon.trim(), caption.trim()].filter(Boolean).join(' ');
@@ -57,7 +57,11 @@ export function fitText({ caption, icon, textColor, font: fontId }, { width: roo
   for (;; size -= 4) {
     measure.font = cssFont(font, size);
     lines = wrap(measure, text, room);
-    if (lines.length <= most || size - 4 < MIN_FONT) break;
+    if (lines.length <= most || size - 4 < least) break;
+  }
+  if (even && lines.length > 1) { // chia chữ đều các dòng, để dòng cuối không lẻ loi một từ
+    let low = room / 2, high = room;
+    while (high - low > 6) { const middle = (low + high) / 2, tried = wrap(measure, text, middle); if (tried.length <= lines.length) { high = middle; lines = tried; } else low = middle; }
   }
   const lineHeight = Math.round(size * gap);
   return {

@@ -30,5 +30,5 @@ Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; n
 ## Cho người sửa code
 
 - `web/worker.js`: máy chủ. `web/client/`: phần chỉ có ở web. `tools/web.mjs`: ghép với `www/` thành `web/dist`.
-- `web/vendor/mediabunny.js`: thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
+- `www/vendor/mediabunny.js` (gọi qua `www/js/video.js`, app cũng dùng để lưu bài về máy): thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
 - Kiểm tra: xem đầu file `tests/web.py`.

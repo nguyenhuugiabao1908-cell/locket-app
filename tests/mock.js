@@ -60,6 +60,7 @@
     async request(o) {
       const url = new URL(o.url);
       log.push({ url: o.url, method: o.method, headers: o.headers, body: o.body, bodySize: o.bodyBase64 ? atob(o.bodyBase64).length : null, bodyHead: o.bodyBase64 ? atob(o.bodyBase64).slice(0, 16) : null, fileId: o.fileId });
+      if (o.bodyBase64) window.__mock.upload = o.bodyBase64; // ảnh vừa tải lên, để so với thứ đang thấy
       if (flags.offline) throw new Error('offline');
       if (url.pathname.endsWith(':signInWithPassword')) {
         const b = JSON.parse(o.body);
@@ -131,7 +132,7 @@
         await new Promise(r => setTimeout(r, flags.slowPost || 0));
         if (flags.postRejects) return json({ error: { message: 'x' } }, flags.postRejects);
         if (flags.postNoId) return json({ result: { data: {} } });
-        return json({ result: { data: { canonical_uid: 'moment-1' }, status: 200 } });
+        return json({ result: { data: { canonical_uid: 'moment-1', ...(flags.postEveryone && { sent_to_all: true }) }, status: 200 } });
       }
       return json({}, 404);
     },
@@ -155,6 +156,6 @@
     async updateReady() { window.__mock.ready = (window.__mock.ready || 0) + 1; return { build: 1 }; },
     async updateCheck() { if (flags.updateOffline) throw new Error('Máy chủ cập nhật báo lỗi'); return { current: 1, latest: flags.latest || 1, notes: 'Sửa lỗi nhỏ', size: 250000, needsApp: Boolean(flags.needsApp) }; },
     async updateApply() { window.__mock.applied = true; return { build: flags.latest }; },
-    async share(a) { if (flags.shareBlocked) { flags.shareBlocked--; return { completed: false, blocked: true }; } const bytes = atob(a.data); shared.push({ filename: a.filename, size: bytes.length, head: [...bytes.slice(0, 12)].map(c => c.charCodeAt(0)) }); return { completed: !flags.shareCancelled }; },
+    async share(a) { if (flags.shareBlocked) { flags.shareBlocked--; return { completed: false, blocked: true }; } const bytes = atob(a.data); window.__mock.file = { filename: a.filename, data: a.data }; shared.push({ filename: a.filename, size: bytes.length, head: [...bytes.slice(0, 12)].map(c => c.charCodeAt(0)) }); return { completed: !flags.shareCancelled }; },
   };
 })();

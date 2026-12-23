@@ -95,11 +95,12 @@ export function cropRect(width, height, { zoom, x, y }) {
   return { sx: cx - side / 2, sy: cy - side / 2, side, cx: cx / width, cy: cy / height };
 }
 
-export function cropToCanvas(media, crop, edge) {
+/** canvas: vẽ lên canvas có sẵn. reads: còn đọc lại từng điểm ảnh, nên để canvas nằm trong bộ nhớ thường. */
+export function cropToCanvas(media, crop, edge, canvas = null, reads = false) {
   const { sx, sy, side } = cropRect(media.width, media.height, crop);
   const size = edge || Math.max(1, Math.min(1080, Math.round(side)));
-  const canvas = canvasOf(size, size);
-  const context = canvas.getContext('2d');
+  canvas ??= canvasOf(size, size);
+  const context = canvas.getContext('2d', { willReadFrequently: reads });
   context.imageSmoothingQuality = 'high';
   context.drawImage(media.element, sx, sy, side, side, 0, 0, size, size);
   return canvas;

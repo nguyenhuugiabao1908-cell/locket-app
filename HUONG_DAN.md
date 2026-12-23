@@ -54,9 +54,13 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Chọn ảnh, chọn hoặc quay video | Nút Ảnh, Video |
 | Caption 300 ký tự, emoji nhanh và bảng emoji | Tab Chữ |
 | Màu nền, màu chữ, 8 kiểu phối, bảng màu tùy chỉnh | Tab Màu |
-| Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Cắt ảnh |
+| Bộ lọc màu cho ảnh: sáng mịn, hồng phấn, trong trẻo, ấm áp, film, hoàng hôn, mơ màng, matcha, biển xanh, cà phê, đen trắng | Tab Ảnh → **Bộ lọc** |
+| Độ đậm của bộ lọc, sáng tối, lạnh ấm, mịn da | Tab Ảnh → **Chỉnh** |
+| Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Ảnh → **Cắt** |
+| Đổi chỗ khung caption (kéo ngay trên ảnh), đổi cỡ khung | Tab Khung, nút **−** và **+** |
+| Lưu bài đã trang trí về máy, không cần đăng | Nút mũi tên xuống góc trên bên phải màn chỉnh sửa; đăng xong cũng có nút **Lưu về máy** |
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
-| Chỉ mình tôi / Tất cả bạn bè, xác nhận, tiến trình, thử lại | Thanh gửi |
+| Ai được xem bài: **Chỉ tôi**, **Tất cả** hoặc **Chọn bạn** (tích từng người), xác nhận, tiến trình, thử lại | Thanh gửi |
 | PhotoBooth 54 mẫu trong 18 chủ đề (đêm Noel, nơ hồng, vườn hoa, gấu bông, bong bóng, nhật ký, năm mới, Tết hoa đào, len ấm, cổ tích…), có ô trái tim, quả châu, đèn lồng, hoa mai, mặt gấu, bong bóng, đám mây và ảnh nghiêng; lưu PNG, dùng để đăng | Nút Booth |
 | Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
@@ -84,6 +88,13 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Trang quản trị và chặn từng tài khoản chỉ có ở bản web, xem `WEB.md`.
 - Khung caption được in thẳng lên bài nên chỉ dùng cho ảnh và PhotoBooth. Đứng yên thì vẫn là ảnh; chuyển động thì bài được gửi dưới dạng video 5 giây.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
+
+## Bộ lọc màu, lưu về máy, chọn bạn bè xem
+
+- **Bộ lọc** dùng cho ảnh và PhotoBooth. Với PhotoBooth thì chỉ các tấm ảnh đổi màu, khung mẫu giữ nguyên. Video giữ màu lúc quay. Mỗi ảnh mới bắt đầu lại từ **Gốc**.
+- **Mịn da** chỉ làm mịn chỗ có màu da, giữ nét mắt, môi, tóc. Kéo quá cao thì mất tự nhiên.
+- **Lưu về máy**: ảnh lưu kèm caption đúng như đang thấy. Bài có hiệu ứng, nhạc hoặc khung chuyển động thì lưu thành video 1080 nét hơn bản gửi lên Locket (không có tiếng). Video quay thì lưu bản đã cắt vuông, có tiếng và có caption. Trên iPhone, chọn **Lưu hình ảnh** hoặc **Lưu video** trong bảng hiện ra. Lưu video cần iOS 16.4 trở lên.
+- **Chọn bạn**: chỉ những người được tích mới thấy bài. App nhớ nhóm bạn đã chọn cho lần sau, chỉ trên máy này. Đây là cách Locket cho chọn người nhận mà app dựng lại, nên lần đầu hãy thử với một người bạn thân và một tấm ảnh bình thường. Nếu Locket trả lời là bài đã gửi cho tất cả thì app báo ngay để bạn vào Locket xóa.
 
 ## Bài của bạn bè
 
@@ -119,6 +130,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 
 - Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`. Tiện ích: `ios/App/TienIch/` và `ios/App/Shared/`.
 - Mẫu PhotoBooth: `python3 tools/khungmem.py` (kiểu mềm) và `python3 tools/khung.py` (kiểu nhãn dán) vẽ ra `www/booth/`; danh sách nằm ở `www/js/boothlist.js`. Đổi mẫu nào thì chạy lại `python3 tools/nho.py` để làm lại tấm ảnh nhỏ `nho.webp`.
+- Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng video để lưu: `www/js/video.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

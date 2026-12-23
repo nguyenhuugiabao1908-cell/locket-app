@@ -17,13 +17,15 @@ async def run(page,m,shot,check,press,wait_title):
     order=await m('[...document.querySelectorAll("#frames button")].map(b=>b.dataset.frame)'); check(order==['',*FRAMES] and cols==4 and wide,'23 khung và mặc định, 4 cột, lướt xuống'); check(await page.locator('#frames .is-new').count()==15,'15 khung mới có chấm đánh dấu'); even=await m('[...document.querySelectorAll("#frames button")].map(b=>Math.round(b.getBoundingClientRect().height))'); check(len(set(even))==1,f'tên khung nằm gọn một dòng, thẻ cao bằng nhau {set(even)}'); check(await page.locator('#frameMove button').first.is_disabled() and await page.get_attribute('#frames [data-frame=""]','aria-pressed')=='true','chưa chọn khung thì chưa bật Chuyển động')
     drawn=await m('''(async()=>{const p=document.querySelector('.panels'),out=[];for(const c of document.querySelectorAll('#frames canvas')){c.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,140));const o=Object.assign(document.createElement('canvas'),{width:c.width,height:c.height}),x=o.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)n+=d[i]>200;out.push(n/(c.width*c.height))}p.scrollTop=0;return out})()'''); check(len(drawn)==24 and min(drawn)>.08,'thẻ khung nào cũng có hình xem trước khi lướt tới')
     # từng khung: có hình, nằm gọn trong ảnh, chuyển động thật; đứng yên thì không nhúc nhích
-    seen=set(); bad=[]
+    seen=set(); bad=[]; large=[]
     for f in FRAMES:
         await pick(page,f); a=await m(INK); await page.wait_for_timeout(260); b=await m(INK)
         await page.click('#frameMove button[data-alive=""]'); await page.wait_for_timeout(120); c=await m(INK); await page.wait_for_timeout(260); d=await m(INK); await page.click('#frameMove button[data-alive="1"]')
         seen.add(c['sum']); inside=all(k['l']>2 and k['t']>2 and k['r']<1076 and k['b']<1076 for k in (a,b,c))
-        if not(a['sum']!=b['sum'] and c==d and c['b']-c['t']>plain['b']-plain['t'] and inside): bad.append((f,a,b,c,d))
-    check(not bad and len(seen)==23,f'23 khung khác nhau, chuyển động thật, đứng yên thì đứng yên {bad[:1] or ""}')
+        if not(a['sum']!=b['sum'] and c==d and inside): bad.append((f,a,b,c,d))
+        w,h=c['r']-c['l'],c['b']-c['t']; large+=[(f,w,h)]*(w>640 or h>290 or w*h>1080*1080*.15)
+    check(not bad and len(seen)==23,f'23 khung khác nhau, chuyển động thật, đứng yên thì đứng yên {bad[:1] or ""}'); check(not large,f'khung ôm sát chữ, caption một dòng chỉ chiếm chưa tới 15% ảnh {large}')
+    await moving(page,m,shot,check)
     # caption dài vẫn gọn trong ảnh
     await page.click('[data-tab=text]'); await page.fill('#caption','Cuối tuần này cả nhà mình cùng nhau đi chơi thật xa rồi chụp thật nhiều ảnh gửi cho mọi người xem nhé '*3); await page.click('[data-tab=frame]'); bad=[]
     for f in FRAMES:
@@ -48,6 +50,24 @@ async def run(page,m,shot,check,press,wait_title):
     # về mặc định: trả lại màu cũ, caption lại do Locket hiện
     await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]'); await pick(page,''); await page.wait_for_timeout(200); check(await colors()==look and await page.get_attribute('#fonts [data-font=""]','aria-pressed')=='true','bỏ khung thì trả lại màu và phông cũ')
     await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent(); check(post['overlays'] and post['overlays'][0]['data']['text']=='Đi chơi cuối tuần' and 'video_url' not in post,'caption mặc định vẫn gửi như cũ'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+
+async def moving(page,m,shot,check):
+    """Đổi cỡ và kéo khung đi chỗ khác ngay trên ảnh."""
+    size=lambda k: (k['r']-k['l'],k['b']-k['t']); step=lambda n: page.click(f'#frameSize [data-step="{n}"]')
+    await pick(page,'tho'); await page.click('#frameMove button[data-alive=""]'); await page.wait_for_timeout(120); a=await m(INK); await step(1); await step(1); await page.wait_for_timeout(120); b=await m(INK); await shot('khung-to')
+    for _ in range(6):
+        if await page.locator('#frameSize [data-step="-1"]').is_enabled(): await step(-1)
+    await page.wait_for_timeout(120); c=await m(INK); check(size(b)[0]>size(a)[0]*1.2 and size(c)[0]<size(a)[0]*.8 and await page.locator('#frameSize [data-step="-1"]').is_disabled(),f'nút − và + đổi cỡ khung {size(c)} {size(a)} {size(b)}'); await pick(page,'tho'); await page.wait_for_timeout(120); check(await m(INK)==a,'chọn lại khung thì về cỡ ban đầu')
+    box=await page.locator('#stage').bounding_box(); k=box['width']/1080; photo=await m('document.getElementById("stageCanvas").toDataURL()'); mid=lambda q: ((q['l']+q['r'])/2,(q['t']+q['b'])/2)
+    async def drag(x1,y1,x2,y2,hold=None):
+        await page.mouse.move(box['x']+x1*k,box['y']+y1*k); await page.mouse.down(); await page.mouse.move(box['x']+x2*k,box['y']+y2*k,steps=6)
+        if hold: await page.wait_for_timeout(120); await page.screenshot(path=f'/tmp/shot-{hold}.png')
+        await page.mouse.up(); await page.wait_for_timeout(150)
+    x,y=mid(a); await drag(x,y+30,x-160,y-470,'khung-keo'); b=await m(INK); u,v=mid(b); check(abs(u-(x-160))<6 and abs(v-(y-500))<6 and abs(size(b)[0]-size(a)[0])<5 and abs(size(b)[1]-size(a)[1])<5 and await m('document.getElementById("stageCanvas").toDataURL()')==photo,f'kéo khung thì khung đi theo tay, ảnh đứng yên ({u-x:.0f}, {v-y:.0f}) {size(a)} {size(b)}')
+    await drag(u,v+20,-400,-400); b=await m(INK); check(b['l']<60 and b['t']<60 and abs(size(b)[0]-size(a)[0])<14 and abs(size(b)[1]-size(a)[1])<14,f"kéo quá mép thì dừng lại trong ảnh ({b['l']}, {b['t']})"); u,v=mid(b); await drag(u,v+20,x+9,y+20-8); b=await m(INK); check(b==a,'kéo về gần chỗ cũ thì hít đúng vào chỗ đó')
+    await drag(x,y+30,x+140,y-300); await page.click('#frameMove button[data-alive="1"]'); await page.wait_for_timeout(200); b=await m(INK); await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần nha'); await page.wait_for_timeout(150); c=await m(INK); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]'); check(abs(mid(c)[1]-mid(b)[1])<40 and mid(c)[0]>x+60,'gõ thêm chữ thì khung vẫn ở chỗ đã kéo'); await pick(page,'tho'); await page.click('#frameMove button[data-alive=""]'); await page.wait_for_timeout(120); check(await m(INK)==a,'chọn lại khung thì về chỗ ban đầu'); await page.click('#frameMove button[data-alive="1"]')
+    # chạm ngoài khung thì vẫn là kéo ảnh
+    await drag(300,300,420,300); check(await m('document.getElementById("stageCanvas").toDataURL()')!=photo and await m('document.getElementById("frameHint").textContent.includes("Kéo khung")'),'kéo chỗ khác thì vẫn là căn ảnh')
 
 async def effects(page,m,shot,check):
     """Đang ở màn chỉnh sửa, có caption mặc định. Hiệu ứng mới: có hình, chuyển động, chạy lặp khít 5 giây ở mọi mức tốc độ, thấy được cả trên nền nhạt."""

@@ -138,7 +138,7 @@ function postRow(request, headers, body, status, answer) {
   const moment = result.data?.canonical_uid || result.data?.id, sender = senderOf(headers.get('authorization') || '');
   return {
     uid: sender.uid, email: sender.email, name,
-    media: data.video_url ? 'video' : 'image', target: data.sent_to_self_only ? 'self' : 'friends',
+    media: data.video_url ? 'video' : 'image', target: data.sent_to_self_only ? 'self' : data.sent_to_all === false ? 'some' : 'friends',
     outcome: status === 200 && moment ? 'confirmed' : status >= 500 || status === 200 ? 'unknown' : 'rejected',
   };
 }
