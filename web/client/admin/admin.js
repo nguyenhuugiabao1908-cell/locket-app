@@ -19,8 +19,9 @@ const say = text => { $('notice').textContent = text; };
 const run = action => async event => { event?.preventDefault?.(); say(''); try { await action(event); } catch (error) { say(error.message); } };
 function show(inside) { $('login').hidden = inside; $('board').hidden = $('logout').hidden = !inside; if (!inside) $('password').focus(); }
 
-function ask(title, text, yes) {
+function ask(title, text, yes, picture = 'thungrac') {
   return new Promise(resolve => {
+    $('askPicture').src = `../img/nd/${picture}.webp`;
     $('askTitle').textContent = title; $('askText').textContent = text; $('askYes').textContent = yes;
     const done = value => () => { $('ask').close(); resolve(value); };
     $('askYes').onclick = done(true); $('askNo').onclick = done(false); $('ask').oncancel = () => resolve(false);
@@ -37,16 +38,29 @@ function paintLock() {
   $('lockButton').textContent = lock.locked ? 'Mở lại' : 'Khóa trang';
 }
 
-async function overview() {
-  const data = await api('overview');
+async function block(person) {
+  const name = person.uid ? nameOf(person) : person.email;
+  if (!await ask(`Chặn ${name}?`, 'Họ sẽ bị đăng xuất khỏi web và không đăng nhập lại được. Bạn bỏ chặn lúc nào cũng được.', 'Chặn', 'mua')) return false;
+  paint(await api('block', person.uid ? { uid: person.uid } : { email: person.email }));
+  return true;
+}
+function paintBlocked(list) {
+  $('blocked').replaceChildren(...list.map(row => el('div', { className: 'person' }, el('span', { className: 'face shut', textContent: Array.from(row.name || row.label || '?')[0].toUpperCase() }),
+    el('span', { className: 'grow' }, el('strong', { textContent: row.name || row.label || 'Không rõ tên' }), el('small', { textContent: [row.name && row.label, `chặn ${ago(row.at)}`].filter(Boolean).join(' · ') })),
+    el('button', { type: 'button', className: 'quiet', textContent: 'Bỏ chặn', onclick: run(async () => { paint(await api('unblock', { id: row.id })); }) }))));
+}
+
+async function overview() { paint(await api('overview')); }
+function paint(data) {
   show(true);
   lock = data.lock;
   paintLock();
   $('numPeople').textContent = data.people.length; $('numToday').textContent = data.today; $('numAll').textContent = data.total;
-  $('people').replaceChildren(...(data.people.length ? data.people.map(person => el('button', { type: 'button', className: 'person', onclick: run(() => posts(person)) },
-    el('span', { className: 'face', textContent: Array.from(nameOf(person))[0].toUpperCase() }),
+  paintBlocked(data.blocked);
+  $('people').replaceChildren(...(data.people.length ? data.people.map(person => el('div', { className: 'person' }, el('button', { type: 'button', className: 'open', onclick: run(() => posts(person)) },
+    el('span', { className: `face${person.blocked ? ' shut' : ''}`, textContent: Array.from(nameOf(person))[0].toUpperCase() }),
     el('span', { className: 'grow' }, el('strong', { textContent: nameOf(person) }), el('small', { textContent: [person.name && person.email, `lần cuối ${ago(person.last)}`].filter(Boolean).join(' · ') })),
-    el('b', { textContent: person.posts })))
+    el('b', { textContent: person.posts })), person.blocked ? el('em', { className: 'bad', textContent: 'Đã chặn' }) : el('button', { type: 'button', className: 'quiet', textContent: 'Chặn', onclick: run(() => block(person)) })))
     : [el('p', { className: 'hint', textContent: 'Chưa ai đăng qua trang này.' })]));
 }
 
@@ -74,6 +88,7 @@ $('lockButton').onclick = run(async () => {
   lock = await api('lock', { locked: !lock.locked, message: $('lockMessage').value.trim() });
   paintLock();
 });
+$('blockForm').onsubmit = run(async () => { if (await block({ email: $('blockEmail').value.trim() })) $('blockEmail').value = ''; });
 $('clear').onclick = run(async () => { if (await ask('Xóa toàn bộ nhật ký?', 'Danh sách người đăng và các lượt đăng sẽ mất hẳn. Bài trên Locket không bị ảnh hưởng.', 'Xóa hết')) { await api('clear', {}); await reload(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('board').hidden) run(overview)(); });
 run(reload)();

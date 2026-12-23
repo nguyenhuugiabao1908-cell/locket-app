@@ -39,6 +39,7 @@
   ];
   const broken = { id: 'hong', canonical_uid: 'hong', user: 'uid-3', date: past(200) }; // thiếu ảnh: phải bị bỏ qua
   window.__mock.viewed = [];
+  const dayCode = date => `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
   const docOf = ({ id, ...row }) => ({ name: 'projects/locket-4252a/databases/locket/documents/history/uid-me/entries/' + id, fields: fieldsOf(row), createTime: row.date });
   function history(url, o) {
     if (flags.feedEmpty) return json(url.pathname.endsWith(':runQuery') ? [{ readTime: past(0) }] : {});
@@ -73,7 +74,12 @@
         return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '' } : { uid, first_name: names[i], profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
       }
       if (url.pathname.includes('/documents/history/')) { await new Promise(r => setTimeout(r, flags.slowFeed || 0)); return history(url, o); }
-      if (url.pathname === '/getLatestMomentV2') return flags.feedLatest ? json({ error: { message: 'x' } }, flags.feedLatest) : json({ result: { status: 200, data: (flags.feedEmpty ? [] : feed.slice(0, 8)).map(({ date, ...r }) => ({ ...r, date: { _seconds: Math.floor(Date.parse(date) / 1000), _nanoseconds: 0 } })) } });
+      if (url.pathname === '/getLatestMomentV2') return flags.feedLatest ? json({ error: { message: 'x' } }, flags.feedLatest) : json({ result: { status: 200, ...(JSON.parse(o.body).data.fetch_streak && { streak: { count: flags.streak ?? 12, last_updated_yyyymmdd: flags.streakDay || dayCode(new Date()) } }), missed_moments_count: 3, data: (flags.feedEmpty ? [] : feed.slice(0, 8)).map(({ date, ...r }) => ({ ...r, date: { _seconds: Math.floor(Date.parse(date) / 1000), _nanoseconds: 0 } })) } });
+      if (url.pathname === '/getMomentViews') {
+        if (flags.viewsFails) return json({ error: { message: 'x' } }, flags.viewsFails);
+        const id = JSON.parse(o.body).data.moment_uid;
+        return json({ result: { status: 200, data: { moment_views: id === 'q9' ? [] : [['uid-3', 200], ['uid-0', 90], ['uid-5', 30], ['uid-me', 1], ['uid-77', 12]].map(([user, m]) => ({ user, viewed_at: { _seconds: Math.floor(Date.now() / 1000) - m * 60, _nanoseconds: 0 } })) } } });
+      }
       if (url.pathname === '/reactToMoment') {
         await new Promise(r => setTimeout(r, flags.slowReact || 0));
         const d = JSON.parse(o.body).data;
@@ -85,6 +91,7 @@
       if (url.pathname === '/markMomentAsViewed') { window.__mock.viewed.push(JSON.parse(o.body).data.moment_uid); return json({ result: { status: 200, data: {} } }); }
       if (url.hostname === 'firestore.googleapis.com') {
         const parts = url.pathname.split('/documents/')[1].split('/');
+        if (parts[0] === 'moments' && parts[2] === 'reactions') return flags.marksFail ? json({ error: {} }, flags.marksFail) : json({ documents: parts[1] === 'q9' ? [] : [['uid-0', '😍', 700], ['uid-5', '🔥', 0], ['uid-9', '💛', 300]].map(([user, string, intensity], i) => ({ name: 'x/reactions/' + i, fields: fieldsOf({ user, string, intensity }), createTime: past(20 + i) })) });
         if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
         if (parts[0] === 'conversations' && parts[2] === 'messages') {
           if (flags.noOrder && url.searchParams.has('orderBy')) return json({ error: { code: 403 } }, 403);
@@ -142,6 +149,9 @@
     async writerStart(a) { const id = 'w' + (++counter); writers[id] = { ...a, frames: 0, sample: {} }; return { id }; },
     async writerFrame({ id, data }) { const w = writers[id]; await new Promise(r => setTimeout(r, flags.slowFrame || 0)); if ([0, 45, 149].includes(w.frames) || w.frames % 60 === 30) w.sample[w.frames] = data; w.frames++; },
     async writerFinish({ id }) { window.__mock.lastWriter = writers[id]; return { id, size: flags.bigMotion ? 7e6 : 900000 }; },
+    async widgetSave({ data }) { if (flags.widgetFails) throw new Error('Keychain'); (window.__mock.widget ||= []).push(JSON.parse(data)); return { shared: 'K' }; },
+    async widgetInfo() { const opened = flags.opened; delete flags.opened; return { placed: flags.placed || [], opened: Boolean(opened) }; },
+    async widgetClear() { window.__mock.widgetCleared = (window.__mock.widgetCleared || 0) + 1; return {}; },
     async updateReady() { window.__mock.ready = (window.__mock.ready || 0) + 1; return { build: 1 }; },
     async updateCheck() { if (flags.updateOffline) throw new Error('Máy chủ cập nhật báo lỗi'); return { current: 1, latest: flags.latest || 1, notes: 'Sửa lỗi nhỏ', size: 250000, needsApp: Boolean(flags.needsApp) }; },
     async updateApply() { window.__mock.applied = true; return { build: flags.latest }; },

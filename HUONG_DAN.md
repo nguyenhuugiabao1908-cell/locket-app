@@ -20,6 +20,8 @@ Repo riêng tư có giới hạn số phút build miễn phí mỗi tháng, máy
 File IPA **chưa ký**. Ký bằng chứng chỉ của bạn qua công cụ bạn quen dùng (ESign, GBox, Feather, Sideloadly…).
 Không gửi file `.p12`, mật khẩu chứng chỉ hay file cấu hình cho ai, và không đưa chúng vào repo.
 
+Từ bản 19, trong IPA có thêm phần **tiện ích màn hình chính** (`PlugIns/TienIch.appex`). Khi ký, giữ nguyên Bundle ID và đừng bật tùy chọn xóa PlugIns hay extension nếu công cụ ký có. Nếu cài báo lỗi vì công cụ không ký được phần này, app đang có trên máy vẫn dùng bình thường.
+
 ## 3. Lần chạy đầu
 
 1. Đăng nhập bằng email và mật khẩu Locket.
@@ -62,6 +64,9 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Quay video tối đa 60 giây: giữ nút chụp, hoặc chọn **Quay** rồi bấm; đổi camera và zoom được khi đang quay | Màn chính |
 | **Bài của bạn bè**: vuốt từng bài, xem video, lướt về bài cũ, xem dạng lưới, lọc theo từng người hoặc bài của mình | Vuốt lên ở màn chụp, thẻ dưới cùng, Menu, hoặc **Xem bài** trong Bạn bè |
+| Ai đã xem và thả cảm xúc vào bài của bạn | Thanh dưới bài của chính bạn |
+| Ô ảnh nhỏ: bài mới nhất, chuỗi ngày đăng, số bài chưa xem; 8 khung | Menu, bấm **Khung và tiện ích** để đổi khung |
+| Tiện ích màn hình chính, cỡ nhỏ và cỡ lớn (chỉ app, cần IPA từ bản 19) | Menu → **Khung và tiện ích** → **Thêm ra màn hình chính** |
 | Thả cảm xúc, trả lời, lưu ảnh và video của bài | Thanh emoji và nút **Lưu** dưới mỗi bài |
 | Lịch sử đăng theo ngày, xóa từng lượt hoặc xóa tất cả | Nút Lịch sử |
 | PhotoBooth: chụp từng ô, xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
@@ -77,7 +82,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 
 ## Không có trong app
 
-- Trang quản trị chỉ có ở bản web, xem `WEB.md`.
+- Trang quản trị và chặn từng tài khoản chỉ có ở bản web, xem `WEB.md`.
 - Khung caption được in thẳng lên bài nên chỉ dùng cho ảnh và PhotoBooth. Đứng yên thì vẫn là ảnh; chuyển động thì bài được gửi dưới dạng video 5 giây.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
 
@@ -92,13 +97,27 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Caption kiểu riêng của Locket (nhạc, thời tiết, giờ…) hiện gần giống, không giống hệt. Dài quá thì chạm vào để xem hết.
 - Nếu không tải được, thông báo có mã như `Q403 L403 W500`: đó là ba đường lấy bài và mã lỗi của từng đường. Chụp lại màn hình để người sửa code biết hỏng ở đâu.
 
+## Tiện ích màn hình chính
+
+1. Cài IPA từ bản 19, mở app và đăng nhập một lần (bật **Nhớ đăng nhập**).
+2. Ra màn hình chính, giữ tay vào chỗ trống → **Sửa** → **Thêm tiện ích** → tìm **Khoảnh Khắc** → chọn cỡ → **Thêm tiện ích**.
+
+- Mới cài xong mà chưa thấy **Khoảnh Khắc** trong danh sách tiện ích: mở app một lần, chưa được thì khởi động lại iPhone.
+- Đổi khung trong app thì tiện ích đổi theo. Khung nằm gọn trong ô và đứng yên, không có hiệu ứng.
+- iPhone chỉ cho mỗi tiện ích khoảng 40–70 lần làm mới một ngày, nên ảnh mới hiện sau chừng 15–60 phút. Mở app thì đổi ngay. Tiện ích của Locket thật nhanh hơn vì họ gửi được thông báo tới máy.
+- Số bài chưa xem tính theo app này, có thể lệch với Locket thật.
+- Khóa app từ xa thì tiện ích cũng khóa. Đăng xuất thì tiện ích hết ảnh.
+- Tiện ích không hiện ảnh mà có dòng nhỏ như `K0 G0`: đó là mã cho biết nó đọc được dữ liệu của app không (K: số bản trong Keychain, G: số App Group). Chụp lại để người sửa code xem. `K0 G0` nghĩa là chữ ký chưa cho app và tiện ích dùng chung dữ liệu.
+- Ô trắng hoặc không tìm thấy trong danh sách: công cụ ký đã bỏ phần tiện ích.
+
 ## Cần biết
 
 - Locket có thể thay đổi máy chủ bất cứ lúc nào làm app ngừng gửi được. Dùng app ngoài cũng có thể bị Locket hạn chế tài khoản.
 - Giữ app mở khi đang tạo hiệu ứng hoặc nén video.
-- Đăng xuất hoặc "không nhớ đăng nhập" sẽ không giữ phiên. Phiên được cất trong Keychain của iPhone, mật khẩu không được lưu.
+- Đăng xuất hoặc "không nhớ đăng nhập" sẽ không giữ phiên. Phiên được cất trong Keychain của iPhone, mật khẩu không được lưu. App khác trên máy mà ký bằng cùng chứng chỉ thì về lý thuyết đọc được Keychain chung này, nên đừng ký app lạ bằng chứng chỉ đó.
 
 ## Cho người sửa code
 
-- Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`.
+- Giao diện: `www/`. Phần iOS: `ios/App/App/NativePlugin.swift`. Tiện ích: `ios/App/TienIch/` và `ios/App/Shared/`.
+- Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

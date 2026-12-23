@@ -6,6 +6,7 @@ import { person, face, watchPeople } from './people.js';
 import { pullBetween } from './pull.js';
 import { initRemote, loadPhoto, dropPhoto, loadClip, dropClip, drawThumb } from './remote.js';
 import { initReply, startReply, resetReply, paintReply, clearRain } from './reply.js';
+import { initAudience, resetAudience, paintAudience } from './audience.js';
 
 const SIZE = 24;               // số bài mỗi lần tải
 const FRESH = 30_000;          // danh sách mới hơn mức này thì mở lại không tải lại
@@ -14,7 +15,7 @@ const NEAR = 2, KEEP = 5;      // số bài kề bên được tải sẵn ảnh
 const LOOK = 900;              // nhìn đủ lâu mới tính là đã xem
 const STORE = 'feed.v1';
 
-let env = null;                // { locket, friends(), me(), expired(), camera(on), home(), chat(uid, back), pickEmoji(pick, current), idle(), unhold() }
+let env = null;                // { locket, friends(), me(), expired(), camera(on), home(), chat(uid, back), pickEmoji(pick, current), glanced(), idle(), unhold() }
 let run = 0;                   // đổi khi đăng xuất, để bỏ kết quả cũ
 let shelves = new Map();       // người -> { from, items, next, loaded, error, at, tried, loading, moving, stuck }
 let from = '';                 // '' là tất cả, hoặc mã một người
@@ -378,8 +379,10 @@ function paintBar() {
   $('feedMode').querySelector('small').textContent = grid ? 'Từng bài' : 'Lưới';
   $('feedMode').querySelector('use').setAttribute('href', grid ? '#i-image' : '#i-grid');
   $('feedMode').disabled = !shelf().items.length;
-  $('feedReply').hidden = grid;
-  paintReply(grid ? null : post || null, Boolean(post && mine(post.user)));
+  $('feedUnder').hidden = grid;
+  const own = Boolean(post && mine(post.user));
+  paintReply(grid ? null : post || null, own);
+  paintAudience(!grid && own ? post : null);
 }
 /** added: số bài mới vừa được chèn lên đầu. */
 function paint(added = 0) {
@@ -431,10 +434,12 @@ let peekKey = null;
 function paintPeek() {
   if (pulling()) { late = Math.max(1, late); return; }
   const box = shelfOf(''), others = box.items.filter(post => !mine(post.user)), latest = others[0], count = news();
-  for (const id of ['feedBadge', 'feedMenuBadge']) { $(id).textContent = count >= SIZE ? `${SIZE}+` : count; $(id).hidden = !count; }
+  $('feedBadge').textContent = count >= SIZE ? `${SIZE}+` : count;
+  $('feedBadge').hidden = !count;
   $('feedOpen').classList.toggle('waiting', !latest && !box.loaded && !box.error);
   $('peekName').textContent = latest && person(latest.user).name || 'Bài của bạn bè';
   $('peekNote').textContent = latest ? `đăng ${latest.video ? 'video ' : ''}${since(new Date(latest.at))}` : box.loaded ? 'Chưa ai đăng gì' : box.error ? 'Chạm để thử lại' : 'Đang tải…';
+  env.glanced();
   const shots = others.filter(post => post.photo).slice(0, 3), key = shots.map(post => post.id).join();
   if (key === peekKey) return;
   peekKey = key;
@@ -536,6 +541,11 @@ export function openFeed(uid = '') {
   prepare(uid);
   arrive();
 }
+/** Mấy bài mới nhất của bạn bè, số bài chưa xem và mốc đã xem, cho ô ảnh nhỏ. */
+export function feedGlance() {
+  const box = shelfOf('');
+  return { posts: box.items.filter(post => !mine(post.user) && post.photo).slice(0, 3), count: news(), seen: memory.at, loaded: box.loaded };
+}
 /** Vừa đăng bài mới: lần mở sau tải lại ngay. */
 export function feedStale() { for (const box of shelves.values()) box.at = box.tried = 0; }
 
@@ -552,6 +562,7 @@ export function resetFeed() {
   run++;
   pause();
   resetReply();
+  resetAudience();
   for (const item of [...holding]) release(item);
   for (const { node, job } of cells.values()) { watcher.unobserve(node); job?.cancel(); }
   shelves = new Map();
@@ -569,7 +580,9 @@ export function resetFeed() {
 export function initFeed(handlers) {
   env = handlers;
   initRemote(env.locket);
-  initReply({ ...env, chat: uid => { pause(); env.chat(uid, comeBack); } });
+  const talk = { ...env, chat: uid => { pause(); env.chat(uid, comeBack); } };
+  initReply(talk);
+  initAudience(talk);
   watcher = new IntersectionObserver(watchCells, { root: $('feedGrid'), rootMargin: '300px 0px' });
   watchPeople(() => {
     if (!env.locket.loggedIn) return;
@@ -588,7 +601,7 @@ export function initFeed(handlers) {
     cancel: () => { pause(); $('feed').hidden = true; catchUp(); },
   });
   down = pullBetween($('feed'), $('home'), -1, {
-    allow: event => !up.busy && !event.target.closest('.feed-reply') && ['feedGrid', 'feedPages'].every(id => !visible(id) || $(id).scrollTop <= 0),
+    allow: event => !up.busy && !event.target.closest('.feed-under') && ['feedGrid', 'feedPages'].every(id => !visible(id) || $(id).scrollTop <= 0),
     prepare: () => { if (playing) playing.video.pause(); $('home').hidden = false; env.camera(true); },
     done: () => { pause(); env.home(); catchUp(); },
     cancel: () => { $('home').hidden = true; env.camera(false); catchUp(); if (playing && !playing.frame.classList.contains('paused')) playing.video.play().catch(() => {}); },

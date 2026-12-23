@@ -2,6 +2,7 @@ import AVFoundation
 import Capacitor
 import Security
 import UIKit
+import WidgetKit
 
 /// Màn hình gốc: đăng ký plugin riêng của app.
 class MainViewController: CAPBridgeViewController {
@@ -160,7 +161,7 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
     public let pluginMethods: [CAPPluginMethod] = [
         "request", "secureGet", "secureSet", "secureRemove", "tempCreate", "tempAppend",
         "tempRemove", "cropVideo", "writerStart", "writerFrame", "writerFinish", "share",
-        "updateCheck", "updateApply", "updateReady"
+        "updateCheck", "updateApply", "updateReady", "widgetSave", "widgetInfo", "widgetClear"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     private static let allowedHosts: Set<String> = [
@@ -318,6 +319,8 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
 
     /// Đăng xuất khỏi app khi bị khóa.
     static func forgetSessions() {
+        MiniStore.clear()
+        WidgetCenter.shared.reloadAllTimelines()
         SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService] as CFDictionary)
     }
 
@@ -358,6 +361,39 @@ public class NativePlugin: CAPPlugin, CAPBridgedPlugin, URLSessionTaskDelegate {
         guard let key = call.getString("key") else { call.reject("Thiếu khóa"); return }
         SecItemDelete(keychainQuery(key) as CFDictionary)
         call.resolve()
+    }
+
+    // MARK: - Tiện ích ngoài màn hình chính
+
+    /// Giao diện gửi sang mỗi khi có bài mới, đổi khung hay đổi phiên. App đang mở nên lần làm mới này không bị iOS tính vào hạn mức.
+    @objc func widgetSave(_ call: CAPPluginCall) {
+        guard !lock.isLocked else { call.reject("App đã bị khóa"); return }
+        guard let text = call.getString("data") else { call.reject("Thiếu dữ liệu"); return }
+        let places = MiniStore.save(Data(text.utf8))
+        guard !places.isEmpty else { call.reject("Không ghi được Keychain"); return }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve(["shared": places])
+    }
+
+    @objc func widgetClear(_ call: CAPPluginCall) {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "kk.tienich") != nil { call.resolve(); return } // đang thử tiện ích bằng gói mẫu
+        #endif
+        MiniStore.clear()
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
+
+    /// Các cỡ đang có ngoài màn hình chính, và app có vừa được mở bằng cách chạm vào tiện ích không.
+    @objc func widgetInfo(_ call: CAPPluginCall) {
+        WidgetCenter.shared.getCurrentConfigurations { result in
+            let placed = ((try? result.get()) ?? []).map { $0.family == .systemLarge ? "large" : "small" }
+            DispatchQueue.main.async {
+                let opened = SceneDelegate.openedByWidget
+                SceneDelegate.openedByWidget = false
+                call.resolve(["placed": placed, "opened": opened])
+            }
+        }
     }
 
     // MARK: - Tệp tạm

@@ -22,6 +22,10 @@ jobs:
         run: |
           swiftc ios/App/App/WebUpdate.swift ios/App/App/AppLock.swift tests/update-test.swift -o /tmp/update-test
           /tmp/update-test
+      - name: Kiểm thử phần tiện ích tự lấy ảnh
+        run: |
+          swiftc -parse-as-library ios/App/Shared/*.swift tests/tienich-test.swift -o /tmp/tienich-test
+          /tmp/tienich-test
       - name: Quay thử bằng WebKit rồi đọc lại bằng AVFoundation
         continue-on-error: true
         run: |
@@ -57,6 +61,7 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          test -f Payload/App.app/PlugIns/TienIch.appex/TienIch && test -f Payload/App.app/PlugIns/TienIch.appex/mini/khung.json
           zip -qry KhoanhKhac-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +71,7 @@ jobs:
   thu-may-ao:
     name: Mở thử trên iPhone ảo
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,9 +103,37 @@ jobs:
           sleep 12
           xcrun simctl io "$UDID" screenshot man-hinh-khoa.png
           /tmp/doc-chu man-hinh-khoa.png "bi khoa"
+          xcrun simctl terminate "$UDID" com.baonguyen.khoanhkhac
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Vẽ tiện ích với mọi khung
+        run: |
+          mkdir -p /tmp/tienich
+          swiftc -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios17.0-simulator \
+            ios/App/Shared/MiniFeed.swift ios/App/TienIch/MiniArt.swift tests/tienich-ve.swift -o /tmp/ve
+          xcrun simctl spawn "$UDID" /tmp/ve "$PWD/www" /tmp/tienich
+      - name: Thêm tiện ích ra màn hình chính như người dùng
+        if: github.event_name == 'workflow_dispatch' # lâu, nên chỉ chạy khi bấm Run workflow
+        continue-on-error: true
+        timeout-minutes: 18
+        run: tests/tienich-ui.sh build/Build/Products/Debug-iphonesimulator/App.app /tmp/tienich "${{ github.ref_name }}"
+      - name: Thử lại với chữ ký chỉ có App Group tên khác
+        if: github.event_name == 'workflow_dispatch' # lâu, nên chỉ chạy khi bấm Run workflow
+        continue-on-error: true
+        timeout-minutes: 18
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build2 CODE_SIGN_ENTITLEMENTS="$PWD/tests/nhom.entitlements" build | grep -E "error:|BUILD "
+          APP=build2/Build/Products/Debug-iphonesimulator/App.app
+          python3 -c "
+          import plistlib, sys
+          rights = plistlib.load(open('tests/nhom.entitlements', 'rb'))
+          open(sys.argv[1], 'wb').write(b'0\x82' + plistlib.dumps({'Entitlements': rights}) + b'\xa0')" "$APP/embedded.mobileprovision"
+          tests/tienich-ui.sh "$APP" /tmp/tienich/nhom "${{ github.ref_name }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: man-hinh-may-ao
-          path: man-hinh*.png
+          path: |
+            man-hinh*.png
+            /tmp/tienich
           if-no-files-found: ignore

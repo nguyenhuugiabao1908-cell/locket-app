@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, nhac, quay
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import bai, khung, nhac, quay, tienich
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -70,6 +70,7 @@ async def main():
         check(b2['levels']=='0.5,1,2,3' and b2['low']==.5 and b2['log'][-2:]==['mở u','mở w'] and abs(b2['view']-.5)<.01,f'ống siêu rộng rời: đổi ống kính khi 0.5x {b2["log"]}')
         check(c1['levels']=='1,2,3' and c1['low']==1,'máy không có góc rộng thì không hiện 0.5')
         await bai.run(page,m,shot,check,wait_title,press,modes,seen)
+        await tienich.run(page,m,shot,check,wait_title,press,None)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')

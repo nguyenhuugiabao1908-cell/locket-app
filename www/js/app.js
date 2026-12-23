@@ -13,8 +13,9 @@ import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
 import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
-import { initPeople, resetPeople, peopleChanged, face } from './people.js';
-import { initFeed, startFeed, resetFeed, openFeed, feedStale } from './feed.js';
+import { initPeople, resetPeople, peopleChanged, watchPeople, face } from './people.js';
+import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedGlance } from './feed.js';
+import { initWidget, startWidget, resetWidget, paintWidget, paintMenuMini, openWidget } from './widget.js';
 import { call, direct, toTempFile, base64ToBytes } from './bridge.js';
 import { emojiGroups, gradients, backgroundPresets, textPresets } from './presets.js';
 
@@ -111,6 +112,7 @@ function toLogin(message) {
   resetChat();
   resetFeed();
   resetPeople();
+  resetWidget();
   $('modal').hidden = true;
   account = emptyAccount();
   paintAccount();
@@ -173,7 +175,7 @@ async function loadAccount() {
         const index = next++;
         try {
           const data = await locket.userData(ids[index]);
-          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, loaded: true };
+          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, picture: data.profile_picture_url || '', loaded: true };
           if (current()) { account.friends[index] = friend; paintFriends(); }
           friend.avatar = await locket.image(data.profile_picture_url);
         } catch (_) {
@@ -344,7 +346,7 @@ function enterHome(reload = true) {
   paintHistoryCount();
   paintMode();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -1052,12 +1054,15 @@ const people = { locket, friends: () => account.friends, me: () => account, wait
 initPeople(people);
 initChat({ ...people, home: () => enterHome(false) });
 initFeed({
-  ...people, chat: openChat, pickEmoji,
+  ...people, chat: openChat, pickEmoji, glanced: paintWidget,
   camera: on => { if (!on) stopCamera(); else if (!camera.on) startCamera(); },
   idle: () => !filming && !counting && !busy && $('modal').hidden && $('backdrop').hidden,
   unhold: () => clearTimeout(holdTimer), // vuốt lên từ nút chụp thì không tính là giữ để quay
   home() { show('home'); paintHistoryCount(); paintMode(); if (!camera.on) startCamera(); },
 });
+// Chạm vào tiện ích lúc đang soạn hay đang đăng bài thì không giật người dùng sang chỗ khác.
+initWidget({ ...people, glance: feedGlance, openFeed: () => { if (/^(home|feed|chats?)$/.test(document.body.dataset.screen) && !filming && !counting && !busy) openFeed(); } });
+watchPeople(paintWidget);
 const toChats = () => { stopCamera(); openChats(); };
 $('chatsOpen').onclick = toChats;
 
@@ -1136,7 +1141,7 @@ $('historyClear').onclick = async () => {
 /* ---------- Menu, bạn bè, QR ---------- */
 $('themeOpen').onclick = () => openSheet('themeSheet');
 $('themeDone').onclick = closeSheets;
-$('menuOpen').onclick = $('accountOpen').onclick = () => openSheet('menuSheet');
+$('menuOpen').onclick = $('accountOpen').onclick = () => { openSheet('menuSheet'); paintMenuMini(); };
 $('friendsOpen').onclick = () => openSheet('friendsSheet');
 $('friendsReload').onclick = loadAccount;
 $('menuSheet').onclick = async event => {
@@ -1147,6 +1152,7 @@ $('menuSheet').onclick = async event => {
   if (action === 'booth') toBooth();
   if (action === 'chats') toChats();
   if (action === 'feed') openFeed();
+  if (action === 'widget') openWidget();
   if (action === 'history') openHistory();
   if (action === 'friends') openSheet('friendsSheet');
   if (action === 'qr') openSheet('qrSheet');
@@ -1212,7 +1218,7 @@ try { localStorage.removeItem('chatphoto.v2'); } catch (_) { /* dấu vết củ
   history.recover();
   let restored = false;
   try { restored = await locket.restore(); } catch (_) { /* coi như chưa đăng nhập */ }
-  if (restored) enterHome(); else show('login');
+  if (restored) enterHome(); else { show('login'); resetWidget(); }
   // Báo cho phần iOS biết bản này chạy được, để nó xóa bản cũ. Không báo thì nó tự quay lại.
   try { $('versionLabel').textContent = `Bản ${(await call('updateReady')).build}`; } catch (_) { /* không có phần iOS */ }
 })();
