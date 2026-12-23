@@ -10,7 +10,7 @@ struct Draw {
         let rows = try! JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("mini/khung.json"))) as! [[String: Any]]
         let photo = MiniArt.shrink(try! Data(contentsOf: root.appendingPathComponent("mini/mau.jpg")), to: 1062)!
         let sticker = MiniArt.shrink(try! Data(contentsOf: root.appendingPathComponent("img/nd/axo.webp")), to: 320)
-        let captions = [MiniCaption(text: "Cà phê sáng với mấy bà bạn", icon: "🌸", colors: ["#FF9A9E", "#F6416C"]), MiniCaption(text: "Nữa rùi đóo"), MiniCaption(text: "31°C", icon: "⛅", colors: ["#56CCF2", "#2F80ED"]), nil]
+        let captions = [MiniCaption(text: "Cà phê sáng với mấy bà bạn", icon: "🌸", colors: ["#FF9A9E", "#F6416C"]), MiniCaption(text: "Nữa rùi đóo", icon: "🚂"), MiniCaption(text: "31°C", icon: "⛅", colors: ["#56CCF2", "#2F80ED"]), nil]
         var tiles: [UIImage] = []
         for tall in [false, true] {
             let size = tall ? CGSize(width: 338, height: 354) : CGSize(width: 158, height: 158), art = MiniArt(size: size, scale: 3, tall: tall)

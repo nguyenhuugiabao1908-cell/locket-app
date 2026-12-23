@@ -12,7 +12,11 @@ async def frames(page,m,shot,check,name='tienich'):
         await page.click(f'.glance-pick:has-text("{label}")'); await page.wait_for_function('()=>{const i=document.querySelector("#stageMini .glance-frame");return i.complete&&i.naturalWidth===1000}')
         fit=await m('''(()=>{const s=document.getElementById('stageMini'),r=s.getBoundingClientRect(),b=[...s.querySelectorAll('.glance-streak,.glance-count,.glance-foot .face,.glance-words')].filter(n=>!n.hidden).map(n=>n.getBoundingClientRect());const f=b.slice(-2);return b.length>=3&&b.every(x=>x.left>=r.left+4&&x.right<=r.right-4&&x.top>=r.top+4&&x.bottom<=r.bottom-4)&&(b.length<4||b[0].right<b[1].left)&&f[0].right<=f[1].left&&f[1].width>30})()''')
         if not fit: check(False,f'nhãn chữ nằm gọn trong khung {label}')
-    check(True,'8 khung đều hiện, nhãn chữ nằm gọn và không đè nhau'); await page.click('#miniSize [data-size=l]'); await shot(f'{name}-lon'); r=await m('(()=>{const r=document.getElementById("stageMini").getBoundingClientRect();return r.width/r.height})()'); check(abs(r-338/354)<.01,'xem thử cỡ lớn đúng tỉ lệ')
+    check(True,'8 khung đều hiện, nhãn chữ nằm gọn và không đè nhau')
+    cut=await m('''(async()=>{const {Mini,frames}=await import('./js/mini.js'),box=document.createElement('div'),out=[];box.style.cssText='position:fixed;inset:0;opacity:0';document.body.append(box);
+      for(const [text,want] of [['Nữa rùi đóo',false],['Cà phê sáng với mấy bà bạn cùng lớp',true]])for(const frame of [null,...frames]){const n=document.createElement('span');n.style.setProperty('--size','158px');box.append(n);new Mini(n,{size:80}).paint({post:{id:'x',caption:{text,icon:'🚂',colors:[]}},who:{name:'N'},frame});const w=n.querySelector('.glance-words');if((w.scrollWidth>w.clientWidth)!==want||parseFloat(getComputedStyle(w).fontSize)<8.5)out.push((frame?.id||'-')+' '+text)}
+      box.remove();return out})()'''); check(cut==[],f'caption ngắn hiện đủ chữ trong mọi khung, dài mới cắt {cut}')
+    await page.click('#miniSize [data-size=l]'); await shot(f'{name}-lon'); r=await m('(()=>{const r=document.getElementById("stageMini").getBoundingClientRect();return r.width/r.height})()'); check(abs(r-338/354)<.01,'xem thử cỡ lớn đúng tỉ lệ')
     await page.click('#miniSize [data-size=s]'); await page.click('.glance-pick:has-text("Tai mèo")'); await page.wait_for_timeout(200); check(await m('JSON.parse(localStorage.getItem("mini.v1")).frame')=='meo' and await page.locator('.glance-pick[aria-pressed=true]').count()==1,'nhớ khung đã chọn'); await shot(f'{name}-khung')
     return a
 

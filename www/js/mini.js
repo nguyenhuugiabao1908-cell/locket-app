@@ -87,5 +87,10 @@ export class Mini {
     this.foot.classList.toggle('paper', Boolean(paper));
     if (colors.length && !paper) { text.style.background = colors.length > 1 ? `linear-gradient(${colors.join(',')})` : colors[0]; text.style.color = caption.color; }
     this.foot.replaceChildren(face(who || { name: '?' }), text);
+    const pad = 2 * parseFloat(getComputedStyle(text).paddingLeft), room = text.clientWidth - pad, wide = text.scrollWidth - pad;
+    if (room > 0 && wide > room) { // hơi dài thì thu chữ lại cho vừa, dài hẳn mới cắt bớt
+      const fit = room / wide * .985;
+      text.style.setProperty('--fit', fit * (paper ? 12.6 : 11.2) > 8.6 ? fit.toFixed(3) : .92);
+    }
   }
 }

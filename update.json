@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 65291,
-   "sha256": "928f4883cf1fb5ca5641e0d923497775dd67e22c97beb754e58b2a9870e3045c"
+   "size": 65317,
+   "sha256": "535ca3fc3b76b47dfe84016e770c725e2984e152b489cafee34119e5c309936f"
   },
   {
    "path": "css/effects.css",
@@ -560,8 +560,8 @@
   },
   {
    "path": "index.html",
-   "size": 46633,
-   "sha256": "e55e4611e2ddce5b672a33f00913c96c9794cf86ae4d665ff0059daab956ff9c"
+   "size": 46666,
+   "sha256": "e733753afb004ae599cc0949b5c30bf91ca9c25e232cf0285b1748ae3bb7c3ad"
   },
   {
    "path": "js/app.js",
@@ -640,8 +640,8 @@
   },
   {
    "path": "js/mini.js",
-   "size": 5502,
-   "sha256": "43312d0639149b3fcbf0dd19f76975cbe9841b4ffb2d14f6f1b7f047b3618ed8"
+   "size": 5882,
+   "sha256": "8f554e4b37ae6c0102cd5a6f2864624eb0a4d37ef662e703c7b7b27adfc3d6b2"
   },
   {
    "path": "js/motion.js",
@@ -741,7 +741,7 @@
   {
    "path": "mini/khung.json",
    "size": 1772,
-   "sha256": "f8f60ff4b434a23060623d81c0035f5d512b3bda192062893f107db7b2ed3581"
+   "sha256": "c031799351f4180f3ef34a038d81e3c2d43c44463d975cac5beb7bb52c7252aa"
   },
   {
    "path": "mini/mau.jpg",

@@ -73,7 +73,7 @@ def tet():
     twig = lambda s: L('M-150 96C-96 40-30 14 26 2 76-10 116-30 150-70M-58 30C-50-8-30-34-4-52M54-6C84 14 108 24 140 28', '#8a5a40', 15) + ''.join(T(x, y, k, leaf('#c6ec9a', '#6fbe5c'), r) for x, y, r, k in ((-104, 56, 150, .5), (92, 14, 60, .5), (-14, 6, 200, .45)))
     front = box(win, 'fill="none" stroke="#fff4d6" stroke-width="12"') + f'<g filter="url(#shade)">{beads}</g>' + f'<g filter="url(#cut2)">{T(866, 142, 1, twig(1), 8)}</g>'
     front += bloom(742, 150, .98, 10) + bloom(1000, 92, .86, -8) + bloom(866, 82, 1.22) + bloom(984, 214, .92, 24) + bloom(86, 420, .8, 12) + bloom(110, 986, 1.0, -10) + bloom(300, 1000, .62, 20) + bloom(1000, 560, .66, -12)
-    return win, [224, 158, 168, 132, 262], frame(win, back, front + put(926, 926, 1.62, lixi2()))
+    return win, [224, 158, 168, 132, 244], frame(win, back, front + put(926, 926, 1.62, lixi2()))
 
 def meo():
     win = (122, 250, 836, 718, 150); dark = '#dd7a2f'

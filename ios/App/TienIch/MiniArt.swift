@@ -136,8 +136,11 @@ struct MiniArt {
 
         let start = left + side + 3.5 * unit, pad = (paper == nil ? 7.5 : 3) * unit
         let ink = paper == nil ? (post.caption?.colors.isEmpty == false ? Self.color(post.caption?.color ?? "#FFFFFF") : .white) : Self.color("#5B4650")
-        let text = attributed(words.replacingOccurrences(of: "\n", with: " "), (paper == nil ? 11.2 : 12.6) * unit, paper == nil ? .semibold : .bold, ink), full = text.size()
-        let room = max(0, right - start), rect = CGRect(x: start, y: middle - tallness / 2, width: min(room, ceil(full.width) + pad * 2), height: tallness)
+        let line = words.replacingOccurrences(of: "\n", with: " "), letter = (paper == nil ? 11.2 : 12.6) * unit, weight: UIFont.Weight = paper == nil ? .semibold : .bold
+        let room = max(1, right - start - pad * 2), wide = attributed(line, letter, weight, ink).size().width
+        // Hơi dài thì thu chữ lại cho vừa, dài hẳn mới cắt bớt.
+        let fit = room / wide * 0.985, text = attributed(line, wide <= room ? letter : fit * letter > 8.6 * unit ? fit * letter : 0.92 * letter, weight, ink), full = text.size()
+        let rect = CGRect(x: start, y: middle - tallness / 2, width: min(room, ceil(full.width)) + pad * 2, height: tallness)
         if paper == nil {
             let colors = (post.caption?.colors ?? []).map(Self.color)
             if colors.isEmpty { pill(rect, Self.dark) } else {

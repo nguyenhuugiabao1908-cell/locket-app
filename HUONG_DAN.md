@@ -102,6 +102,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 1. Cài IPA từ bản 19, mở app và đăng nhập một lần (bật **Nhớ đăng nhập**).
 2. Ra màn hình chính, giữ tay vào chỗ trống → **Sửa** → **Thêm tiện ích** → tìm **Khoảnh Khắc** → chọn cỡ → **Thêm tiện ích**.
 
+- Mới cài xong mà chưa thấy **Khoảnh Khắc** trong danh sách tiện ích: mở app một lần, chưa được thì khởi động lại iPhone.
 - Đổi khung trong app thì tiện ích đổi theo. Khung nằm gọn trong ô và đứng yên, không có hiệu ứng.
 - iPhone chỉ cho mỗi tiện ích khoảng 40–70 lần làm mới một ngày, nên ảnh mới hiện sau chừng 15–60 phút. Mở app thì đổi ngay. Tiện ích của Locket thật nhanh hơn vì họ gửi được thông báo tới máy.
 - Số bài chưa xem tính theo app này, có thể lệch với Locket thật.
