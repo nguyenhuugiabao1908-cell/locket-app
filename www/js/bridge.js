@@ -7,6 +7,9 @@ export async function call(method, args = {}) {
   return native[method](args);
 }
 
+/** Phần native đang chạy có việc này không. IPA cũ thì chưa có những việc mới thêm. */
+export const can = method => typeof plugin()?.[method] === 'function';
+
 /** Bản web nhận thẳng canvas và tệp, khỏi đổi sang base64. */
 export const direct = () => plugin()?.acceptsCanvas === true;
 

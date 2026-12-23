@@ -44,6 +44,8 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-smile" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M20.3 11.2A8.5 8.5 0 1 1 13 3.7a4.9 4.9 0 0 0 7.3 7.5z"/><path d="M8.3 14.3c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2"/><path d="M9 9.7h.01M14.6 9.7h.01" stroke-width="2.6"/><path d="M19 2.5v5M21.5 5h-5"/></symbol>
+  <symbol id="i-photoframe" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" fill-opacity=".22"/></symbol>
+  <symbol id="i-addhome" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2.3"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.3"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.3"/><path d="M17.25 14v6.5M14 17.25h6.5"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
 </svg>
 
@@ -123,10 +125,13 @@
     <div class="feed-state" id="feedState" role="status"></div>
     <button class="feed-new" id="feedNew" hidden></button>
   </div>
-  <div class="feed-reply off" id="feedReply">
-    <button type="button" class="reply-open" id="replyOpen">Nhắn gì đó…</button>
-    <span class="reply-quick" id="reactQuick"></span>
-    <button type="button" class="react-more" id="reactMore" aria-label="Chọn cảm xúc khác"><svg><use href="#i-smile"/></svg></button>
+  <div class="feed-under" id="feedUnder">
+    <div class="feed-reply off" id="feedReply">
+      <button type="button" class="reply-open" id="replyOpen">Nhắn gì đó…</button>
+      <span class="reply-quick" id="reactQuick"></span>
+      <button type="button" class="react-more" id="reactMore" aria-label="Chọn cảm xúc khác"><svg><use href="#i-smile"/></svg></button>
+    </div>
+    <button type="button" class="feed-reply audience off" id="feedAudience"></button>
   </div>
   <div class="shutter-row feed-bar">
     <button class="side" id="feedMode"><span class="tile"><svg><use href="#i-grid"/></svg></span><small>Lưới</small></button>
@@ -281,7 +286,11 @@
   <i class="grabber"></i>
   <div class="account-card"><span class="account-avatar" id="menuAvatar">✦</span><div><strong id="accountName">Đang tải hồ sơ…</strong><small id="accountEmail"></small><small id="accountState"></small></div></div>
   <div class="menu-grid">
-    <button class="menu-tile wide" data-menu="feed"><span class="bubble c7"><svg><use href="#i-image"/></svg></span><span><strong>Bài của bạn bè</strong><small>Xem lại mọi khoảnh khắc đã gửi cho bạn</small></span><b class="badge-dot" id="feedMenuBadge" hidden></b></button>
+    <div class="glance-card">
+      <button type="button" class="glance-open" data-menu="feed" aria-label="Xem bài của bạn bè"><span id="menuMini"></span></button>
+      <div class="glance-side"><button type="button" class="glance-title" data-menu="feed"><strong>Bài của bạn bè</strong><small id="miniNote"></small></button>
+        <button type="button" class="soft" data-menu="widget"><svg><use href="#i-photoframe"/></svg>Khung và tiện ích</button></div>
+    </div>
     <button class="menu-tile" data-menu="theme"><span class="bubble c1"><svg><use href="#i-palette"/></svg></span>Theme</button>
     <button class="menu-tile" data-menu="booth"><span class="bubble c2"><svg><use href="#i-booth"/></svg></span>PhotoBooth</button>
     <button class="menu-tile" data-menu="history"><span class="bubble c3"><svg><use href="#i-clock"/></svg></span>Lịch sử đăng</button>
@@ -292,6 +301,31 @@
   <button class="row" data-menu="reload"><span class="bubble"><svg><use href="#i-flip"/></svg></span>Tải lại tài khoản</button>
   <button class="row" data-menu="update"><span class="bubble"><svg><use href="#i-update"/></svg></span>Kiểm tra cập nhật<small class="version" id="versionLabel"></small></button>
   <button class="row danger" data-menu="logout"><span class="bubble"><svg><use href="#i-logout"/></svg></span>Đăng xuất</button>
+</aside>
+<aside class="sheet tall" id="widgetSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2>Khung và tiện ích</h2><button class="soft" id="widgetDone">Xong</button></header>
+  <div class="glance-stage"><span id="stageMini"></span></div>
+  <div class="segments" id="miniSize"><button type="button" data-size="s">Cỡ nhỏ</button><button type="button" data-size="l">Cỡ lớn</button></div>
+  <button type="button" class="primary" id="widgetAdd"><svg><use href="#i-addhome"/></svg><span>Thêm ra màn hình chính</span></button>
+  <p class="hint" id="widgetHint"></p>
+  <div class="glance-frames" id="miniFrames"></div>
+</aside>
+<aside class="sheet" id="widgetHelp" hidden>
+  <i class="grabber"></i>
+  <header><h2 class="with-sticker"><img src="img/nd/tenlua.webp" alt="">Thêm ra màn hình chính</h2></header>
+  <ol class="guide">
+    <li><b>1</b><span>Ra màn hình chính, giữ tay vào <strong>chỗ trống</strong> tới khi các biểu tượng rung lên.</span></li>
+    <li><b>2</b><span>Bấm <strong>Sửa</strong> ở góc trên bên trái, chọn <strong>Thêm tiện ích</strong>. Máy đời cũ là nút dấu cộng.</span></li>
+    <li><b>3</b><span>Tìm <strong>Khoảnh Khắc</strong>, vuốt để chọn cỡ rồi bấm <strong>Thêm tiện ích</strong>.</span></li>
+  </ol>
+  <p class="hint">Đổi khung ở đây thì tiện ích đổi theo. Ảnh mới tự hiện sau khoảng 15–60 phút, mở app là đổi ngay.</p>
+  <button type="button" class="primary" id="widgetHelpDone">Đã hiểu</button>
+</aside>
+<aside class="sheet" id="audienceSheet" hidden>
+  <i class="grabber"></i>
+  <header><div><h2 id="audienceTitle"></h2><p class="hint" id="audienceNote"></p></div></header>
+  <div class="seen-list" id="audienceList"></div>
 </aside>
 <aside class="sheet" id="themeSheet" hidden>
   <i class="grabber"></i>

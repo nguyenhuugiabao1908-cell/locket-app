@@ -10,6 +10,8 @@ const IMG_URL = 'https://firebasestorage.googleapis.com/v0/b/locket-img/o';
 const VIDEO_URL = 'https://firebasestorage.googleapis.com/v0/b/locket-video/o';
 const FIRESTORE = 'https://firestore.googleapis.com/v1/projects/locket-4252a/databases/(default)/documents';
 const HISTORY = 'https://firestore.googleapis.com/v1/projects/locket-4252a/databases/locket/documents/history';
+const REACTIONS = `${FIRESTORE}/moments`;
+const LATEST = { excluded_users: [], fetch_streak: true, should_count_missed_moments: true };
 const BUNDLE = 'com.locket.Locket';
 const VERSION = '2.68.0';
 const BUILD = '2523';
@@ -226,19 +228,21 @@ export class Locket {
     await this.persist();
   }
 
-  async api(endpoint, payload = {}, timeout = 30) {
-    const token = await this.token();
-    const d = this.session.device;
-    const analytics = {
+  get analytics() {
+    return {
       ios_version: `${VERSION}.${BUILD}`,
       experiments: Object.fromEntries([['flag_18', '1203'], ['flag_7', '800'], ['flag_10', '505']]
         .map(([k, v]) => [k, { '@type': 'type.googleapis.com/google.protobuf.Int64Value', value: v }])),
-      installation_id: d.installationId, platform: 'ios',
+      installation_id: this.session.device.installationId, platform: 'ios',
     };
+  }
+
+  async api(endpoint, payload = {}, timeout = 30) {
+    const token = await this.token();
     const response = await send({
       url: `${API}/${endpoint}`, method: 'POST', timeout,
       headers: this.headers({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=utf-8' }),
-      body: JSON.stringify({ data: { ...payload, analytics } }),
+      body: JSON.stringify({ data: { ...payload, analytics: this.analytics } }),
     });
     if (response.status === 401) throw new LocketError('auth', 'Phiên đã hết hạn. Hãy đăng nhập lại.', 401);
     if (response.status < 200 || response.status >= 300) throw new LocketError('rejected', `Máy chủ Locket báo lỗi (${response.status}).`, response.status);
@@ -457,9 +461,43 @@ export class Locket {
 
   /** Danh sách ngắn của widget: chỉ có các bài gần đây, không lướt về cũ hơn được. */
   async feedLatest(from) {
-    const { data } = await this.api('getLatestMomentV2', { excluded_users: [], should_count_missed_moments: true }, 20);
+    const { data } = await this.api('getLatestMomentV2', LATEST, 20);
     const items = (Array.isArray(data) ? data : []).map(row => momentOf(row || {}, '', null)).filter(post => post && (!from || post.user === from));
     return { items: items.sort((a, b) => (a.at < b.at ? 1 : -1)), next: null };
+  }
+
+  /** Chuỗi ngày đăng liên tiếp: { count, day: '20261223' là ngày đăng gần nhất } hoặc null. */
+  async streak() {
+    const { streak } = await this.api('getLatestMomentV2', LATEST, 20), count = Number(streak?.count);
+    return count > 0 ? { count, day: String(streak.last_updated_yyyymmdd || '') } : null;
+  }
+
+  /** Những yêu cầu mà tiện ích ngoài màn hình chính tự gửi để lấy ảnh mới. Soạn ở đây để khi Locket thay đổi thì chỉ cần cập nhật giao diện. */
+  errands() {
+    return {
+      uid: this.session.uid, refreshToken: this.session.refreshToken,
+      refresh: { url: `${TOKEN_URL}?key=${API_KEY}`, headers: { 'User-Agent': this.userAgent, 'X-Ios-Bundle-Identifier': BUNDLE, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token={refresh}' },
+      latest: { url: `${API}/getLatestMomentV2`, headers: this.headers({ Authorization: 'Bearer {token}', 'Content-Type': 'application/json; charset=utf-8' }), body: JSON.stringify({ data: { ...LATEST, analytics: this.analytics } }) },
+    };
+  }
+
+  /** Ai đã xem và thả gì vào bài của mình: [{ user, at, emoji, power }], người thả cảm xúc đứng trước. */
+  async audience(moment) {
+    const path = `${REACTIONS}/${encodeURIComponent(moment)}/reactions?pageSize=100`;
+    const [views, marks] = await Promise.allSettled([
+      this.api('getMomentViews', { moment_uid: moment }, 20),
+      this.token().then(token => send({ url: path, method: 'GET', timeout: 20, headers: this.headers({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }) })).then(response => { if (response.status !== 200) throw new LocketError('rejected', '', response.status); return parse(response); }),
+    ]);
+    if (views.status === 'rejected' && marks.status === 'rejected') throw views.reason;
+    const people = new Map(), at = value => people.get(value) || people.set(value, { user: value, at: null, emoji: '', power: 0 }).get(value);
+    const rows = views.value?.data?.moment_views ?? views.value?.moment_views;
+    for (const row of Array.isArray(rows) ? rows : []) { const user = ownerOf(row?.user) || ownerOf(row?.user_uid); if (user) at(user).at = isoTime(row.viewed_at); }
+    for (const doc of marks.value?.documents || []) {
+      const row = plain(doc.fields || {}), user = ownerOf(row.user), emoji = [row.string, row.reaction, row.emoji].find(e => typeof e === 'string' && e && e.length <= 16);
+      if (user && emoji) Object.assign(at(user), { emoji, power: Number(row.intensity) || 0, at: at(user).at || isoTime(row.created_at) || isoTime(doc.createTime) });
+    }
+    people.delete(this.session.uid);
+    return [...people.values()].sort((a, b) => Number(Boolean(b.emoji)) - Number(Boolean(a.emoji)) || ((a.at || '') < (b.at || '') ? 1 : -1));
   }
 
   static readMoments(documents) {

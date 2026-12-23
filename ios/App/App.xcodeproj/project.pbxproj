@@ -7,6 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA11BB22CC33DD4400000121 /* MiniStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000101 /* MiniStore.swift */; };
+		AA11BB22CC33DD4400000122 /* MiniStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000101 /* MiniStore.swift */; };
+		AA11BB22CC33DD4400000123 /* MiniFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000102 /* MiniFeed.swift */; };
+		AA11BB22CC33DD4400000124 /* MiniArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000103 /* MiniArt.swift */; };
+		AA11BB22CC33DD4400000125 /* TienIch.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000104 /* TienIch.swift */; };
+		AA11BB22CC33DD4400000126 /* mini in Resources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000106 /* mini */; };
+		AA11BB22CC33DD4400000127 /* axo.webp in Resources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000107 /* axo.webp */; };
+		AA11BB22CC33DD4400000128 /* TienIch.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000108 /* TienIch.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA11BB22CC33DD4400000003 /* WebUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000004 /* WebUpdate.swift */; };
 		AA11BB22CC33DD4400000005 /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000006 /* AppLock.swift */; };
 		AA11BB22CC33DD4400000001 /* NativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11BB22CC33DD4400000002 /* NativePlugin.swift */; };
@@ -21,7 +29,40 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		AA11BB22CC33DD4400000131 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA11BB22CC33DD4400000140;
+			remoteInfo = TienIch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA11BB22CC33DD4400000132 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AA11BB22CC33DD4400000128 /* TienIch.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		AA11BB22CC33DD4400000101 /* MiniStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniStore.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000102 /* MiniFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniFeed.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000103 /* MiniArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniArt.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000104 /* TienIch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TienIch.swift; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000105 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000109 /* MayAo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MayAo.entitlements; sourceTree = "<group>"; };
+		AA11BB22CC33DD4400000106 /* mini */ = {isa = PBXFileReference; name = mini; lastKnownFileType = folder; path = ../../www/mini; sourceTree = SOURCE_ROOT; };
+		AA11BB22CC33DD4400000107 /* axo.webp */ = {isa = PBXFileReference; name = axo.webp; lastKnownFileType = file; path = ../../www/img/nd/axo.webp; sourceTree = SOURCE_ROOT; };
+		AA11BB22CC33DD4400000108 /* TienIch.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TienIch.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA11BB22CC33DD4400000004 /* WebUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebUpdate.swift; sourceTree = "<group>"; };
 		AA11BB22CC33DD4400000006 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		AA11BB22CC33DD4400000002 /* NativePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativePlugin.swift; sourceTree = "<group>"; };
@@ -39,6 +80,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		AA11BB22CC33DD4400000141 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		504EC3011FED79650016851F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -55,6 +103,8 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				AA11BB22CC33DD4400000151 /* Shared */,
+				AA11BB22CC33DD4400000152 /* TienIch */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -63,6 +113,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				AA11BB22CC33DD4400000108 /* TienIch.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -86,6 +137,28 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		AA11BB22CC33DD4400000151 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				AA11BB22CC33DD4400000101 /* MiniStore.swift */,
+				AA11BB22CC33DD4400000102 /* MiniFeed.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		AA11BB22CC33DD4400000152 /* TienIch */ = {
+			isa = PBXGroup;
+			children = (
+				AA11BB22CC33DD4400000104 /* TienIch.swift */,
+				AA11BB22CC33DD4400000103 /* MiniArt.swift */,
+				AA11BB22CC33DD4400000106 /* mini */,
+				AA11BB22CC33DD4400000107 /* axo.webp */,
+				AA11BB22CC33DD4400000105 /* Info.plist */,
+				AA11BB22CC33DD4400000109 /* MayAo.entitlements */,
+			);
+			path = TienIch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -96,10 +169,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				AA11BB22CC33DD4400000132 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA11BB22CC33DD4400000133 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -108,6 +183,23 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AA11BB22CC33DD4400000140 /* TienIch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA11BB22CC33DD4400000160 /* Build configuration list for PBXNativeTarget "TienIch" */;
+			buildPhases = (
+				AA11BB22CC33DD4400000142 /* Sources */,
+				AA11BB22CC33DD4400000141 /* Frameworks */,
+				AA11BB22CC33DD4400000143 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TienIch;
+			productName = TienIch;
+			productReference = AA11BB22CC33DD4400000108 /* TienIch.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -121,6 +213,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					AA11BB22CC33DD4400000140 = {
+						CreatedOnToolsVersion = 16.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -142,6 +238,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				AA11BB22CC33DD4400000140 /* TienIch */,
 			);
 		};
 /* End PBXProject section */
@@ -160,6 +257,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA11BB22CC33DD4400000143 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA11BB22CC33DD4400000126 /* mini in Resources */,
+				AA11BB22CC33DD4400000127 /* axo.webp in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -172,10 +278,30 @@
 				AA11BB22CC33DD4400000001 /* NativePlugin.swift in Sources */,
 				AA11BB22CC33DD4400000003 /* WebUpdate.swift in Sources */,
 				AA11BB22CC33DD4400000005 /* AppLock.swift in Sources */,
+				AA11BB22CC33DD4400000121 /* MiniStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA11BB22CC33DD4400000142 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AA11BB22CC33DD4400000125 /* TienIch.swift in Sources */,
+				AA11BB22CC33DD4400000124 /* MiniArt.swift in Sources */,
+				AA11BB22CC33DD4400000123 /* MiniFeed.swift in Sources */,
+				AA11BB22CC33DD4400000122 /* MiniStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AA11BB22CC33DD4400000133 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA11BB22CC33DD4400000140 /* TienIch */;
+			targetProxy = AA11BB22CC33DD4400000131 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC30B1FED79650016851F /* Main.storyboard */ = {
@@ -311,6 +437,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = App/MayAo.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -333,6 +460,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = App/MayAo.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -344,6 +472,54 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.baonguyen.khoanhkhac;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AA11BB22CC33DD4400000161 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = TienIch/MayAo.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = TienIch/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baonguyen.khoanhkhac.tienich;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA11BB22CC33DD4400000162 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = TienIch/MayAo.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = TienIch/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.baonguyen.khoanhkhac.tienich;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -367,6 +543,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA11BB22CC33DD4400000160 /* Build configuration list for PBXNativeTarget "TienIch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AA11BB22CC33DD4400000161 /* Debug */,
+				AA11BB22CC33DD4400000162 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

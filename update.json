@@ -1,7 +1,7 @@
 {
  "build": 18,
  "minNative": 2,
- "notes": "Dưới bài của bạn bè giờ thả được cảm xúc (giữ lâu thì thả nhiều hơn), trả lời vào tin nhắn riêng, và lưu ảnh, video về máy.",
+ "notes": "thử tiện ích",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 58804,
-   "sha256": "b20043d3c197f186b759eb1a1525780268d3524972d189e9c9b928077b47568e"
+   "size": 64022,
+   "sha256": "c87eb5cca5dbb367c2dd883e8b0564b8fa781fb3adf925907c3bdee2cb23c561"
   },
   {
    "path": "css/effects.css",
@@ -560,13 +560,18 @@
   },
   {
    "path": "index.html",
-   "size": 44029,
-   "sha256": "fdc874c4f85f8d12b39d78ff950ed20df24953638213c8972cef397a3036e65e"
+   "size": 46606,
+   "sha256": "732ca9a680166aaddc9243d6e175b39cb027c7950048cd565396f6aa063afce0"
   },
   {
    "path": "js/app.js",
-   "size": 62210,
-   "sha256": "3ad3734e9e636c0918cf0285ef2b25dd6e86fd09f41c1338e820f43b4b27345c"
+   "size": 62842,
+   "sha256": "bb011557e828b9a3795a83213bf787dcb3e21daaad8e0e999d382874ada14902"
+  },
+  {
+   "path": "js/audience.js",
+   "size": 4470,
+   "sha256": "e393b6354f2a4b84b3a0296af905a3ddbd54f9301848aca89acde6bcc311f562"
   },
   {
    "path": "js/booth.js",
@@ -575,8 +580,8 @@
   },
   {
    "path": "js/bridge.js",
-   "size": 1442,
-   "sha256": "4becc0231b78f5d2770bab88a4e04e26037e49fa6d4df09778c8996cf68277f9"
+   "size": 1623,
+   "sha256": "4538dce4431d72624b51fbafc6a5a7d2e13c64796eaf960dbb71e9bb76a7e2cf"
   },
   {
    "path": "js/camera.js",
@@ -605,8 +610,8 @@
   },
   {
    "path": "js/feed.js",
-   "size": 31524,
-   "sha256": "437d9f2bf2367993fe663b52c70993fda96f73e46cc2d5a31c0ce4b100fef251"
+   "size": 32031,
+   "sha256": "357a4596d7f0773e6536a7fa77074c96fbbc587f4f3b35a3d757b0450f08884c"
   },
   {
    "path": "js/fonts.js",
@@ -620,8 +625,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 32029,
-   "sha256": "8f08b90c0452b2288ddbde1bbf54ffd10c45e189fd76db2d674e8dc8261315f3"
+   "size": 34981,
+   "sha256": "8d18050f64784cb179f729f46ed87c7cbfcfb65712c16551ab23a70fc8c913cf"
   },
   {
    "path": "js/lyrics.js",
@@ -632,6 +637,11 @@
    "path": "js/media.js",
    "size": 4635,
    "sha256": "99c77d60ff3828ac008c7d7cff4b91be20b13a472d978dc178e33abd4b7bfec7"
+  },
+  {
+   "path": "js/mini.js",
+   "size": 5569,
+   "sha256": "1fc04941f08fee244f24743ce2946f7de2c441a7f906783902ea5663fada0796"
   },
   {
    "path": "js/motion.js",
@@ -645,8 +655,8 @@
   },
   {
    "path": "js/people.js",
-   "size": 2082,
-   "sha256": "43cad1d50272da9b42c517214faa57417039ab0d2cb28721a868ea314f1f44e5"
+   "size": 2136,
+   "sha256": "8da1264448914f3c374ccdb4e27e7e390158d995684fb446e86d59d732b906e5"
   },
   {
    "path": "js/player.js",
@@ -702,6 +712,101 @@
    "path": "js/ui.js",
    "size": 7205,
    "sha256": "412291fda3e0c7c6d2e70a5682374c8264411c13cd4746ea57302f2742687ff0"
+  },
+  {
+   "path": "js/widget.js",
+   "size": 8134,
+   "sha256": "1d0e4efd0e139d88224732aa08fac22591489d2c9626b89a72404721271e1307"
+  },
+  {
+   "path": "mini/dau-n.webp",
+   "size": 15234,
+   "sha256": "72a601d0d78a3445332f40b3deb5ba2572b436ccaba7ec22dbcc3a682743394f"
+  },
+  {
+   "path": "mini/dau.webp",
+   "size": 66734,
+   "sha256": "9b2458a87bc6030e3c3d48bf01abfe8e33c1b42b058fbbaf5b3f56fe47907509"
+  },
+  {
+   "path": "mini/den-n.webp",
+   "size": 22208,
+   "sha256": "b603604b6e69672c8818d89387976d749abd2a19de78d47eb6dad8fd9e739ed6"
+  },
+  {
+   "path": "mini/den.webp",
+   "size": 121632,
+   "sha256": "b807e25383d3fefe2556576672c14e126aa6a97ab338db9639f01aa83caa0e95"
+  },
+  {
+   "path": "mini/khung.json",
+   "size": 1772,
+   "sha256": "f8f60ff4b434a23060623d81c0035f5d512b3bda192062893f107db7b2ed3581"
+  },
+  {
+   "path": "mini/mau.jpg",
+   "size": 19363,
+   "sha256": "2ec2f8b5368aaef183ddbd39fa578f6d9232b299fd8b85fd3ffa188c4e2c5c4f"
+  },
+  {
+   "path": "mini/may-n.webp",
+   "size": 12394,
+   "sha256": "4a40645b81fa7bd6a41dffa0f07bd8174bfdaf85bfee9656fea0c327d817cbb7"
+  },
+  {
+   "path": "mini/may.webp",
+   "size": 53158,
+   "sha256": "2dd68a3fba7677f2eb59b004a62b5debbca5da332642799a34ec9e8f997fe83e"
+  },
+  {
+   "path": "mini/meo-n.webp",
+   "size": 6394,
+   "sha256": "307048c1a058de34f180cf129d5d446d84e1427218a9afcfa114f98d0eddf235"
+  },
+  {
+   "path": "mini/meo.webp",
+   "size": 26338,
+   "sha256": "b1e627b68ee85c307aa0566f41240a5ea329f13c47316540b518346f3b62d349"
+  },
+  {
+   "path": "mini/no-n.webp",
+   "size": 13580,
+   "sha256": "9256e6185a062f65acf739e6c577f8e7b0f970334815793849854b7bcf4d31d7"
+  },
+  {
+   "path": "mini/no.webp",
+   "size": 62058,
+   "sha256": "0bc95c5e2644cf512bcd399f4ed0470f96cb234a51a40ce80716cc1305b567eb"
+  },
+  {
+   "path": "mini/polaroid-n.webp",
+   "size": 4548,
+   "sha256": "9df0b94164626059690effc0b9a16c683e597a9f1e04ca230cdc640c9aae49f4"
+  },
+  {
+   "path": "mini/polaroid.webp",
+   "size": 18892,
+   "sha256": "cbd2e0d5016fc0dda5d44ecbdc65037882b725577b256bea68aa136d5512764a"
+  },
+  {
+   "path": "mini/tet-n.webp",
+   "size": 17198,
+   "sha256": "80f4952468a3742d572634fe082c7457e88f26c62d92ad4d34550426d87d0615"
+  },
+  {
+   "path": "mini/tet.webp",
+   "size": 84614,
+   "sha256": "a98c2115b7c4ac94ac75992ce834e896e2fc383bb28550d3d2685c6872063750"
+  },
+  {
+   "path": "mini/thong-n.webp",
+   "size": 23832,
+   "sha256": "6c546165dea871710e87c84bad3b4607f9064cd5ea42896bf0294d2774bcd8bf"
+  },
+  {
+   "path": "mini/thong.webp",
+   "size": 119886,
+   "sha256": "fb95d526e312a21094236463fea3f9ef84674c1a0aee706d799692c60ea8afa1"
   },
   {
    "path": "vendor/LICENSE-webp.txt",

@@ -23,6 +23,7 @@ export function person(uid) {
     strangers.set(uid, entry);
     const mine = run, changed = () => { if (mine === run) peopleChanged(); };
     env.locket.userData(uid).then(async data => {
+      entry.picture = data.profile_picture_url || '';
       entry.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || 'Bạn Locket';
       changed();
       entry.avatar = await env.locket.image(data.profile_picture_url);

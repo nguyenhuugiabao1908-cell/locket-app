@@ -3,7 +3,7 @@ name: Build IPA
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, tien-ich]
     paths-ignore: [khoa-app.json, 'web/**', wrangler.jsonc, tools/web.mjs, tests/web.py, tests/web-upstream.mjs, '*.md']
 
 jobs:
@@ -22,6 +22,10 @@ jobs:
         run: |
           swiftc ios/App/App/WebUpdate.swift ios/App/App/AppLock.swift tests/update-test.swift -o /tmp/update-test
           /tmp/update-test
+      - name: Kiểm thử phần tiện ích tự lấy ảnh
+        run: |
+          swiftc -parse-as-library ios/App/Shared/MiniFeed.swift tests/tienich-test.swift -o /tmp/tienich-test
+          /tmp/tienich-test
       - name: Quay thử bằng WebKit rồi đọc lại bằng AVFoundation
         continue-on-error: true
         run: |
@@ -57,6 +61,7 @@ jobs:
         run: |
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          test -f Payload/App.app/PlugIns/TienIch.appex/TienIch && test -f Payload/App.app/PlugIns/TienIch.appex/mini/khung.json
           zip -qry KhoanhKhac-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +71,9 @@ jobs:
   thu-may-ao:
     name: Mở thử trên iPhone ảo
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
+    permissions:
+      contents: write # chỉ dùng để gửi ảnh thử ra nhánh tạm
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -98,6 +105,42 @@ jobs:
           sleep 12
           xcrun simctl io "$UDID" screenshot man-hinh-khoa.png
           /tmp/doc-chu man-hinh-khoa.png "bi khoa"
+          xcrun simctl terminate "$UDID" com.baonguyen.khoanhkhac
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Vẽ tiện ích với mọi khung
+        run: |
+          mkdir -p /tmp/tienich
+          swiftc -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios17.0-simulator \
+            ios/App/Shared/MiniFeed.swift ios/App/TienIch/MiniArt.swift tests/tienich-ve.swift -o /tmp/ve
+          xcrun simctl spawn "$UDID" /tmp/ve "$PWD/www" /tmp/tienich
+      - name: Thêm tiện ích ra màn hình chính như người dùng
+        if: github.ref_name == 'tien-ich' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        timeout-minutes: 18
+        run: |
+          gem list -i xcodeproj > /dev/null || sudo gem install xcodeproj --no-document
+          ruby tests/tienich-ui.rb /tmp/ui
+          # App đang giữ trạng thái khóa từ lần thử trên, nên gỡ ra cài lại.
+          xcrun simctl uninstall "$UDID" com.baonguyen.khoanhkhac
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/App.app
+          GOI=$(python3 - "${{ github.ref_name }}" <<'PY'
+          import base64, datetime, json, sys, time
+          raw = f'https://raw.githubusercontent.com/{"${{ github.repository }}"}/{sys.argv[1]}/www/mini/mau.jpg'
+          frame = next(f for f in json.load(open('www/mini/khung.json')) if f['id'] == 'meo')
+          at = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+          print(base64.b64encode(json.dumps({'v': 1, 'at': int(time.time() * 1000), 'uid': 'toi', 'seen': '2026-01-01T00:00:00.000Z', 'frame': frame, 'streak': {'count': 12, 'day': time.strftime('%Y%m%d')},
+            'people': {'an': ['Nguyệt Anh', raw]}, 'posts': [{'id': 'a', 'user': 'an', 'at': at, 'photo': raw, 'caption': {'text': 'Nữa rùi đóo', 'icon': '', 'colors': [], 'color': '#FFFFFF'}}]}).encode()).decode())
+          PY
+          )
+          TEST_RUNNER_GOI="$GOI" xcodebuild test -project /tmp/ui/ThuTienIch.xcodeproj -scheme ThuTienIch -destination "id=$UDID" -derivedDataPath /tmp/ui/build \
+            > /tmp/tienich/ui.log 2>&1; grep -E "THU |error:|TEST " /tmp/tienich/ui.log | tail -40
+          xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate 'process == "TienIch" OR (process == "chronod" AND eventMessage CONTAINS "khoanhkhac")' 2>/dev/null | tail -60 > /tmp/tienich/chronod.txt || true
+      - name: Gửi ảnh thử ra nhánh tạm
+        if: always() && github.ref_name == 'tien-ich'
+        run: |
+          cp man-hinh*.png /tmp/tienich/ 2>/dev/null || true
+          cd /tmp/tienich && git init -q -b anh-thu . && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm "Ảnh thử" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" anh-thu
       - uses: actions/upload-artifact@v4
         if: always()
         with:
