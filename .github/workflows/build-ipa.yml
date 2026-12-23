@@ -29,6 +29,17 @@ jobs:
           sleep 1
           swiftc tests/webkit-quay.swift -o /tmp/quay
           /tmp/quay
+      - name: Vẽ 8 khung caption bằng WebKit
+        continue-on-error: true
+        run: |
+          swiftc tests/webkit-khung.swift -o /tmp/khung
+          /tmp/khung khung-webkit.jpg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: khung-webkit
+          path: khung-webkit.jpg
+          if-no-files-found: ignore
       - name: Build
         run: |
           set -o pipefail
