@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, master]
-    paths-ignore: [khoa-app.json, 'web/**', wrangler.jsonc, tools/web.mjs, 'tests/web*', '*.md']
+    paths-ignore: [khoa-app.json, 'web/**', wrangler.jsonc, tools/web.mjs, tests/web.py, tests/web-upstream.mjs, '*.md']
 
 jobs:
   ipa:
