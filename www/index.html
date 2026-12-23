@@ -76,13 +76,15 @@
     <video id="camera" autoplay playsinline muted></video>
     <div class="camera-off" id="cameraOff" hidden><p id="cameraMessage"></p><button class="soft" id="cameraRetry">Thử lại</button></div>
     <button class="chip left" id="timerButton" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="timerLabel">Tắt</span></button>
+    <div class="modes" id="modes" role="tablist" aria-label="Chụp hay quay"><button type="button" role="tab" data-mode="photo" aria-selected="true">Chụp</button><button type="button" role="tab" data-mode="video" aria-selected="false">Quay</button></div>
+    <div class="chip record-chip" id="recordChip" role="status" hidden><i></i><span id="recordTime">0:00</span></div>
     <div class="countdown" id="countdown" hidden></div>
     <div class="zoom-bar" id="zoomBar" role="group" aria-label="Zoom"></div>
     <div class="flash" id="flash" hidden></div>
   </div>
   <div class="shutter-row">
     <button class="side" id="pickImage" aria-label="Chọn ảnh"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Ảnh</small></button>
-    <button class="side" id="pickVideo" aria-label="Chọn hoặc quay video"><span class="tile"><svg><use href="#i-video"/></svg></span><small>Video</small></button>
+    <button class="side" id="pickVideo" aria-label="Chọn video từ máy"><span class="tile"><svg><use href="#i-video"/></svg></span><small>Video</small></button>
     <button class="shutter" id="shutter" aria-label="Chụp"><i></i></button>
     <button class="side" id="boothOpen" aria-label="PhotoBooth"><span class="tile"><svg><use href="#i-booth"/></svg></span><small>Booth</small></button>
     <button class="side" id="flip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>

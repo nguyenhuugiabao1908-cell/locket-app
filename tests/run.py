@@ -1,6 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import nhac
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import nhac, quay
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -25,7 +25,7 @@ async def main():
     errors=[]
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
-        ctx=await b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,permissions=['camera'])
+        ctx=await b.new_context(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,permissions=['camera','microphone'])
         await ctx.add_init_script(path=f'{ROOT}/tests/mock.js')
         page=await ctx.new_page()
         page.on('pageerror',lambda e:errors.append(str(e)))
@@ -67,6 +67,7 @@ async def main():
         check(a['levels']=='0.5,1,2,3' and a['low']==.5 and 't 0.5' in a['log'] and a['log'][-1]=='t 2' and a['view']==1,f'camera ghép: zoom bằng ống kính thật {a["log"]}')
         check(b2['levels']=='0.5,1,2,3' and b2['low']==.5 and b2['log'][-2:]==['mở u','mở w'] and abs(b2['view']-.5)<.01,f'ống siêu rộng rời: đổi ống kính khi 0.5x {b2["log"]}')
         check(c1['levels']=='1,2,3' and c1['low']==1,'máy không có góc rộng thì không hiện 0.5')
+        await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
         await page.click('[data-menu=friends]'); await shot('friends')

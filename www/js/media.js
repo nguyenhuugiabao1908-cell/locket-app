@@ -70,8 +70,16 @@ export function loadVideo(blob) {
     };
     video.onloadedmetadata = () => {
       if (!video.videoWidth || !(video.duration > 0)) return fail();
-      clearTimeout(timer);
-      resolve({ element: video, width: video.videoWidth, height: video.videoHeight });
+      const done = () => {
+        clearTimeout(timer);
+        video.ondurationchange = null;
+        resolve({ element: video, width: video.videoWidth, height: video.videoHeight });
+      };
+      if (Number.isFinite(video.duration)) return done();
+      // Video vừa quay trên Chrome chưa ghi độ dài: tua thật xa để trình duyệt tự tính.
+      video.ondurationchange = () => { if (Number.isFinite(video.duration)) { video.currentTime = 0; done(); } };
+      setTimeout(() => { if (video.ondurationchange) { video.currentTime = 0; done(); } }, 3000);
+      video.currentTime = 1e7;
     };
     video.onerror = fail;
     video.src = URL.createObjectURL(blob);

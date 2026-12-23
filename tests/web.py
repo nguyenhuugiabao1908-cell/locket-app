@@ -3,7 +3,7 @@ Cần chạy trước: node tests/web-upstream.mjs 9401
 và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TEST_LOCK_FILE:http://127.0.0.1:9401/_khoa --var ADMIN_PASSWORD:quan-tri-thu"""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import nhac, run
+sys.path.insert(0,str(Path(__file__).parent)); import nhac, quay, run
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -20,7 +20,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])
         opt=dict(viewport={'width':393,'height':852},device_scale_factor=2,is_mobile=True,has_touch=True,user_agent=IPHONE)
-        ctx=await b.new_context(**opt,permissions=['camera']); page=await ctx.new_page(); page.set_default_timeout(20000)
+        ctx=await b.new_context(**opt,permissions=['camera','microphone']); page=await ctx.new_page(); page.set_default_timeout(20000)
         page.on('pageerror',lambda e:errors.append(str(e))); page.on('console',lambda x: x.type in('error','warning') and 'Failed to load resource' not in x.text and errors.append(x.text))
         async def shot(n,pg=None): await (pg or page).wait_for_timeout(400); await (pg or page).screenshot(path=f'/tmp/shot-{n}.png')
         async def press(t): await page.click(f'#modalActions button:has-text("{t}")')
@@ -43,6 +43,9 @@ async def main():
         # video có tiếng, cắt vuông
         await page.set_input_files('#videoInput',TMP+'/quay.mp4'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
         v=probe(sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]); check(v['w']==v['h']==720 and v['audio']=='aac' and abs(v['sec']-6)<.2 and v['size']<=6291455 and not any('location' in k for k in v['tags']),f"cắt nén video có tiếng: {v['w']}px, {v['audio']}, {v['size']/1e6:.1f} MB, bỏ vị trí"); await press('Tuyệt vời')
+        # quay ngay trên web rồi đăng
+        await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await quay.hold(page,3200); await page.mouse.up(); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
+        v=probe(sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]); check(v['codec']=='h264' and v['w']==v['h']==1080 and 2.3<v['sec']<3.6 and v['frames']/v['sec']>10,f"quay rồi đăng: {v['w']}px, {v['sec']:.1f} giây, {v['frames']/v['sec']:.0f} hình/giây"); await press('Tuyệt vời')
         up('_flags',{'rejects':True}); await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Ôi, chưa gửi được rồi!'); await press('Đóng'); up('_flags',{'rejects':False}); await page.click('#editorClose')
         # cập nhật
         await page.click('#menuOpen'); await page.click('[data-menu=update]'); await title('Đang là bản mới nhất'); check(True,'kiểm tra cập nhật'); await press('Đóng')
@@ -50,8 +53,8 @@ async def main():
         actx=await b.new_context(**opt); a=await actx.new_page(); a.on('pageerror',lambda e:errors.append('admin '+str(e))); a.on('console',lambda x: x.type=='error' and 'Failed to load' not in x.text and errors.append('admin '+x.text))
         await a.goto(URL+'/admin'); await a.wait_for_selector('#login:not([hidden])'); await a.fill('#password','sai'); await a.click('#login button'); await a.wait_for_function('()=>document.getElementById("notice").textContent.includes("không đúng")'); await shot('web-admin-login',a)
         await a.fill('#password','quan-tri-thu'); await a.click('#login button'); await a.wait_for_selector('.person'); await shot('web-admin',a)
-        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='4' and await a.locator('.post').count()==4,'quản trị thấy ai đã đăng, email được che bớt')
-        o=[await x.text_content() for x in await a.locator('.post').all()]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'tất cả bạn bè' in o[2] and 'Ảnh' in o[3] and 'chỉ mình họ' in o[3],'từng lượt: loại, người nhận, kết quả')
+        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='5' and await a.locator('.post').count()==5,'quản trị thấy ai đã đăng, email được che bớt')
+        o=[await x.text_content() for x in await a.locator('.post').all()]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'tất cả bạn bè' in o[3] and 'Ảnh' in o[4] and 'chỉ mình họ' in o[4],'từng lượt: loại, người nhận, kết quả')
         d=await a.evaluate('fetch("/api/admin/posts?before=0&uid=").then(r=>r.text())'); check('Chào từ' not in d and 'Con Mèo' not in d and 'locket-img' not in d,'nhật ký không có caption hay đường dẫn ảnh')
         await a.click('.person'); await a.wait_for_function('()=>document.getElementById("postsTitle").textContent==="Bài của Bảo Nguyễn"')
         # khóa

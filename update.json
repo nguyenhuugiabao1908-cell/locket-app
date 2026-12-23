@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 43939,
-   "sha256": "b5c68aeb30c2158571b88881d1ff04788a40f3f061bd0b18f63147cd4ec76ed9"
+   "size": 45388,
+   "sha256": "67461d531e579bb74fac3d05e4a867377bf9a88090f8f31a1ce5fd650b82702e"
   },
   {
    "path": "css/effects.css",
@@ -460,13 +460,13 @@
   },
   {
    "path": "index.html",
-   "size": 38244,
-   "sha256": "24b76438709d55e2a620d2ed59260425b8b414e32cfee59f08609fe97afef515"
+   "size": 38618,
+   "sha256": "d7715cde747d4fce5916a7bffe26c3759fcfb3206ee3fd5da21414514f626fa7"
   },
   {
    "path": "js/app.js",
-   "size": 50523,
-   "sha256": "eb6a686f08b7b7cf8c3c50988114009bc07bbdff6be1695866252dcf542deedc"
+   "size": 54861,
+   "sha256": "f85224d7abfec622e0162a02bbfe3b4a6e20f9096b497be82223d914f5af4ddd"
   },
   {
    "path": "js/booth.js",
@@ -515,8 +515,8 @@
   },
   {
    "path": "js/media.js",
-   "size": 4147,
-   "sha256": "098ea7363cab6421e7e2049215193303ceecfe1efe6e1398927e67194b333440"
+   "size": 4635,
+   "sha256": "99c77d60ff3828ac008c7d7cff4b91be20b13a472d978dc178e33abd4b7bfec7"
   },
   {
    "path": "js/motion.js",
@@ -542,6 +542,11 @@
    "path": "js/publish.js",
    "size": 3381,
    "sha256": "e09f3e4b1c7c165c5fd5647b6f2eb63550cf33a216c6678e996f50033ba80e01"
+  },
+  {
+   "path": "js/record.js",
+   "size": 4096,
+   "sha256": "12424d0c2cc7e7ed1f82e0e3ed81d686acbc9fc4c936a3ba63ac762cd0d86be0"
   },
   {
    "path": "js/store.js",

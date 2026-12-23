@@ -1,6 +1,7 @@
 import { Locket, LocketError } from './locket.js';
 import { $, el, show, openSheet, closeSheets, toast, ask, modalState, burst, calm, wait, setRange, countdown, flashOver, stickerImage, dayOf, clock } from './ui.js';
 import { createCamera, zoomBar } from './camera.js';
+import { createRecorder, canRecord, LONGEST } from './record.js';
 import { flight } from './publish.js';
 import { initTheme } from './theme.js';
 import { loadImage, loadVideo, cropRect, cropToCanvas, canvasOf, encodeWebp } from './media.js';
@@ -225,7 +226,97 @@ async function capture() {
   openEditor({ kind: 'image', media });
 }
 
-$('shutter').onclick = capture;
+/* ---------- Quay video ---------- */
+const recorder = createRecorder($('camera'), camera);
+let mode = 'photo';      // 'photo' | 'video'
+let filming = null;      // { held, ending }: lượt quay hiện tại, kể cả lúc đang chuẩn bị
+let holdTimer = 0, skipClick = false;
+
+function paintMode() {
+  const recording = Boolean(filming?.on);
+  $('home').classList.toggle('video-mode', mode === 'video' || Boolean(filming));
+  $('home').classList.toggle('recording', recording);
+  for (const button of $('modes').children) button.setAttribute('aria-selected', String(button.dataset.mode === mode));
+  $('shutter').setAttribute('aria-label', recording ? 'Dừng quay' : mode === 'video' ? 'Quay' : 'Chụp, giữ để quay');
+  $('recordChip').hidden = !recording;
+}
+$('modes').onclick = event => {
+  const next = event.target.closest('[data-mode]')?.dataset.mode;
+  if (!next || filming || counting) return;
+  mode = next;
+  paintMode();
+};
+
+async function film(held = false) {
+  if (filming || counting) return;
+  if (!canRecord()) return toast('Máy này chưa quay được trong app. Bấm Video để dùng video có sẵn.');
+  if (!camera.ready) return toast('Camera chưa sẵn sàng.');
+  const job = filming = { held, ending: false, on: false };
+  const giveUp = () => { filming = null; paintMode(); };
+  if (!held && timerSeconds) {
+    const token = camera.token;
+    counting = true;
+    await countdown($('countdown'), timerSeconds, () => token === camera.token && !job.ending);
+    counting = false;
+    if (token !== camera.token || job.ending) return giveUp();
+  }
+  const asked = performance.now();
+  const mic = await recorder.microphone();
+  if (job.ending || !camera.ready || $('home').hidden) { // thả tay khi máy còn đang hỏi quyền micro
+    mic?.getTracks().forEach(track => track.stop());
+    if (performance.now() - asked > 900) toast(mic ? 'Đã bật micro. Giờ giữ nút để quay nhé.' : 'Chưa có quyền micro, video sẽ không có tiếng.');
+    return giveUp();
+  }
+  if (!mic) toast('Chưa có quyền micro, video sẽ không có tiếng.');
+  try { await recorder.start(mic); } catch (_) { toast('Chưa quay được. Thử lại nhé.'); return giveUp(); }
+  job.on = true;
+  paintMode();
+  const tick = () => {
+    if (filming !== job || !recorder.active) return;
+    const seconds = recorder.seconds;
+    $('recordTime').textContent = `${minutes(Math.floor(seconds))} / ${minutes(LONGEST)}`;
+    $('shutter').style.setProperty('--done', Math.min(1, seconds / LONGEST));
+    if (seconds >= LONGEST || job.ending) return void endFilm();
+    requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function endFilm() {
+  const job = filming;
+  if (!job) return;
+  job.ending = true;
+  if (!job.on || job.closing) return; // chưa kịp quay thì film() tự dọn
+  job.closing = true;
+  const clip = await recorder.stop();
+  filming = null;
+  $('shutter').style.removeProperty('--done');
+  paintMode();
+  if (!clip?.blob.size || clip.seconds < 0.7) return toast('Ngắn quá, giữ lâu hơn một chút nhé.');
+  $('polaroid').className = 'polaroid blank';
+  modalState({ stage: 'photo', tone: 'working', title: 'Đang mở video…', text: 'Một chút thôi nhé ✨' });
+  try {
+    const media = await loadVideo(clip.blob);
+    $('modal').hidden = true;
+    openEditor({ kind: 'video', blob: clip.blob, media });
+  } catch (error) {
+    await ask({ sticker: 'mua', around: ['sao', 'may'], tone: 'error', title: 'Không mở được video vừa quay', text: error.message, actions: [['Đóng', true, 'primary']] });
+  }
+}
+
+$('shutter').addEventListener('pointerdown', event => {
+  skipClick = false;
+  if (mode !== 'photo' || filming || counting || event.button) return;
+  $('shutter').setPointerCapture(event.pointerId);
+  holdTimer = setTimeout(() => { skipClick = true; film(true); }, 320);
+});
+for (const name of ['pointerup', 'pointercancel']) $('shutter').addEventListener(name, () => { clearTimeout(holdTimer); if (filming?.held) endFilm(); });
+$('shutter').addEventListener('contextmenu', event => event.preventDefault());
+$('shutter').onclick = () => {
+  if (skipClick) { skipClick = false; return; }
+  if (filming) return void endFilm();
+  if (mode === 'video') film(); else capture();
+};
 $('flip').onclick = () => camera.flip();
 $('cameraRetry').onclick = startCamera;
 $('timerButton').onclick = () => {
@@ -234,7 +325,7 @@ $('timerButton').onclick = () => {
 };
 document.addEventListener('visibilitychange', () => {
   const home = !$('home').hidden;
-  if (document.hidden) { stopCamera(); draft?.media.element.pause?.(); }
+  if (document.hidden) { if (filming) endFilm(); stopCamera(); draft?.media.element.pause?.(); }
   else if (home) startCamera();
   else if (draft?.kind === 'video') draft.media.element.play().catch(() => {});
 });
@@ -244,6 +335,7 @@ function enterHome(reload = true) {
   discardDraft();
   show('home');
   paintHistoryCount();
+  paintMode();
   startCamera();
   if (reload) { account = emptyAccount(); loadAccount(); startChat(); }
 }

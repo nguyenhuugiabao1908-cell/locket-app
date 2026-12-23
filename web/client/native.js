@@ -1,5 +1,6 @@
 // Bản web của phần native: cùng tên hàm với NativePlugin.swift, nên giao diện dùng chung không cần biết đang chạy ở đâu.
 import { watchLock, showLock } from './lock.js';
+import { toast } from './ui.js';
 
 const HASH = '__HASH__', BUILD = Number('__BUILD__');
 const encode = value => btoa(String.fromCharCode(...new TextEncoder().encode(value)));
@@ -122,8 +123,8 @@ async function writerFinish({ id }) {
 
 async function cropVideo({ id, zoom = 1, x = 0.5, y = 0.5, maxBytes, onProgress }) {
   if (typeof VideoEncoder === 'undefined') throw new Error(NEED);
-  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, CanvasSink, MP4, QTFF, canEncodeAudio } = await video();
-  const open = blob => new Input({ source: new BlobSource(blob), formats: [MP4, QTFF] });
+  const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, CanvasSink, MP4, QTFF, WEBM, canEncodeAudio } = await video();
+  const open = blob => new Input({ source: new BlobSource(blob), formats: [MP4, QTFF, WEBM] });
   stayAwake(true);
   const input = open(files.get(id));
   try {
@@ -135,7 +136,9 @@ async function cropVideo({ id, zoom = 1, x = 0.5, y = 0.5, maxBytes, onProgress 
     const side = Math.min(width, height) / Math.max(1, Math.min(4, zoom));
     const left = Math.max(0, Math.min(width - side, x * width - side / 2)), top = Math.max(0, Math.min(height - side, y * height - side / 2));
     const aac = sound && await sound.getCodec() === 'aac';
-    const voice = sound ? (aac ? (await sound.computePacketStats(200)).averageBitrate : 96_000) : 0;
+    const silent = sound && !aac && !await canEncodeAudio('aac').catch(() => false);
+    if (silent) toast('Trình duyệt này không giữ được tiếng, video sẽ đăng không có tiếng.');
+    const voice = silent ? 0 : sound ? (aac ? (await sound.computePacketStats(200)).averageBitrate : 96_000) : 0;
     let bitrate = Math.min(6_000_000, maxBytes * 8 * 0.92 / duration - voice);
     if (bitrate < 120_000) throw new Error('Video quá dài để nén dưới 6 MB. Hãy cắt ngắn trước.');
 
@@ -147,7 +150,7 @@ async function cropVideo({ id, zoom = 1, x = 0.5, y = 0.5, maxBytes, onProgress 
       const job = await Conversion.init({
         input, output, tracks: 'primary', showWarnings: false, tags: {}, // không giữ vị trí hay tên máy có trong tệp gốc
         video: { crop: { left: Math.round(left), top: Math.round(top), width: Math.floor(side), height: Math.floor(side) }, width: target, height: target, fit: 'fill', codec: 'avc', bitrate: Math.round(bitrate), keyFrameInterval: 3, forceTranscode: true, ...(rate > 31 && { frameRate: 30 }) },
-        audio: aac ? {} : { codec: 'aac', bitrate: 96_000, discard: !await canEncodeAudio('aac').catch(() => false) },
+        audio: aac ? {} : { codec: 'aac', bitrate: 96_000, discard: silent },
       });
       if (!job.isValid) throw new Error('Trình duyệt này không đọc được video. Thử quay lại bằng định dạng khác.');
       if (onProgress) job.onProgress = value => onProgress(value);

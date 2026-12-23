@@ -434,3 +434,19 @@ body.typing .chat-quick{display:none}
 .tap-box{display:grid;align-content:center;gap:12px;min-height:180px;margin:10px 0 14px;padding:18px;border-radius:26px;text-align:center;background:linear-gradient(140deg,rgb(var(--a-rgb)/.3),rgb(var(--b-rgb)/.16));border:1px solid rgb(255 255 255/.16)}
 .tap-box p{font-size:22px;font-weight:800;line-height:1.35;white-space:pre-line}.tap-box p.ready{font-size:16px;font-weight:650;color:var(--muted)}.tap-box small{color:var(--muted);font-size:13.5px;white-space:pre-line}
 .tap-go{width:168px;height:168px;margin:0 auto 18px;display:block;border-radius:50%;font-size:18px;font-weight:800;color:var(--on);background:var(--accent);box-shadow:var(--glow),0 0 0 10px rgb(var(--a-rgb)/.2),0 0 0 22px rgb(var(--a-rgb)/.1)}
+
+/* Quay video */
+.modes{position:absolute;top:16px;right:16px;display:flex;gap:2px;padding:3px;border-radius:99px;background:#1118;border:1px solid #fff3;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.modes button{min-height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:700;color:#fffc}
+.modes button[aria-selected=true]{color:var(--on);background:var(--accent)}
+.shutter{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:none}
+.shutter i{transition:inset .2s,border-radius .2s,background .2s}
+.video-mode .shutter i{background:radial-gradient(circle at 35% 28%,#ff8aa0,#ff3b5c 60%)}
+.recording .shutter{background:conic-gradient(#ff3b5c calc(var(--done,0)*1turn),rgb(255 255 255/.28) 0);animation:rec-glow 1.4s ease-in-out infinite}
+.recording .shutter i{inset:29px;border-radius:9px}
+@keyframes rec-glow{50%{box-shadow:0 0 44px #ff3b5caa,0 10px 26px #0006}}
+.record-chip{left:50%;transform:translateX(-50%);font-variant-numeric:tabular-nums}.record-chip[hidden]{display:none}
+.record-chip i{width:9px;height:9px;border-radius:50%;background:#ff3b5c;animation:rec-dot 1s steps(2,jump-none) infinite}
+@keyframes rec-dot{to{opacity:.25}}
+.recording .modes,.recording #timerButton,.recording .topbar,.recording .dock,.recording .side:not(#flip){visibility:hidden}
+.recording-canvas{position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
