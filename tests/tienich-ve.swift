@@ -10,13 +10,14 @@ struct Draw {
         let rows = try! JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("mini/khung.json"))) as! [[String: Any]]
         let photo = MiniArt.shrink(try! Data(contentsOf: root.appendingPathComponent("mini/mau.jpg")), to: 1062)!
         let sticker = MiniArt.shrink(try! Data(contentsOf: root.appendingPathComponent("img/nd/axo.webp")), to: 320)
-        let captions = [MiniCaption(text: "Cà phê sáng với mấy bà bạn", icon: "🌸", colors: ["#FF9A9E", "#F6416C"]), MiniCaption(text: "Nữa rùi đóo", icon: "🚂"), MiniCaption(text: "31°C", icon: "⛅", colors: ["#56CCF2", "#2F80ED"]), nil]
+        let long = MiniCaption(text: "Cà phê sáng với mấy bà bạn", icon: "🌸", colors: ["#FF9A9E", "#F6416C"]), short = MiniCaption(text: "Nữa rùi đóo", icon: "🚂")
+        let captions = [[long, short, short, short, MiniCaption(text: "31°C", icon: "⛅", colors: ["#56CCF2", "#2F80ED"]), short, short, nil, short], [long, short, long, nil]]
         var tiles: [UIImage] = []
         for tall in [false, true] {
             let size = tall ? CGSize(width: 338, height: 354) : CGSize(width: 158, height: 158), art = MiniArt(size: size, scale: 3, tall: tall)
             for (i, row) in ([[:]] + rows).enumerated() {
                 var state = MiniState()
-                state.post = MiniPost(id: "a", user: "b", at: Date(), photo: URL(string: "https://locket.cam")!, caption: captions[i % 4])
+                state.post = MiniPost(id: "a", user: "b", at: Date(), photo: URL(string: "https://locket.cam")!, caption: captions[tall ? 1 : 0][i % (tall ? 4 : 9)])
                 state.name = "Nguyệt Anh"; state.streak = i * 7 + 1; state.postedToday = i % 2 > 0; state.unseen = i
                 var cover: UIImage?
                 if let id = row["id"] as? String {
