@@ -134,7 +134,7 @@ const cookie = (value, age) => `kk_admin=${value}; Path=/api/admin; Max-Age=${ag
 async function admin(request, env, path) {
   const ip = request.headers.get('cf-connecting-ip') || 'local';
   const password = env.ADMIN_PASSWORD || '';
-  if (password.length < 8) return fail('Chưa đặt mật khẩu quản trị. Vào Cloudflare → khoanh-khac → Settings → Variables and Secrets, thêm Secret tên ADMIN_PASSWORD (ít nhất 8 ký tự).', 503);
+  if (password.length < 8) return fail('Chưa đặt mật khẩu quản trị. Vào Cloudflare → baobao5 → Settings → Variables and Secrets, thêm Secret tên ADMIN_PASSWORD (ít nhất 8 ký tự).', 503);
   const store = book(env);
   if (path === 'login' && request.method === 'POST') {
     if (!await store.mayTry(ip)) return fail('Sai quá nhiều lần. Chờ 10 phút rồi thử lại.', 429);

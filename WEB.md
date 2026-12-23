@@ -6,9 +6,9 @@ Cùng giao diện với app, chạy trên trình duyệt và thêm được vào
 
 1. Vào <https://dash.cloudflare.com>, đăng nhập hoặc tạo tài khoản miễn phí.
 2. Mở **Workers & Pages** → **Create application** → **GitHub**, cho phép Cloudflare đọc repo `locket-app` rồi chọn repo đó.
-3. Tên project phải đúng là `khoanh-khac`. Các ô lệnh để nguyên mặc định. Bấm **Save and Deploy**.
-4. Mở project `khoanh-khac` → **Settings** → **Variables and Secrets** → **Add**: loại **Secret**, tên `ADMIN_PASSWORD`, giá trị là mật khẩu quản trị bạn tự đặt (ít nhất 8 ký tự) → **Deploy**.
-5. Link trang có dạng `https://khoanh-khac.<tên của bạn>.workers.dev`. Trang quản trị ở `/admin`.
+3. Tên project phải đúng là `baobao5`. Các ô lệnh để nguyên mặc định. Bấm **Save and Deploy**.
+4. Mở project `baobao5` → **Settings** → **Variables and Secrets** → **Add**: loại **Secret**, tên `ADMIN_PASSWORD`, giá trị là mật khẩu quản trị bạn tự đặt (ít nhất 8 ký tự) → **Deploy**.
+5. Link trang có dạng `https://baobao5.<tên của bạn>.workers.dev`. Trang quản trị ở `/admin`.
 
 Từ đó, mỗi lần code trên GitHub đổi thì trang tự cập nhật.
 

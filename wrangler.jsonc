@@ -1,6 +1,6 @@
 {
   // Bản web chạy trên Cloudflare Workers. Cách bật: xem WEB.md
-  "name": "khoanh-khac",
+  "name": "baobao5",
   "main": "web/worker.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
