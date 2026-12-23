@@ -1,5 +1,6 @@
 """Kiểm tra tab Khung: khung có hình cho caption, đứng yên và chuyển động. Dùng chung cho run.py và web.py."""
-import base64, io, json
+import base64, io, json, re, sys
+from pathlib import Path
 from PIL import Image, ImageChops
 FRAMES=['thong','den','qua','cau','lixi','cuon','meo','may']
 INK='''()=>{const o=window.__muc||=Object.assign(document.createElement('canvas'),{width:1080,height:1080}),x2=o.getContext('2d',{willReadFrequently:true});x2.clearRect(0,0,1080,1080);x2.drawImage(document.getElementById('pillCanvas'),0,0);const d=x2.getImageData(0,0,1080,1080).data;let l=1080,t=1080,r=-1,b=-1,sum=0;
@@ -47,3 +48,20 @@ async def run(page,m,shot,check,press,wait_title):
     # về mặc định: trả lại màu cũ, caption lại do Locket hiện
     await page.click('[data-tab=text]'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('[data-tab=frame]'); await pick(page,''); await page.wait_for_timeout(200); check(await colors()==look and await page.get_attribute('#fonts [data-font=""]','aria-pressed')=='true','bỏ khung thì trả lại màu và phông cũ')
     await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); post=await sent(); check(post['overlays'] and post['overlays'][0]['data']['text']=='Đi chơi cuối tuần' and 'video_url' not in post,'caption mặc định vẫn gửi như cũ'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
+
+async def sample():
+    """Vẽ bản mẫu tests/khung-mau.jpg bằng Chromium, từ đúng đoạn mã mà tests/webkit-khung.swift chạy trên WebKit."""
+    import subprocess, time
+    from playwright.async_api import async_playwright
+    here=Path(__file__).resolve().parent; js=re.search(r'let script = """\n(.*?)\n"""',(here/'webkit-khung.swift').read_text(encoding='utf-8'),re.S).group(1)
+    server=subprocess.Popen([sys.executable,'-m','http.server','8798','--bind','127.0.0.1','-d',str(here.parent/'www')],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); page=await b.new_page(); await page.goto('http://127.0.0.1:8798/version.json')
+            old=here/'khung-mau.jpg'; r=await page.evaluate('async sample=>{'+js+'}',base64.b64encode(old.read_bytes()).decode() if old.exists() else ''); await b.close()
+    finally: server.terminate()
+    print('mili giây mỗi hình:',r['cost'],'\nkhông hiện:',r['blank'] or 'không có','\nchênh với bản mẫu cũ:',r['far'] or 'chưa có')
+    Image.open(io.BytesIO(base64.b64decode(r['image']))).resize((1090,760),Image.LANCZOS).save(old,quality=86)
+
+if __name__=='__main__':
+    import asyncio; asyncio.run(sample())
