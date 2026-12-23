@@ -19,6 +19,7 @@ await until('thẻ bài mới nhất', () => document.querySelectorAll('#peekSho
 // Hai màn phải trượt dần: ghi lại vị trí theo từng nhịp vẽ. Máy bật "giảm chuyển động" thì app chủ ý chuyển ngay, nên giả như không bật để thử được.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, real = window.matchMedia.bind(window);
 window.matchMedia = query => (query.includes('reduced-motion') ? { matches: false } : real(query));
+for (const sheet of document.styleSheets) for (let i = sheet.cssRules.length - 1; i >= 0; i--) if ((sheet.cssRules[i].media?.mediaText || '').includes('reduced-motion')) sheet.deleteRule(i);
 const slide = [], started = performance.now(), both = [];
 $('feedOpen').click();
 while (performance.now() - started < 430) { const y = new DOMMatrix(getComputedStyle($('feed')).transform).m42; if (slide.at(-1) !== y) slide.push(y); both.push(!$('home').hidden && !$('feed').hidden); await new Promise(done => { const timer = setTimeout(done, 40); requestAnimationFrame(() => { clearTimeout(timer); done(); }); }); }
