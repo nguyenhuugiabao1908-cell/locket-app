@@ -1,7 +1,7 @@
 {
- "build": 11,
+ "build": 12,
  "minNative": 2,
- "notes": "Zoom 0.5x và 2x, hiệu ứng xếp lưới, lịch sử mới có xóa từng lượt, thêm sticker",
+ "notes": "Tab Nhạc: chọn đoạn lời chạy theo nhịp cạnh đĩa xoay in ảnh của bạn, dài tới 60 giây",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -125,8 +125,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 37673,
-   "sha256": "83f911621581f7f46392d80378c020d0e877c388d218312ca8aea1e426579a7e"
+   "size": 43939,
+   "sha256": "b5c68aeb30c2158571b88881d1ff04788a40f3f061bd0b18f63147cd4ec76ed9"
   },
   {
    "path": "css/effects.css",
@@ -460,13 +460,13 @@
   },
   {
    "path": "index.html",
-   "size": 33921,
-   "sha256": "36d81c9e1e0399491cc6bdea5dfe8edd495f7b7861074b10047914dbf6d287d3"
+   "size": 38244,
+   "sha256": "24b76438709d55e2a620d2ed59260425b8b414e32cfee59f08609fe97afef515"
   },
   {
    "path": "js/app.js",
-   "size": 46113,
-   "sha256": "1ef3d7ffd900abe63dd8b8b6e417e48da5cb28a6d4285acf8358c0f7b4250c5c"
+   "size": 50015,
+   "sha256": "54068a88ca50d163d16e92478b16f4ed7a1fcf57089b374f2cef88c0f9d2af42"
   },
   {
    "path": "js/booth.js",
@@ -509,14 +509,29 @@
    "sha256": "ad98230039ebc5c89ad12a820d8d8bc75f2f7fd2b0dca679ec6de07469cd2903"
   },
   {
+   "path": "js/lyrics.js",
+   "size": 5666,
+   "sha256": "5e233df40956d35a2d072b0eb2143d60f3045e4f33541a247d8e755e2fa8b722"
+  },
+  {
    "path": "js/media.js",
    "size": 4147,
    "sha256": "098ea7363cab6421e7e2049215193303ceecfe1efe6e1398927e67194b333440"
   },
   {
    "path": "js/motion.js",
-   "size": 13695,
-   "sha256": "5059daed03681968cb1f798e59e18d94bd1744165cfa05ac99fb7368da879189"
+   "size": 14324,
+   "sha256": "816b5627ff56f52db930c68d605c186cd98236925efb1cfe6238c27c49dffce8"
+  },
+  {
+   "path": "js/music.js",
+   "size": 12298,
+   "sha256": "dd622bbd4cb4a61ef81fcac931a7f49bdd1f748b33452ec3784f4340037a6bdd"
+  },
+  {
+   "path": "js/player.js",
+   "size": 13922,
+   "sha256": "9152e337cac99e572d755f4ed6032461063daab8f5f296ff4ebbe3e8db34f5ec"
   },
   {
    "path": "js/presets.js",
@@ -540,8 +555,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 5860,
-   "sha256": "38e8110299b34b3dc5bb47c9432bab3a939cb24b07424e6a578b4b6abfd12047"
+   "size": 6219,
+   "sha256": "0fe0655c5e1d9e614276ada3941e9b2c0c27b5f0d125b969afbb33ad306cb7ed"
   },
   {
    "path": "vendor/LICENSE-webp.txt",
@@ -561,7 +576,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "e4d9f30b3b7cc6ca3f62aa6e449c5a725ad51b6043a633ddff027e5ca1b47f89"
+   "sha256": "9984b2fc923b2c4da9c26a960f54db728137e423d8a63fdf13cbbd898c285303"
   }
  ]
 }

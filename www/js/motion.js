@@ -99,10 +99,10 @@ function sticker(name) {
 }
 
 /** Chờ phông và nhãn dán sẵn sàng, để hình đầu tiên đã đúng. */
-export function ready(style, config) {
+export function ready(style, config, clip) {
   const font = fontById(style.font);
   return Promise.all([
-    font.family ? document.fonts.load(cssFont(font, FONT), style.caption || 'a').catch(() => {}) : null,
+    font.family ? document.fonts.load(cssFont(font, FONT), [style.caption, ...(clip?.cues || []).map(cue => cue.text)].join(' ') || 'a').catch(() => {}) : null,
     ...(PACKS[config?.effect] || []).map(name => sticker(name).ready),
   ]);
 }
@@ -179,7 +179,7 @@ export function drawParticles(ctx, width, height, time, config, full = false) {
   ctx.restore();
 }
 
-function wrap(ctx, text, maxWidth) {
+export function wrap(ctx, text, maxWidth) {
   return text.split('\n').flatMap(paragraph => {
     const lines = [];
     let line = '';
@@ -201,7 +201,7 @@ function wrap(ctx, text, maxWidth) {
 const FONT = 44;
 const MIN_FONT = 28;
 
-function pillPath(x, y, width, height) {
+export function pillPath(x, y, width, height) {
   const r = Math.min(height / 2, 76);
   const path = new Path2D();
   path.moveTo(x + r, y);
@@ -214,7 +214,7 @@ function pillPath(x, y, width, height) {
 }
 
 /** Bề rộng nét thật: phông bay bướm có nét thò ra ngoài bề rộng chữ. */
-function inkWidth(ctx, line) {
+export function inkWidth(ctx, line) {
   const box = ctx.measureText(line);
   return Math.max(box.width, (box.actualBoundingBoxLeft || 0) + (box.actualBoundingBoxRight || 0));
 }
@@ -222,8 +222,9 @@ function inkWidth(ctx, line) {
 /**
  * Viên caption vẽ sẵn thành hai lớp (nền và chữ), hạt chuyển động nằm giữa.
  * Khung xem trước và video gửi đi dùng chung hàm này nên luôn giống nhau.
+ * lift: nâng viên lên để chừa chỗ cho đĩa nhạc bên dưới.
  */
-export function createPill({ caption, icon, colorA, colorB, textColor, font: fontId }) {
+export function createPill({ caption, icon, colorA, colorB, textColor, font: fontId }, lift = 0) {
   if (!caption.trim()) return null;
   const font = fontById(fontId);
   const fontOf = size => cssFont(font, size);
@@ -239,7 +240,7 @@ export function createPill({ caption, icon, colorA, colorB, textColor, font: fon
   const width = Math.min(SIDE - 60, Math.ceil(Math.max(...lines.map(line => inkWidth(measure, line))) + size * 2.3));
   const height = lines.length * lineHeight + Math.round(size * 1.26);
   const left = Math.round((SIDE - width) / 2);
-  const top = SIDE - height - 80;
+  const top = SIDE - height - 80 - lift;
   const margin = 80; // chừa chỗ cho bóng đổ
 
   const back = canvasOf(width + margin * 2, height + margin * 2);
@@ -307,21 +308,28 @@ export function createPill({ caption, icon, colorA, colorB, textColor, font: fon
 }
 
 /** Vẽ hiệu ứng và viên caption lên khung 1080. Cả ảnh: hạt rơi trước ảnh, caption nằm trên cùng cho dễ đọc. */
-export function paintOverlay(ctx, pill, time, config) {
+export function paintOverlay(ctx, pill, time, config, player = null) {
   const full = config?.effect && config.area === 'full';
   if (full) drawParticles(ctx, SIDE, SIDE, time, config, true);
+  player?.draw(ctx, time, full ? null : config);
   pill?.draw(ctx, time, full ? null : config);
 }
 
-/** Ảnh nền + viên caption: { canvas, draw(time) }. Dùng cho xem trước khi đăng và cho video 5 giây. */
-export function compose(background, style, config) {
-  const canvas = canvasOf(SIDE, SIDE);
-  const ctx = canvas.getContext('2d');
+/** Độ mịn và cỡ khung theo độ dài: đoạn dài thì giảm nhẹ để tạo nhanh và vẫn nhẹ dưới 6 MB. */
+export function plan(seconds) {
+  return { side: seconds > 30 ? 720 : SIDE, fps: Math.round(Math.min(FPS, Math.max(20, 1200 / seconds))) };
+}
+
+/** Ảnh nền + viên caption + đĩa nhạc: { canvas, draw(time) }. Dùng cho xem trước khi đăng và cho video. */
+export function compose(background, style, config, player = null, side = SIDE) {
+  const canvas = canvasOf(side, side);
+  const ctx = canvas.getContext('2d', { alpha: false });
+  ctx.scale(side / SIDE, side / SIDE);
   ctx.imageSmoothingQuality = 'high';
-  const pill = createPill(style);
+  const pill = createPill(style, player?.height);
   const draw = time => {
     ctx.drawImage(background, 0, 0, SIDE, SIDE);
-    paintOverlay(ctx, pill, time, config);
+    paintOverlay(ctx, pill, time, config, player);
   };
   draw(0);
   return { canvas, draw };

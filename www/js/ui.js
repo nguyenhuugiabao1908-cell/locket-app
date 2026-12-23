@@ -58,7 +58,7 @@ export const clock = date => date.toLocaleTimeString('vi-VN', { hour: '2-digit',
  * stage: 'icon' | 'photo' | 'flight'. tone: 'info' | 'working' | 'success' | 'unknown' | 'error'.
  * Cả app dùng một khung này nên mọi thông báo đều cùng kiểu.
  */
-export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false, sticker = '', around = [] }) {
+export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false, sticker = '', around = [], cancel = null }) {
   const modal = $('modal');
   modal.dataset.stage = stage;
   modal.dataset.tone = tone;
@@ -82,7 +82,10 @@ export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title,
   $('modalPercent').textContent = progress === null ? '' : `${Math.round(progress * 100)}%`;
   $('modalSteps').hidden = step === null;
   [...$('modalSteps').children].forEach((node, i) => { node.className = i < step ? 'done' : i === step ? 'now' : ''; });
-  $('modalActions').replaceChildren();
+  // Nút hủy khi đang làm việc dài: giữ nguyên nút cũ để không mất cú chạm giữa hai lần vẽ tiến độ.
+  const kept = cancel && $('modalActions').querySelector('.cancel');
+  if (kept) kept.onclick = cancel;
+  else $('modalActions').replaceChildren(...(cancel ? [el('button', { className: 'soft cancel', textContent: 'Hủy', onclick: cancel })] : []));
 }
 
 /** actions: [[nhãn, giá trị, 'primary' | 'soft']]. Trả về giá trị nút được bấm. */

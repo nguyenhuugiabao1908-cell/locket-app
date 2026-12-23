@@ -1,5 +1,6 @@
 import asyncio, base64, json, subprocess, sys, io, time
 from playwright.async_api import async_playwright
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import nhac
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -176,6 +177,7 @@ async def main():
         w=await m('({f:__mock.lastWriter.frames,s:__mock.lastWriter.sample[45]})'); open('/tmp/fx-frame.jpg','wb').write(base64.b64decode(w['s'])); check(w['f']==150,'hiệu ứng rơi cả ảnh không cần caption'); await press('Tuyệt vời')
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.fill('#caption','Đi chơi cuối tuần'); await page.click('#fonts [data-font=""]')
         await page.click('[data-tab=motion]'); await page.click('#effectArea [data-area=caption]'); await page.click('#effects button:has-text("Tắt")')
+        await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
         await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
         await m('__mock.flags.uploadFails=false; __mock.flags.postNoId=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); await press('Đã hiểu')
@@ -247,8 +249,8 @@ async def main():
         await page.click('#historyOpen'); await shot('history')
         txt=await page.text_content('#historyList')
         for s in ['Đã gửi','Chưa gửi · lỗi khi tải lên','Chưa xác định','Máy chủ từ chối']: check(s in txt,'lịch sử có "%s"'%s)
-        n=await page.locator('.entry').count(); await page.click('.entry-delete >> nth=0'); await wait_title('Xóa lượt này nhé?'); await shot('history-one'); await press('Giữ lại'); check(await page.locator('.entry').count()==n,'giữ lại thì không xóa')
-        await page.click('.entry-delete >> nth=0'); await press('Xóa lượt này'); await page.wait_for_function('n=>document.querySelectorAll(".entry").length===n',arg=n-1); check(await page.text_content('#statAll')==str(n-1) and await page.text_content('#historyCount')==str(n-1),'xóa một lượt')
+        n=await page.locator('.entry').count(); await page.click('#historyList .entry-delete >> nth=0'); await wait_title('Xóa lượt này nhé?'); await shot('history-one'); await press('Giữ lại'); check(await page.locator('.entry').count()==n,'giữ lại thì không xóa')
+        await page.click('#historyList .entry-delete >> nth=0'); await press('Xóa lượt này'); await page.wait_for_function('n=>document.querySelectorAll(".entry").length===n',arg=n-1); check(await page.text_content('#statAll')==str(n-1) and await page.text_content('#historyCount')==str(n-1),'xóa một lượt')
         await page.click('#historyClear'); await wait_title('Xóa tất cả lịch sử?'); await shot('history-all'); await press('Xóa tất cả'); check(await page.text_content('#historyState')=='Chưa có lượt gửi nào.','xóa lịch sử'); await shot('history-empty')
         await page.click('#backdrop',position={'x':5,'y':5})
         # mở lại app vẫn đăng nhập
@@ -284,4 +286,4 @@ async def main():
         await b.close()
     server.terminate()
     print('JS errors:',[e for e in errors if 'Failed to load resource' not in e][:8])
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

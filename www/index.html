@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' capacitor:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' capacitor: https://lrclib.net">
 <title>Khoảnh Khắc</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/effects.css">
@@ -26,6 +26,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-chat" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 4c5 0 9 3.3 9 7.5S17 19 12 19c-.9 0-1.8-.1-2.6-.3L5 21v-4c-1.3-1.3-2-3-2-5.5C3 7.3 7 4 12 4z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.6"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2.5v12"/><circle cx="6.5" cy="18" r="2.7" fill="currentColor" fill-opacity=".22"/><circle cx="17.5" cy="15.5" r="2.7" fill="currentColor" fill-opacity=".22"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M6 8h12l-1 11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/><path d="M4 7h16M9.5 7V4.5h5V7M10.3 11.5v5.5M13.7 11.5v5.5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.6-2.2-.5-1.5.3-2.8 2-2.8H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01" stroke-width="2.6"/></symbol>
@@ -111,7 +112,7 @@
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt ảnh</button>
+    <button data-tab="text" aria-selected="true"><svg><use href="#i-text"/></svg>Chữ</button><button data-tab="color" aria-selected="false"><svg><use href="#i-drop"/></svg>Màu</button><button data-tab="music" aria-selected="false"><svg><use href="#i-music"/></svg>Nhạc</button><button data-tab="motion" aria-selected="false"><svg><use href="#i-spark"/></svg>Hiệu ứng</button><button data-tab="crop" aria-selected="false"><svg><use href="#i-crop"/></svg>Cắt ảnh</button>
   </nav>
   <div class="panels">
     <div data-panel="text">
@@ -128,6 +129,16 @@
       <div class="grid2">
         <button class="soft" data-color="colorA" data-solid="1">Tùy chỉnh nền</button><button class="soft" data-color="textColor">Tùy chỉnh chữ</button>
         <button class="soft" data-color="colorA">Màu đầu <i class="swatch-dot" id="startDot"></i></button><button class="soft" data-color="colorB">Màu cuối <i class="swatch-dot" id="endDot"></i></button>
+      </div>
+    </div>
+    <div data-panel="music" hidden>
+      <button type="button" class="music-start" id="musicOpen"><span class="mini-disc"></span><span><strong>Chọn bài hát</strong><small>Lời chạy theo nhịp, cạnh chiếc đĩa in ảnh của bạn</small></span></button>
+      <p class="hint" id="musicOff" hidden>Nhạc chỉ dùng cho ảnh và PhotoBooth, không dùng cho video.</p>
+      <div id="musicChosen" hidden>
+        <div class="music-now"><span class="mini-disc"></span><div><strong id="musicTitle"></strong><small id="musicInfo"></small></div><button type="button" class="entry-delete" id="musicRemove" aria-label="Bỏ bài hát"><svg><use href="#i-trash"/></svg></button></div>
+        <div class="music-tools"><button type="button" class="soft" id="musicRange">Đổi đoạn</button><button type="button" class="soft" id="musicChange">Đổi bài</button><button type="button" class="soft" id="musicRetime">Canh lại nhịp</button><button type="button" class="soft toggle" id="musicName">Tên bài</button></div>
+        <h4>Chữ</h4><div class="picks four" id="musicTexts" role="group" aria-label="Kiểu chữ chạy"></div>
+        <h4>Đĩa</h4><div class="picks three" id="musicDiscs" role="group" aria-label="Kiểu đĩa"></div>
       </div>
     </div>
     <div data-panel="motion" hidden>
@@ -265,6 +276,36 @@
   <p class="msg-preview" id="msgPreview"></p>
   <div class="react-grid" id="msgReacts"></div>
   <div class="grid2 tight"><button class="soft" id="msgCopy">Chép tin</button><button class="soft danger" id="msgRecall">Thu hồi</button></div>
+</aside>
+<aside class="sheet tall" id="musicSheet" hidden>
+  <i class="grabber"></i>
+  <div id="musicSearchStep">
+    <header><h2 class="with-sticker"><span class="mini-disc"></span>Chọn bài hát</h2><button class="soft" id="musicPaste">Dán lời</button></header>
+    <form id="musicForm"><input id="musicQuery" class="search" type="search" enterkeyhint="search" placeholder="Tên bài hát hoặc ca sĩ" autocorrect="off" autocapitalize="none" autocomplete="off"></form>
+    <div class="music-state" id="musicState" role="status"></div>
+    <h4 class="entry-day" id="musicListTitle" hidden></h4>
+    <div id="musicList"></div>
+    <p class="hint center-text">Lời lấy từ LRCLIB, kho lời mở do cộng đồng đóng góp.</p>
+  </div>
+  <div id="musicLinesStep" hidden>
+    <header><button class="round small" id="linesBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="lines-head"><h2 id="linesTitle"></h2><small id="linesArtist"></small></div></header>
+    <p class="hint" id="linesHint" role="status"></p>
+    <div id="lineList"></div>
+    <div class="lines-bar"><div><b id="linesCount"></b><small id="linesTime"></small></div><button type="button" class="soft" id="linesMax">Dài nhất</button><button type="button" class="primary" id="linesUse">Dùng đoạn này</button></div>
+  </div>
+  <div id="musicPasteStep" hidden>
+    <header><button class="round small" id="pasteBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="lines-head"><h2>Dán lời của bạn</h2></div></header>
+    <input id="pasteTitle" maxlength="80" placeholder="Tên bài (không bắt buộc)"><input id="pasteArtist" maxlength="80" placeholder="Ca sĩ (không bắt buộc)">
+    <textarea id="pasteText" rows="8" placeholder="Mỗi câu một dòng"></textarea>
+    <p class="hint">Lời có sẵn mốc thời gian dạng [00:12.30] thì app tự chạy đúng nhịp. Không có thì bạn chạm theo từng câu.</p>
+    <button type="button" class="primary" id="pasteUse">Tiếp tục</button>
+  </div>
+  <div id="musicTapStep" hidden>
+    <header><button class="round small" id="tapBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="lines-head"><h2>Canh nhịp</h2><small id="tapDots"></small></div><output class="tap-clock" id="tapClock">0:00</output></header>
+    <div class="tap-box"><p id="tapNow"></p><small id="tapNext"></small></div>
+    <button type="button" class="tap-go" id="tapGo"></button>
+    <div class="music-tools"><button type="button" class="soft" id="tapAgain">Làm lại</button><button type="button" class="soft" id="tapEven">Chia đều 3 giây/câu</button></div>
+  </div>
 </aside>
 <aside class="sheet tall" id="friendsSheet" hidden>
   <i class="grabber"></i>
