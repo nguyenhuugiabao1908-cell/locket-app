@@ -20,12 +20,13 @@ try { const audio = new AudioContext(), tone = audio.createOscillator(), out = a
 const recorder = createRecorder(source, { ready: true, facing: 'user', view: () => ({ x: 0, y: 0, width: 640, height: 480 }) });
 const started = await Promise.race([recorder.start(mic).then(() => true), wait(8000)]);
 if (!started) return { error: 'máy ghi không bắt đầu' };
-await wait(3000);
+let beats = 0, counting = true; const beat = () => { beats++; if (counting) requestAnimationFrame(beat); }; beat();
+await wait(3000); counting = false;
 const clip = await recorder.stop();
 const media = await loadVideo(clip.blob).catch(error => ({ error: error.message }));
 const bytes = new Uint8Array(await clip.blob.arrayBuffer()); let text = '';
 for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-return { type: clip.blob.type, seconds: clip.seconds, size: clip.blob.size, mic: Boolean(mic), width: media.width || 0, duration: media.element?.duration || 0, mo: media.error || 'ok', data: btoa(text) };
+return { type: clip.blob.type, seconds: clip.seconds, size: clip.blob.size, mic: Boolean(mic), nhipManHinh: Math.round(beats / 3), width: media.width || 0, duration: media.element?.duration || 0, mo: media.error || 'ok', data: btoa(text) };
 """
 
 final class Page: NSObject, WKNavigationDelegate {

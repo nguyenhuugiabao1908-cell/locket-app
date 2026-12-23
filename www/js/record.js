@@ -43,7 +43,7 @@ export function createRecorder(source, camera) {
       paint(performance.now());
       return new Promise((resolve, reject) => {
         try {
-          job.stream = canvas.captureStream(30);
+          job.stream = canvas.captureStream(); // ghi mỗi lần vẽ; đặt số hình cố định thì Safari canh nhịp riêng và rớt hình
           const recorder = job.recorder = new MediaRecorder(new MediaStream([...job.stream.getVideoTracks(), ...(mic?.getAudioTracks() || [])]), { mimeType: typeOf(), videoBitsPerSecond: 8_000_000, audioBitsPerSecond: 128_000 });
           recorder.ondataavailable = event => { if (event.data.size) job.parts.push(event.data); };
           recorder.onstart = () => { job.from = performance.now(); resolve(); };
