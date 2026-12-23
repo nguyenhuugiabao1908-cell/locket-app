@@ -6,3 +6,5 @@ Payload/
 *.mobileprovision
 *.log
 __pycache__/
+web/dist/
+.wrangler/

@@ -1,0 +1,33 @@
+# Bản web
+
+Cùng giao diện với app, chạy trên trình duyệt và thêm được vào màn hình chính. Không cần chứng chỉ, dùng được cả Android.
+
+## Bật lần đầu (làm được trên điện thoại)
+
+1. Vào <https://dash.cloudflare.com>, đăng nhập hoặc tạo tài khoản miễn phí.
+2. Mở **Workers & Pages** → **Create application** → **GitHub**, cho phép Cloudflare đọc repo `locket-app` rồi chọn repo đó.
+3. Tên project phải đúng là `khoanh-khac`. Các ô lệnh để nguyên mặc định. Bấm **Save and Deploy**.
+4. Mở project `khoanh-khac` → **Settings** → **Variables and Secrets** → **Add**: loại **Secret**, tên `ADMIN_PASSWORD`, giá trị là mật khẩu quản trị bạn tự đặt (ít nhất 8 ký tự) → **Deploy**.
+5. Link trang có dạng `https://khoanh-khac.<tên của bạn>.workers.dev`. Trang quản trị ở `/admin`.
+
+Từ đó, mỗi lần code trên GitHub đổi thì trang tự cập nhật.
+
+## Trang quản trị
+
+- Xem ai đã đăng: tên, một phần email, thời gian, ảnh hay video, gửi cho ai, kết quả.
+- Khóa hoặc mở trang. Workflow **Khóa hoặc mở app** trên GitHub cũng khóa luôn bản web.
+- Xóa nhật ký.
+
+Máy chủ **không lưu** mật khẩu, ảnh, video, caption hay tin nhắn; những thứ đó chỉ đi qua. Trang đăng nhập nói rõ điều này với người dùng.
+
+## Giới hạn
+
+- Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang.
+- Ghép nhạc, hiệu ứng và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
+- Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
+
+## Cho người sửa code
+
+- `web/worker.js`: máy chủ. `web/client/`: phần chỉ có ở web. `tools/web.mjs`: ghép với `www/` thành `web/dist`.
+- `web/vendor/mediabunny.js`: thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
+- Kiểm tra: xem đầu file `tests/web.py`.

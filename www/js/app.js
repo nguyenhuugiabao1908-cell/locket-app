@@ -11,7 +11,7 @@ import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
 import { initChat, startChat, resetChat, openChats, openChat, friendsChanged } from './chat.js';
-import { call, toTempFile, base64ToBytes } from './bridge.js';
+import { call, direct, toTempFile, base64ToBytes } from './bridge.js';
 import { emojiGroups, gradients, backgroundPresets, textPresets } from './presets.js';
 
 const locket = new Locket();
@@ -702,7 +702,7 @@ async function prepareMotion(job, temps) {
   await motion.ready(job.style, job.motion, job.music?.clip);
   const player = playerOf(job, background);
   const { canvas, draw } = motion.compose(background, job.style, job.motion, player);
-  const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps });
+  const { id } = await call('writerStart', { width: motion.SIDE, height: motion.SIDE, fps, seconds, maxBytes: VIDEO_LIMIT });
   temps.push(id);
   const preview = $('modalPreview').getContext('2d');
   started = performance.now();
@@ -711,10 +711,10 @@ async function prepareMotion(job, temps) {
   for (let i = 0; i < total; i++) {
     draw(i / fps);
     if (i % 2 === 0) preview.drawImage(canvas, 0, 0, 540, 540); // xem video đang được dựng
-    const data = canvasBase64(canvas);
+    const data = direct() ? null : canvasBase64(canvas);
     await writing;
     if (cancelled) throw Object.assign(new Error('Đã hủy'), { kind: 'cancelled' });
-    writing = call('writerFrame', { id, data });
+    writing = call('writerFrame', { id, data: data ?? canvas });
     writing.catch(() => {}); // lỗi được báo ở lần chờ kế tiếp
     if (i % 5 === 0) progress(i / total);
   }
@@ -748,7 +748,8 @@ async function prepare(job, temps) {
     temps.push(id);
     studio('Đang xử lý video…', 'Đang cắt và nén, giữ app mở nhé 🎬', 0.6);
     const { cx, cy } = cropRect(media.width, media.height, crop);
-    const video = await call('cropVideo', { id, zoom: crop.zoom, x: cx, y: cy, maxBytes: VIDEO_LIMIT });
+    const video = await call('cropVideo', { id, zoom: crop.zoom, x: cx, y: cy, maxBytes: VIDEO_LIMIT,
+      ...(direct() && { onProgress: value => studio('Đang xử lý video…', 'Đang cắt và nén, giữ app mở nhé 🎬', value) }) });
     temps.push(video.id);
     return { thumbnail: await webpFromJpeg(video.thumbnail), video: { fileId: video.id, size: video.size }, ...text };
   }

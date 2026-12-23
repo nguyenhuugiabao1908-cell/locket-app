@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17111f">
+<title>Quản trị · Khoảnh Khắc</title>
+<link rel="icon" href="../icons/192.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main>
+  <header><img src="../img/nd/axo.webp" alt=""><div><h1>Quản trị</h1><p>Khoảnh Khắc bản web</p></div><button type="button" id="logout" class="quiet" hidden>Thoát</button></header>
+  <p id="notice" role="status"></p>
+
+  <form id="login" class="card" hidden>
+    <label for="password">Mật khẩu quản trị</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="main">Mở trang quản trị</button>
+    <p class="hint">Đây là mật khẩu bạn đặt trên Cloudflare, không phải mật khẩu Locket.</p>
+  </form>
+
+  <div id="board" hidden>
+    <section class="numbers"><div><b id="numPeople">0</b><small>Người đã đăng</small></div><div><b id="numToday">0</b><small>Lượt hôm nay</small></div><div><b id="numAll">0</b><small>Tổng lượt</small></div></section>
+
+    <section class="card lock" id="lockCard">
+      <div><h2 id="lockTitle"></h2><p id="lockText"></p></div>
+      <input id="lockMessage" maxlength="200" placeholder="Lời nhắn cho mọi người (không bắt buộc)">
+      <button type="button" class="main" id="lockButton"></button>
+    </section>
+
+    <section class="card"><h2>Ai đã đăng</h2><div id="people"></div></section>
+    <section class="card"><div class="title"><h2 id="postsTitle">Lượt đăng gần đây</h2><button type="button" class="quiet" id="postsAll" hidden>Xem tất cả</button></div>
+      <div id="posts"></div><button type="button" class="quiet wide" id="more" hidden>Xem cũ hơn</button></section>
+    <p class="hint">Chỉ ghi tên, một phần email, thời gian, ảnh hay video, gửi cho ai và kết quả. Không ghi ảnh, caption, tin nhắn hay mật khẩu. Giữ 10.000 lượt gần nhất.</p>
+    <button type="button" class="quiet wide danger" id="clear">Xóa toàn bộ nhật ký</button>
+  </div>
+</main>
+<dialog id="ask"><img src="../img/nd/thungrac.webp" alt=""><h2 id="askTitle"></h2><p id="askText"></p><div><button type="button" class="main" id="askYes"></button><button type="button" class="quiet" id="askNo">Thôi</button></div></dialog>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

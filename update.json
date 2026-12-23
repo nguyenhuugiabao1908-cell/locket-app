@@ -465,8 +465,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 50309,
-   "sha256": "5629d796f87d25efa7b9cf477bd78d87f3a446b85b22f82dfabcb9a792beee12"
+   "size": 50523,
+   "sha256": "eb6a686f08b7b7cf8c3c50988114009bc07bbdff6be1695866252dcf542deedc"
   },
   {
    "path": "js/booth.js",
@@ -475,8 +475,8 @@
   },
   {
    "path": "js/bridge.js",
-   "size": 1241,
-   "sha256": "d32c575e74bb99b86bf035db8978ad52e37b826b034312c5837b887ff6d7de12"
+   "size": 1442,
+   "sha256": "4becc0231b78f5d2770bab88a4e04e26037e49fa6d4df09778c8996cf68277f9"
   },
   {
    "path": "js/camera.js",

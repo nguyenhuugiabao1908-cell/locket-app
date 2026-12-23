@@ -1,0 +1,18 @@
+{
+  "name": "Khoảnh Khắc",
+  "short_name": "Khoảnh Khắc",
+  "description": "Chụp, trang trí và đăng khoảnh khắc. Ứng dụng cá nhân, không phải của Locket.",
+  "lang": "vi",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#17111f",
+  "theme_color": "#17111f",
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

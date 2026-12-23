@@ -73,7 +73,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 
 ## Không có trong app
 
-- Link công khai qua Cloudflare và trang quản trị: chỉ có ý nghĩa với bản web.
+- Trang quản trị chỉ có ở bản web, xem `WEB.md`.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
 - Sticker, bộ lọc, chat: web không có.
 

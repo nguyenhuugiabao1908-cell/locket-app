@@ -7,6 +7,9 @@ export async function call(method, args = {}) {
   return native[method](args);
 }
 
+/** Bản web nhận thẳng canvas và tệp, khỏi đổi sang base64. */
+export const direct = () => plugin()?.acceptsCanvas === true;
+
 export function bytesToBase64(bytes) {
   let text = '';
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -23,6 +26,7 @@ export async function blobToBase64(blob) {
 
 /** Đưa tệp lớn sang native theo từng khúc 1 MB để không tốn bộ nhớ. */
 export async function toTempFile(blob, ext, onProgress) {
+  if (direct()) return (await call('tempPut', { blob })).id;
   const { id } = await call('tempCreate', { ext });
   const step = 1024 * 1024;
   for (let offset = 0; offset < blob.size; offset += step) {

@@ -1,0 +1,12 @@
+/* Phần chỉ có ở bản web */
+html{touch-action:manipulation;overscroll-behavior:none}
+.viewfinder,.cam-frame{touch-action:none}
+.install-card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:22px;background:linear-gradient(100deg,rgb(var(--a-rgb)/.34),rgb(var(--b-rgb)/.18));border:1px solid rgb(255 255 255/.18)}
+.install-card[hidden]{display:none}
+.install-card img{width:46px;height:46px}.install-card strong{display:block;font-size:14.5px}.install-card small{color:var(--muted);font-size:12.5px}
+.install-steps{list-style:none;margin:14px 0 4px;padding:0;display:grid;gap:10px}
+.install-steps li{display:flex;gap:12px;align-items:center;padding:12px;border-radius:20px;background:rgb(255 255 255/.07);border:1px solid rgb(255 255 255/.12);font-size:15px;line-height:1.4}
+.step-icon{width:44px;height:44px;border-radius:15px;flex:none;display:grid;place-items:center;background:var(--accent);color:var(--on)}
+#webLock{position:fixed;inset:0;z-index:99;display:grid;align-content:center;justify-items:center;gap:12px;padding:32px;text-align:center;background:radial-gradient(120% 60% at 50% 0,rgb(var(--a-rgb)/.4),transparent),var(--bg)}
+#webLock img{width:140px;height:140px;animation:bob 3s ease-in-out infinite}#webLock p{color:var(--muted);max-width:320px}#webLock .primary{width:auto;padding:13px 30px}
+@media (min-width:700px){body{background:radial-gradient(60% 60% at 50% 0,rgb(var(--a-rgb)/.25),transparent),var(--bg)}}
