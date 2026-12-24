@@ -7,7 +7,9 @@ const agent = navigator.userAgent;
 const pending = new Set(); // những câu hỏi đang chờ trả lời
 let bubble = null;
 
-/** 'granted': máy mở thẳng, không hỏi;  'prompt': sắp hỏi;  '': iOS cũ không cho biết. */
+const first = {}; // trạng thái ở lần xin đầu tiên sau khi mở web
+
+/** 'granted': đã cho phép;  'prompt': sắp hỏi;  '': iOS cũ không cho biết. */
 const stateOf = async name => { try { return (await navigator.permissions.query({ name })).state; } catch (_) { return ''; } };
 
 /** Tên các mục phải đúng như máy đang ghi: theo ngôn ngữ của máy, và từ iOS 18 Safari mới nằm trong mục Ứng dụng. */
@@ -44,12 +46,17 @@ async function watch(name, request) {
   const answered = () => { asking = false; hide(turn); };
   request.then(answered, answered);
   let state = await stateOf(name);
-  if (state && state !== 'prompt') return;
-  await wait(state ? 350 : 1400); // chờ bảng hỏi hiện xong; máy không cho biết thì camera mở lâu vậy mới coi là đang hỏi
-  if (asking) show(turn);
+  first[name] ??= state;
+  if (state === 'denied' || first[name] === 'granted') return; // vừa mở web mà đã 'granted' là do đã cho phép trong Cài đặt: máy không bao giờ hỏi
+  if (state === 'prompt') { await wait(350); state = await stateOf(name); } // chờ bảng hỏi hiện xong; vừa quay lại từ app khác thì máy hay báo nhầm một nhịp rồi mở thẳng
+  // Mới bấm Cho phép ở lượt mở này thì máy báo 'granted', nhưng rời trang hơn một phút là lại hỏi; iOS cũ thì không báo gì. Hai trường hợp đó chỉ biết là đang hỏi khi camera lâu không lên.
+  if (state !== 'prompt') await wait(1500);
+  if (!asking) return;
+  show(turn);
+  if (state !== 'prompt') return;
   // Bấm Cho phép xong, camera còn khởi động một lúc nữa mới trả lời trang; hỏi lại trạng thái để cất bong bóng cùng lúc với bảng hỏi.
   while (asking && state === 'prompt') { await wait(200); state = await stateOf(name); }
-  if (state === 'granted') hide(turn);
+  hide(turn);
 }
 
 // Gắn vào khuôn chung chứ không gắn vào navigator.mediaDevices: Safari dọn bộ nhớ là tạo lại đối tượng đó và mất hết những gì đã gắn thêm.

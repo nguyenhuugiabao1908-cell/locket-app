@@ -8,10 +8,10 @@ ANDROID='Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Geck
 FAKE='''([alone,ipad,tall])=>{if(tall)Object.defineProperty(Screen.prototype,"height",{get:()=>tall});if(alone)Object.defineProperty(Navigator.prototype,"standalone",{get:()=>true});
  if(ipad){Object.defineProperty(Navigator.prototype,"platform",{get:()=>"MacIntel"});Object.defineProperty(Navigator.prototype,"maxTouchPoints",{get:()=>5})}
  const real=MediaDevices.prototype.getUserMedia,query=Permissions.prototype.query,saved=JSON.parse(localStorage.getItem('may')||'{}');
- window.may={camera:'prompt',microphone:'prompt',slow:0,biet:true,...saved,cho:null,tu:null,xin:0,thay:[]};
+ window.may={camera:'prompt',microphone:'prompt',slow:0,biet:true,cu:false,...saved,cho:null,tu:null,xin:0,thay:[]};
  Permissions.prototype.query=function(d){return d.name in may?(may.biet?Promise.resolve({state:may[d.name]}):Promise.reject(new TypeError('x'))):query.call(this,d)};
  MediaDevices.prototype.getUserMedia=function(want){const name=want.video?'camera':'microphone';may.xin++;const go=()=>new Promise(r=>setTimeout(r,may.slow)).then(()=>real.call(this,want));
-  return may[name]==='granted'?go():new Promise((ok,no)=>{may.cho=()=>{may[name]='granted';go().then(ok,no)};may.tu=()=>no(new DOMException('x','NotAllowedError'))})};
+  return may[name]==='granted'&&!may.cu?go():new Promise((ok,no)=>{may.cho=()=>{may[name]='granted';may.cu=false;go().then(ok,no)};may.tu=()=>no(new DOMException('x','NotAllowedError'))})};
  new MutationObserver(()=>{const p=document.getElementById('permit'),now=Boolean(p&&!p.hidden&&!p.classList.contains('gone'));if(now!==(may.thay.at(-1)?.[0]??false))may.thay.push([now,Math.round(performance.now())])}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']})}'''
 LOOK='''()=>{const p=document.getElementById('permit');if(!p||p.hidden)return null;const r=p.getBoundingClientRect(),t=p.querySelector('.permit-tail').getBoundingClientRect(),top=document.elementFromPoint(innerWidth/2,(r.top+r.bottom)/2);
  return {top:r.top,left:r.left,right:innerWidth-r.right,tail:t.bottom,wide:[...p.querySelectorAll('p,li')].some(n=>n.scrollWidth>n.clientWidth+1),way:[...p.querySelectorAll('.permit-way b')].map(b=>b.textContent).join(' › '),line:new Set([...p.querySelectorAll('.permit-way>b')].map(b=>Math.round(b.getBoundingClientRect().top))).size,rows:[...p.querySelectorAll('li')].map(l=>l.textContent).join(' | '),text:p.querySelector('.permit-way').textContent,through:!p.contains(top)}}'''
@@ -41,6 +41,13 @@ async def web(b,opt,check,errors):
     await p.wait_for_timeout(900); await p.click('#shutter'); await p.wait_for_selector('#editor:not([hidden])'); await p.click('#editorClose'); await p.wait_for_selector('#home:not([hidden])')
     # đã cho phép trong Cài đặt: mở lại không hỏi, camera có mở chậm cũng không hiện gì
     await p.evaluate('localStorage.setItem("may",JSON.stringify({camera:"granted",microphone:"granted",slow:2400}))'); await p.reload(); await p.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); r=await p.evaluate('[may.thay.length,may.xin,Boolean(document.getElementById("permit"))]'); check(r==[0,1,False],'đã cho phép trong Cài đặt thì không hiện nữa, dù camera mở chậm')
+    # cũng đã cho phép trong Cài đặt, nhưng camera treo hẳn: vẫn không hiện
+    await p.evaluate('()=>{may.cu=true;may.thay=[];document.getElementById("flip").click()}'); await p.wait_for_timeout(2600); check(await p.evaluate('may.thay.length===0'),'đã cho phép trong Cài đặt thì camera có đứng im cũng không hiện')
+    # mới cho phép ở lượt mở này: rời trang hơn một phút là máy hỏi lại, dù vẫn báo đã cho phép
+    await p.evaluate('localStorage.setItem("may","{}")'); await p.reload(); await seen(p); await p.evaluate('may.cho()'); await gone(p); await p.wait_for_function('()=>document.getElementById("camera").videoWidth>0')
+    await p.evaluate('()=>{may.cu=true;may.thay=[];document.getElementById("flip").click()}'); await p.wait_for_timeout(900); r=await p.evaluate('may.thay.length'); await seen(p); await p.wait_for_timeout(700); s=await p.evaluate(LOOK); await p.evaluate('may.cho()'); await gone(p); check(r==0 and s and s['rows'].startswith('Camera'),'quay lại sau hơn một phút, máy hỏi lại thì cũng hiện')
+    # vừa quay lại từ app khác, máy báo 'prompt' một nhịp rồi mở thẳng: không được nháy lên
+    await p.wait_for_timeout(400); await p.evaluate('()=>{may.camera="prompt";may.thay=[];may.slow=900;setTimeout(()=>{may.camera="granted";may.cho?.()},220);document.getElementById("flip").click()}'); await p.wait_for_timeout(2300); check(await p.evaluate('may.thay.length===0&&document.getElementById("camera").videoWidth>0'),'máy báo nhầm một nhịp rồi mở thẳng thì không nháy lên')
     # bấm Hủy, rồi thử lại
     await p.evaluate('localStorage.setItem("may","{}")'); await p.reload(); await seen(p); await p.evaluate('may.tu()'); await gone(p); await p.wait_for_selector('#cameraOff:not([hidden])'); check(True,'bấm Hủy thì cất, khung ngắm nhắc như cũ'); await p.click('#cameraRetry'); await seen(p); check(True,'hỏi lại thì hiện lại')
     # máy không cho biết trạng thái: chỉ hiện khi chờ lâu
