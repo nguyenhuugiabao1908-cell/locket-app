@@ -49,7 +49,7 @@ function paintList() {
   const row = (who, conversation) => {
     const last = conversation?.last;
     const preview = !last ? 'Bấm để bắt đầu trò chuyện'
-      : `${last.sender === env.locket.session.uid ? 'Bạn: ' : ''}${clean(last.text) || '📷 Khoảnh khắc'}`;
+      : `${last.sender === env.locket.session.uid ? 'Bạn: ' : ''}${env.inviteIn(last.text) ? '📸 Lời mời chụp chung' : clean(last.text) || '📷 Khoảnh khắc'}`;
     return el('button', { type: 'button', className: `talk${conversation?.unread ? ' unread' : ''}`, onclick: () => openChat(who.uid) },
       face(who), el('span', { className: 'talk-text' }, el('strong', { textContent: who.name || 'Đang tải…' }), el('small', { textContent: preview })),
       el('time', { textContent: ago(last?.at) }), ...(conversation?.unread ? [el('b', { className: 'dot' })] : []));
@@ -73,6 +73,7 @@ async function refreshList(quiet = true) {
     if (mine !== run) return;
     conversations = next;
     loadedList = true;
+    env.spotted?.(conversations);
     // Đang mở cuộc trò chuyện nào thì coi như đã đọc.
     if (open && visible('chat')) for (const c of conversations) if (c.peer === open.peer) c.unread = false;
     paintBadge();
@@ -155,7 +156,9 @@ function paintThread(stick) {
     const photo = message.photo && momentPhoto(message.photo);
     if (photo) bubble.append(el('img', { className: 'moment-photo', src: photo, alt: 'Khoảnh khắc' }));
     else if (message.moment) bubble.append(el('span', { className: 'moment', textContent: '📷 Khoảnh khắc' }));
-    if (text) bubble.append(el('span', { textContent: text }));
+    const invite = env.inviteIn(text);
+    if (invite) bubble.append(inviteCard(invite, mine));
+    else if (text) bubble.append(el('span', { textContent: text }));
     if (!text && !message.moment) bubble.append(el('span', { className: 'moment', textContent: '📷 Khoảnh khắc' }));
     if (message.reactions?.length) bubble.append(el('i', { className: 'reacts', textContent: [...new Set(message.reactions.map(r => r.emoji))].join('') }));
     const only = text && !message.moment && /^(\p{Extended_Pictographic}|\p{Emoji_Component}|\s){1,12}$/u.test(text) && !/^[\d\s#*]+$/.test(text);
@@ -171,6 +174,12 @@ function paintThread(stick) {
   $('chatEmpty').textContent = open.loaded ? 'Chưa có tin nhắn nào. Gửi lời chào nhé 👋' : 'Đang tải…';
   $('chatRows').replaceChildren(...nodes);
   box.scrollTop = atEnd ? box.scrollHeight : box.scrollHeight - before;
+}
+
+/** Tin có link mời chụp chung thì hiện thành tấm thiệp, chạm vào nút là mở. */
+function inviteCard(id, mine) {
+  const open = el('b', { textContent: mine ? 'Xem lời mời' : 'Mở lời mời', onclick: event => { event.stopPropagation(); env.openInvite(id); } });
+  return el('span', { className: 'invite-card' }, el('img', { src: 'img/nd/tim.webp', alt: '' }), el('strong', { textContent: mine ? 'Bạn mời chụp chung' : 'Mời bạn chụp chung' }), open);
 }
 
 function merge(list) {

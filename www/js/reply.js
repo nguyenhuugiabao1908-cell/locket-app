@@ -4,7 +4,7 @@ import { base64ToBytes, blobToBase64 } from './bridge.js';
 import { loadImage, canvasOf } from './media.js';
 import { person } from './people.js';
 import { drawThumb } from './remote.js';
-import { saveFile } from './save.js';
+import { fileWord, saveFile } from './save.js';
 
 const STORE = 'react.v1';
 const QUICK = ['💛', '🔥', '😍'];
@@ -210,9 +210,8 @@ async function untilFree(me) {
   }
   return false;
 }
-/** Tên tệp chỉ dùng chữ không dấu, để máy nào cũng mở được. */
 function fileName(post) {
-  const who = nameOf(post.user).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '') || 'Ban';
+  const who = fileWord(nameOf(post.user));
   const date = new Date(post.at), two = value => String(value).padStart(2, '0');
   return `KhoanhKhac_${who}_${two(date.getDate())}-${two(date.getMonth() + 1)}-${date.getFullYear()}`;
 }

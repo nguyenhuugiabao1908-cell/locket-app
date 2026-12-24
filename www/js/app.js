@@ -14,6 +14,7 @@ import { createPlayer } from './player.js';
 import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
+import { initDuo, startDuo, resetDuo, openInvite, inviteIn, spotInvite, paintDuoCard } from './duo.js';
 import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
 import { initPeople, resetPeople, peopleChanged, watchPeople, face } from './people.js';
 import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedGlance, erasePost } from './feed.js';
@@ -115,6 +116,7 @@ function toLogin(message) {
   closeSheets();
   discardDraft();
   resetBooth();
+  resetDuo();
   resetChat();
   resetFeed();
   resetPeople();
@@ -164,6 +166,7 @@ async function loadAccount() {
   const profile = locket.profile().then(async data => {
     if (!current()) return;
     account.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || null;
+    account.first = data.first_name || '';
     account.email = data.email || null;
     paintAccount();
     const avatar = await locket.image(data.profile_picture_url);
@@ -183,7 +186,7 @@ async function loadAccount() {
         const index = next++;
         try {
           const data = await locket.userData(ids[index]);
-          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, avatar: null, picture: data.profile_picture_url || '', loaded: true };
+          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, first: data.first_name || '', avatar: null, picture: data.profile_picture_url || '', loaded: true };
           if (current()) { account.friends[index] = friend; paintFriends(); }
           friend.avatar = await locket.image(data.profile_picture_url);
         } catch (_) {
@@ -354,7 +357,7 @@ function enterHome(reload = true) {
   paintHistoryCount();
   paintMode();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); startDuo(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -389,6 +392,7 @@ async function develop(media) {
 
 /* ---------- Trình chỉnh sửa ---------- */
 let frame = 0;
+let parked = null;       // caption đang cất tạm trong lúc đăng tấm chụp chung
 
 function discardDraft() {
   cancelAnimationFrame(frame);
@@ -410,6 +414,10 @@ function openEditor(next) {
   cardsOf = staged = '';
   part = 'look';
   style.at = null; // khung caption về chỗ mặc định, vì mỗi ảnh một bố cục
+  // Tấm chụp chung có tên hai người ở mép dưới, đúng chỗ Locket hiện caption: để trống chữ, bài sau thì trả lại caption cũ.
+  if (parked !== null) { style.caption = parked; parked = null; }
+  if (draft.media.lift) { parked = style.caption; style.caption = ''; }
+  $('caption').placeholder = draft.media.lift ? 'Để trống cho rõ tên hai bạn, hoặc viết gì đó…' : 'Một chút dễ thương hôm nay...';
   music.reset();
   carry = null;
   touches.clear();
@@ -446,8 +454,8 @@ const motionOn = () => dressable() && effects.effect !== '';
 const musicAllowed = () => Boolean(draft && draft.kind !== 'video');
 const musicOn = () => Boolean(musicAllowed() && music.clip);
 
-// PhotoBooth thì khung caption nằm sát mép dưới hơn, để ít che các ô ảnh.
-const drawnStyle = () => ({ ...style, edge: draft?.kind === 'booth' ? 16 : 40, ...(!dressable() && { font: '', frame: '' }) });
+// PhotoBooth thì khung caption nằm sát mép dưới hơn, để ít che các ô ảnh. Tấm chụp chung thì nằm phía trên hai cái tên.
+const drawnStyle = () => ({ ...style, edge: draft?.media.lift ? draft.media.lift + 12 : draft?.kind === 'booth' ? 16 : 40, ...(!dressable() && { font: '', frame: '' }) });
 const aliveOn = () => Boolean(dressable() && style.frame && style.alive && style.caption.trim());
 
 const desks = {};        // canvas để lên màu, dùng lại cho mọi lần vẽ
@@ -645,7 +653,7 @@ function paintStyle() {
     : !drawn.frame ? 'Chọn một khung cho caption. Màu và phông vẫn đổi được ở tab Màu và Chữ.'
       : !text ? 'Nhập caption ở tab Chữ để khung hiện ra.'
         : `Kéo khung ngay trên ${piece} để đổi chỗ. ${film ? 'Khung được in thẳng lên video.' : aliveOn() ? `Bài sẽ được gửi dưới dạng video ${musicOn() ? minutes(music.clip.seconds) : '5 giây'}.` : 'Khung được in thẳng lên ảnh.'}`;
-  $('fontHint').textContent = !dressable() ? NO_DRESS : drawn.font ? `Phông này được in thẳng lên ${piece}.` : '';
+  $('fontHint').textContent = !dressable() ? NO_DRESS : draft?.media.lift && text && !drawn.frame ? 'Caption thường nằm đè lên tên hai bạn. Chọn một khung ở tab Khung thì chữ nằm gọn phía trên tên.' : drawn.font ? `Phông này được in thẳng lên ${piece}.` : '';
   for (const button of $('effectArea').children) button.setAttribute('aria-selected', String(button.dataset.area === effects.area));
   if (!motionOn()) tuning = false;
   $('effectBar').classList.toggle('off', !motionOn());
@@ -1334,13 +1342,19 @@ initBooth({
   use: media => { openEditor({ kind: 'booth', media }); },
   close: () => enterHome(false),
 });
-const toBooth = () => { closeSheets(); stopCamera(); openBooth(); };
+const toBooth = () => { closeSheets(); stopCamera(); openBooth(); paintDuoCard(); };
 $('boothOpen').onclick = toBooth;
 
 /* ---------- Tin nhắn ---------- */
 const people = { locket, friends: () => account.friends, me: () => account, waiting: () => account.waiting, expired: sessionExpired };
 initPeople(people);
-initChat({ ...people, home: () => enterHome(false) });
+initChat({ ...people, home: () => enterHome(false), spotted: spotInvite, inviteIn, openInvite });
+initDuo({
+  ...people, stopCamera, booth: toBooth, home: () => enterHome(false),
+  use: media => openEditor({ kind: 'booth', media }),
+  // Đang chụp, đang soạn bài hay đang nhắn tin thì không bật hộp thoại chen ngang.
+  idle: () => !filming && !counting && !busy && $('modal').hidden && $('backdrop').hidden && (/^(home|feed|chats)$/.test(document.body.dataset.screen) || (document.body.dataset.screen === 'booth' && $('boothEditor').hidden)),
+});
 initFeed({
   ...people, chat: openChat, pickEmoji, glanced: paintWidget,
   camera: on => { if (!on) stopCamera(); else if (!camera.on) startCamera(); },

@@ -2,6 +2,9 @@
 import { blobToBase64, call, direct } from './bridge.js';
 import { $, ask, toast } from './ui.js';
 
+/** Chữ không dấu, không cách, để đặt tên tệp mà máy nào cũng mở được. */
+export const fileWord = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '') || 'Ban';
+
 /** file: base64 hoặc Blob. what: "Ảnh" hoặc "Video", để gọi tên trong hộp thoại. */
 export async function saveFile(filename, file, what = 'Ảnh') {
   const load = file instanceof Blob ? direct() ? { blob: file } : { data: await blobToBase64(file) } : { data: file };

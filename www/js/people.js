@@ -14,7 +14,7 @@ export function resetPeople() { run++; strangers = new Map(); }
 
 /** Lấy tên và ảnh từ danh sách bạn bè; người lạ thì hỏi Locket một lần. */
 export function person(uid) {
-  if (uid === env.locket.session?.uid) return { uid, name: env.me().name || 'Bạn', avatar: env.me().avatar };
+  if (uid === env.locket.session?.uid) return { uid, name: env.me().name || 'Bạn', first: env.me().first, avatar: env.me().avatar };
   const friend = env.friends().find(f => f.uid === uid);
   if (friend?.name || (friend && !friend.loaded)) return friend;
   if (env.waiting()) return { uid, name: null, avatar: null }; // danh sách bạn bè đang tải, khỏi hỏi riêng từng người
@@ -24,6 +24,7 @@ export function person(uid) {
     const mine = run, changed = () => { if (mine === run) peopleChanged(); };
     env.locket.userData(uid).then(async data => {
       entry.picture = data.profile_picture_url || '';
+      entry.first = data.first_name || '';
       entry.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || 'Bạn Locket';
       changed();
       entry.avatar = await env.locket.image(data.profile_picture_url);

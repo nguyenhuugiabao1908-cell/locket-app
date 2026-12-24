@@ -1,6 +1,6 @@
 # Khoảnh Khắc — app iPhone đăng khoảnh khắc lên Locket
 
-App không chính thức. Không cần máy chủ, không cần mở web: app gọi thẳng Locket từ điện thoại.
+App không chính thức. Không cần mở web: app gọi thẳng Locket từ điện thoại. Chỉ riêng **Chụp chung** mới dùng máy chủ của bản web, để hai người đưa ảnh cho nhau.
 
 ## 1. Build ra file IPA (làm trên GitHub, không cần máy Mac)
 
@@ -62,6 +62,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
 | Ai được xem bài: **Chỉ tôi**, **Tất cả** hoặc **Chọn bạn** (tích từng người), xác nhận, tiến trình, thử lại | Thanh gửi |
 | PhotoBooth 54 mẫu viền mỏng trong 18 chủ đề (đêm Noel, Giáng sinh, năm mới, Tết hoa đào, Tết, nơ hồng, vườn hoa, gấu bông, thú cưng, nhật ký, tiệm bánh dâu, bong bóng, trên mây, biển hè, khủng long nhí, len ấm, cổ tích, đêm trăng), từ 1 tới 6 ảnh; lưu PNG, dùng để đăng | Nút Booth |
+| **Chụp chung từ xa**: mỗi người chụp ở chỗ của mình, ghép thành một tấm có tên hai người; 2 cách xếp ảnh, 12 kiểu trang trí tên, 8 màu khung | Nút Booth → thẻ **Chụp chung từ xa** trên cùng; được mời thì có hộp thoại và dòng nhắc ở màn chụp |
 | Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
@@ -98,6 +99,19 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - **Mịn da** chỉ làm mịn chỗ có màu da, giữ nét mắt, môi, tóc. Kéo quá cao thì mất tự nhiên.
 - **Lưu về máy**: ảnh lưu kèm caption đúng như đang thấy. Bài có hiệu ứng, nhạc hoặc khung chuyển động thì lưu thành video 1080 nét hơn bản gửi lên Locket (không có tiếng). Video quay thì lưu bản đã cắt vuông, có tiếng và có caption. Trên iPhone, chọn **Lưu hình ảnh** hoặc **Lưu video** trong bảng hiện ra. Lưu video cần iOS 16.4 trở lên.
 - **Chọn bạn**: chỉ những người được tích mới thấy bài. App nhớ nhóm bạn đã chọn cho lần sau, chỉ trên máy này. Đây là cách Locket cho chọn người nhận mà app dựng lại, nên lần đầu hãy thử với một người bạn thân và một tấm ảnh bình thường. Nếu Locket trả lời là bài đã gửi cho tất cả thì app báo ngay và có nút **Xóa bài ngay**.
+
+## Chụp chung từ xa
+
+1. Nút Booth → **Chụp chung từ xa**, chọn hai ảnh dọc hay hai ảnh ngang và kiểu trang trí tên, rồi chụp phần của bạn (hoặc chọn ảnh từ máy), căn lại, thêm bộ lọc nếu muốn.
+2. Bấm **Chọn bạn để mời**, chọn một người bạn Locket. Bạn ấy thấy hộp thoại mời trên web hoặc trong app, và nhận thêm một tin nhắn Locket có link. Chưa dùng bao giờ thì mở link, đăng nhập Locket là vào thẳng lời mời.
+3. Bạn ấy **Chấp nhận**, chụp phần của mình trong khi thấy sẵn ảnh của bạn, chỉnh xong thì bấm **Xong**. Cả hai cùng nhận được tấm ghép, ai cũng đăng và lưu được.
+
+- Trang trí chỉ nằm ở dải tên bên dưới, khung thì trơn. Ghép xong vẫn đổi được kiểu, màu khung và tên; đổi ở máy nào thì chỉ máy đó thay đổi.
+- Lúc đăng, ô caption để trống vì Locket hiện caption đúng chỗ hai cái tên. Muốn có chữ thì chọn một khung ở tab **Khung**, khung tự nằm phía trên tên.
+- Ảnh của hai người nằm tạm trên máy chủ để chuyển cho nhau: xóa ngay khi cả hai đã xem tấm ghép, khi từ chối hoặc hủy, và chậm nhất là 24 giờ sau lúc mời. Chỉ hai tài khoản trong lời mời lấy được ảnh; người khác có link cũng không xem được.
+- Tấm đã ghép cất trong máy (12 tấm gần nhất), xem lại ở màn Chụp chung. Xóa app hoặc xóa dữ liệu web thì mất, nên thích tấm nào thì lưu về máy.
+- App trên iPhone chỉ hỏi máy chủ này khi bạn đang dùng Chụp chung (tới 2 ngày sau lần dùng cuối), hoặc khi thấy bạn bè gửi link mời trong tin nhắn. Lúc hỏi, app gửi kèm phiên đăng nhập Locket để máy chủ biết đúng là bạn; máy chủ kiểm tra xong là bỏ, không lưu.
+- Mỗi người có tối đa 5 lời mời đang chờ. Báo lỗi có mã như `T5` nghĩa là máy chủ không nhận ra phiên đăng nhập: đăng xuất rồi vào lại, chưa được thì chụp màn hình cho người sửa code.
 
 ## Bài của bạn bè
 
@@ -136,5 +150,6 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Mẫu PhotoBooth: `python3 tools/khungmem.py [chủ đề]` vẽ ra `www/booth/` (hình trang trí ở `tools/mem.py` và `tools/mem2.py`); danh sách nằm ở `www/js/boothlist.js`. Đổi mẫu nào thì chạy lại `python3 tools/nho.py` để làm lại tấm ảnh nhỏ `nho.webp`. Nhãn dán nhỏ trong hộp thoại và hiệu ứng rơi: `python3 tools/nd.py`.
 - Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng, cắt video: `www/js/video.js`; trang trí từng hình của video: `www/js/dress.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
+- Chụp chung: giao diện `www/js/duo.js`, vẽ tấm ghép và tên `www/js/plates.js`, hình trang trí tên `python3 tools/ten.py` (ra `www/img/ten.webp`), máy chủ `web/duo.js`. Địa chỉ máy chủ ghi ở đầu `duo.js` và trong dòng `Content-Security-Policy` của `www/index.html`; đổi tên trang web thì sửa cả hai chỗ.
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

@@ -79,6 +79,7 @@ export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title,
   modal.dataset.stage = stage;
   modal.dataset.tone = tone;
   modal.classList.toggle('pals', pals);
+  $('modalActions').classList.remove('pair');
   modal.hidden = false;
   if (sticker) $('modalIcon').replaceChildren(stickerImage(sticker)); else $('modalIcon').textContent = icon;
   $('modalIcon').classList.toggle('has-sticker', Boolean(sticker));
@@ -104,10 +105,11 @@ export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title,
   else $('modalActions').replaceChildren(...(cancel ? [el('button', { className: 'soft cancel', textContent: 'Hủy', onclick: cancel })] : []));
 }
 
-/** actions: [[nhãn, giá trị, 'primary' | 'soft']]. Trả về giá trị nút được bấm. */
-export function ask({ actions, ...state }) {
+/** actions: [[nhãn, giá trị, 'primary' | 'soft']]. pair: nút chính nằm trên, hai nút còn lại chung một hàng. Trả về giá trị nút được bấm. */
+export function ask({ actions, pair = false, ...state }) {
   return new Promise(resolve => {
     modalState(state);
+    $('modalActions').classList.toggle('pair', pair);
     $('modalActions').replaceChildren(...actions.map(([label, value, style = 'soft']) =>
       el('button', { className: style, textContent: label, onclick: () => { $('modal').hidden = true; resolve(value); } })));
   });

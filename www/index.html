@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; media-src 'self' blob: mediastream: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; connect-src 'self' capacitor: https://lrclib.net">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' capacitor:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; media-src 'self' blob: mediastream: https://firebasestorage.googleapis.com https://cdn.locketcamera.com; connect-src 'self' capacitor: https://lrclib.net https://baobao5.nguyenhuugiabao1908.workers.dev">
 <title>Khoảnh Khắc</title>
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/effects.css">
+<link rel="stylesheet" href="css/duo.css">
 <link rel="stylesheet" href="css/fonts.css">
 </head>
 <body>
@@ -62,6 +63,7 @@
     <img src="img/login.jpg" alt="">
     <figcaption class="art-pill">💜 Người đẹp nhất thế gian ✨</figcaption>
   </figure>
+  <div class="duo-hello" id="duoHello" hidden><img src="img/nd/tim.webp" alt=""><span><strong>Có người mời bạn chụp chung</strong><small>Đăng nhập tài khoản Locket để xem. Đã có trang này ngoài màn hình chính thì mở từ đó cũng thấy.</small></span></div>
   <form id="loginForm" class="card">
     <label class="field"><span>Email Locket</span><input id="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" placeholder="Nhập email của bạn" required></label>
     <label class="field"><span>Mật khẩu</span>
@@ -73,6 +75,7 @@
     <button class="primary big" id="loginButton">Kết nối tài khoản</button>
   </form>
   <p class="hint center-text">Ứng dụng cá nhân, không phải ứng dụng chính thức của Locket. Người chia sẻ app có thể khóa app từ xa.</p>
+  <p class="hint center-text">Khi chụp chung, ảnh của hai người nằm tạm trên máy chủ để chuyển cho nhau: xóa ngay khi cả hai đã xem, chậm nhất là sau 24 giờ.</p>
 </section>
 
 <!-- Màn chụp -->
@@ -92,11 +95,12 @@
     <div class="zoom-bar" id="zoomBar" role="group" aria-label="Zoom"></div>
     <div class="flash" id="flash" hidden></div>
   </div>
+  <button type="button" class="duo-note" id="duoNote" hidden></button>
   <div class="shutter-row">
     <button class="side" id="pickImage" aria-label="Chọn ảnh"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Ảnh</small></button>
     <button class="side" id="pickVideo" aria-label="Chọn video từ máy"><span class="tile"><svg><use href="#i-video"/></svg></span><small>Video</small></button>
     <button class="shutter" id="shutter" aria-label="Chụp"><i></i></button>
-    <button class="side" id="boothOpen" aria-label="PhotoBooth"><span class="tile"><svg><use href="#i-booth"/></svg></span><small>Booth</small></button>
+    <button class="side" id="boothOpen" aria-label="PhotoBooth"><span class="tile"><svg><use href="#i-booth"/></svg><b class="badge-dot" id="duoBadge" hidden></b></span><small>Booth</small></button>
     <button class="side" id="flip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button>
   </div>
   <div class="dock">
@@ -267,7 +271,8 @@
 <section id="booth" class="screen scroll" hidden>
   <header class="topbar"><button class="round" id="boothClose" aria-label="Đóng PhotoBooth"><svg><use href="#i-close"/></svg></button><strong>PhotoBooth</strong><button class="round" id="boothJump" aria-label="Tới khung của tôi"><svg><use href="#i-photoframe"/></svg></button></header>
   <div id="boothLibrary">
-    <p class="hint center-text">Chọn một khung rồi chụp từng ảnh.</p>
+    <button type="button" class="duo-card" id="duoOpen"><canvas id="duoCard" width="240" height="240" aria-hidden="true"></canvas><span><strong>Chụp chung từ xa</strong><small>Mỗi người một nơi, ghép thành một tấm có tên hai bạn</small></span><b class="badge-dot" id="duoCardBadge" hidden></b></button>
+    <p class="hint center-text">Hoặc chọn một khung rồi chụp từng ảnh.</p>
     <div id="boothCatalog"></div>
     <h4>🖼️ Khung của tôi</h4>
     <div class="booth-grid" id="boothMine"></div>
@@ -289,6 +294,40 @@
     </div>
     <input type="file" id="boothInput" accept="image/jpeg,image/png,image/webp" hidden>
   </div>
+</section>
+
+<!-- Chụp chung từ xa -->
+<section id="duo" class="screen" hidden>
+  <header class="topbar"><button class="round" id="duoClose" aria-label="Đóng"><svg><use href="#i-close"/></svg></button><strong id="duoTitle">Chụp chung</strong><button class="chip-btn" id="duoTimer" data-duo="camera" aria-label="Hẹn giờ"><svg><use href="#i-timer"/></svg><span id="duoTimerLabel">Tắt</span></button><button class="round" id="duoTrash" data-duo="done" aria-label="Xóa tấm này khỏi máy"><svg><use href="#i-trash"/></svg></button><span class="round ghost" data-duo="start adjust wait"></span></header>
+  <div class="viewfinder duo-stage" id="duoStage">
+    <div id="duoLens" data-duo="camera"><video id="duoVideo" autoplay playsinline muted></video></div>
+    <canvas id="duoCanvas" width="1080" height="1080"></canvas>
+    <div class="duo-seat" id="duoSeat" data-duo="wait"></div>
+    <div class="camera-off" id="duoOff" hidden><p>Chưa mở được camera. Cho phép camera trong Cài đặt, hoặc chọn ảnh từ máy.</p><button class="soft" id="duoRetry">Thử lại</button></div>
+    <div class="countdown" id="duoCount" hidden></div>
+    <div class="flash" id="duoFlash" hidden></div>
+  </div>
+  <div class="duo-body" id="duoBody">
+    <div id="duoRooms" data-duo="start"></div>
+    <div class="segments" id="duoLayouts" data-duo="start" role="group" aria-label="Cách xếp hai ảnh"><button type="button" data-layout="a">Hai ảnh dọc</button><button type="button" data-layout="b">Hai ảnh ngang</button></div>
+    <div class="duo-names" data-duo="done"><label><span>Tên ảnh 1</span><input id="duoNameA" maxlength="24" autocomplete="off" autocorrect="off"></label><label><span>Tên ảnh 2</span><input id="duoNameB" maxlength="24" autocomplete="off" autocorrect="off"></label></div>
+    <div data-duo="start done">
+      <h4>Trang trí tên</h4>
+      <div class="effect-cards duo-styles" id="duoStyles" role="group" aria-label="Kiểu trang trí tên"></div>
+      <h4>Màu khung</h4>
+      <div class="dots" id="duoPapers"></div>
+    </div>
+    <div id="duoPast" data-duo="start" hidden><h4>Đã chụp chung</h4><div class="booth-grid" id="duoPastList"></div></div>
+    <p class="hint center-text" data-duo="start">Ảnh nằm tạm trên máy chủ để chuyển cho nhau, xóa ngay khi cả hai đã xem, chậm nhất sau 24 giờ. Tấm đã ghép chỉ cất trong máy bạn.</p>
+    <div class="duo-shoot" data-duo="camera">
+      <div class="duo-ask"><strong id="duoAsk"></strong><small id="duoHint"></small><div class="zoom-bar" id="duoZoom" role="group" aria-label="Zoom"></div></div>
+      <div class="shutter-row"><button class="side" id="duoPick" aria-label="Chọn ảnh từ máy"><span class="tile"><svg><use href="#i-image"/></svg></span><small>Từ máy</small></button><button class="shutter" id="duoShutter" aria-label="Chụp"><i></i></button><button class="side" id="duoFlip" aria-label="Đổi camera"><span class="tile"><svg><use href="#i-flip"/></svg></span><small>Đổi</small></button></div>
+    </div>
+    <div data-duo="adjust"><p class="hint center-text">Kéo để căn, chụm hai ngón để phóng.</p><div class="effect-cards look-cards" id="duoLooks" role="group" aria-label="Bộ lọc màu"></div></div>
+    <div data-duo="wait"><ol class="duo-steps" id="duoSteps"></ol><p class="hint center-text" id="duoLeft"></p><div class="grid2"><button type="button" class="soft" id="duoCopy">Chép link mời</button><button type="button" class="soft" id="duoTell">Nhắn lại cho bạn ấy</button></div></div>
+  </div>
+  <div class="duo-bar" id="duoBar"><button type="button" class="soft" id="duoSecond"></button><button type="button" class="primary" id="duoMain"></button></div>
+  <input type="file" id="duoInput" accept="image/jpeg,image/png,image/webp" hidden>
 </section>
 
 <!-- Bảng trượt -->
@@ -409,6 +448,13 @@
   <p class="hint" id="sendToState" role="status"></p>
   <div id="sendToList"></div>
   <button type="button" class="primary" id="sendToDone">Xong</button>
+</aside>
+<aside class="sheet tall" id="duoSheet" hidden>
+  <i class="grabber"></i>
+  <header><h2 class="with-sticker"><img src="img/nd/tim.webp" alt="">Mời ai chụp chung?</h2></header>
+  <input type="search" class="search" id="duoSearch" placeholder="Tìm bạn bè" autocomplete="off" aria-label="Tìm bạn bè">
+  <p class="hint" id="duoFriendState" role="status"></p>
+  <div id="duoFriends"></div>
 </aside>
 <aside class="sheet" id="replySheet" hidden>
   <i class="grabber"></i>

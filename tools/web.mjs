@@ -58,7 +58,7 @@ const digest = createHash('sha256');
 for (const path of files) digest.update(path).update(readFileSync(join(dist, path)));
 const hash = digest.digest('hex').slice(0, 12);
 write('js/native.js', text('js/native.js').replace('__HASH__', hash).replace('__BUILD__', build));
-const later = /^(booth|admin|icons)\/|^mini\/[a-z]+\.webp$|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\.)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
+const later = /^(booth|admin|icons)\/|^mini\/[a-z]+\.webp$|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\.|ten\.)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
 const core = ['/', ...files.filter(path => path !== 'index.html' && !later.test(path)).map(path => `/${path}`)];
 write('sw.js', text('sw.js').replace('__HASH__', hash).replace('__CORE__', JSON.stringify(core)));
 const size = core.slice(1).reduce((sum, path) => sum + statSync(join(dist, path)).size, 0);

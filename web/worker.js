@@ -1,6 +1,9 @@
 // Máy chủ của bản web: chuyển tiếp yêu cầu tới Locket, ghi ai đã đăng, khóa web, trang quản trị.
 // Mật khẩu, token, ảnh, video, caption và tin nhắn chỉ đi qua, không được lưu hay ghi ra nhật ký.
+// Riêng ảnh Chụp chung phải nằm tạm ở đây để hai người đưa cho nhau, xem duo.js.
 import { DurableObject } from 'cloudflare:workers';
+import { duo } from './duo.js';
+export { Duo } from './duo.js';
 
 const FIRESTORE = '/v1/projects/locket-4252a/databases/(default)/documents/';
 /** Danh sách bài mà một tài khoản được xem: đọc theo trang (GET) hoặc truy vấn có lọc (POST). Ảnh và video thì trình duyệt tải thẳng, không qua đây. */
@@ -202,6 +205,7 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (/^\/api\/duo(\/|$)/.test(url.pathname)) return duo(request, env, url, { json, fail, gate, mailKey, tooMany });
     // Chỉ nhận lời gọi từ chính trang này.
     const origin = request.headers.get('origin');
     const site = request.headers.get('sec-fetch-site');

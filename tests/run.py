@@ -1,9 +1,10 @@
-import asyncio, base64, json, subprocess, sys, io, time
+import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, khung, mau, nhac, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, chung, khung, mau, nhac, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
+QUIET='Failed to load resource|willReadFrequently'  # tệp cố ý thiếu, và lời khuyên khi bài thử đọc điểm ảnh
 def make_images():
     im=Image.new('RGB',(1600,1200),'#2b6f8f'); d=ImageDraw.Draw(im)
     d.ellipse((500,250,1100,850),fill='#f4c95d'); d.rectangle((0,850,1600,1200),fill='#1f4d3a'); d.rectangle((0,0,200,1200),fill='#d1495b')
@@ -73,6 +74,7 @@ async def main():
         await bai.run(page,m,shot,check,wait_title,press,modes,seen)
         await tienich.run(page,m,shot,check,wait_title,press,None)
         await xoa.run(page,m,shot,check,wait_title,press)
+        await chung.app(page,m,shot,check,wait_title,press)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
@@ -305,7 +307,7 @@ async def main():
         check(True,'phiên hết hạn đưa về đăng nhập')
         await b.close()
     server.terminate()
-    print('JS errors:',[e for e in errors if 'Failed to load resource' not in e][:8])
+    print('JS errors:',[e for e in errors if not re.search(QUIET,e)][:8])
 LAST=None
 async def guarded():
     try: await main()
@@ -313,5 +315,5 @@ async def guarded():
         print('DỪNG:',str(error)[:600])
         try: await LAST[0].screenshot(path='/tmp/shot-dung.png')
         except Exception: pass
-        print('JS errors:',LAST and [e for e in LAST[1] if 'Failed to load resource' not in e][:8]); raise
+        print('JS errors:',LAST and [e for e in LAST[1] if not re.search(QUIET,e)][:8]); raise
 if __name__ == '__main__': asyncio.run(guarded())

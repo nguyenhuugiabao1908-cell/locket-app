@@ -1,9 +1,19 @@
 // Locket giả cho bản web: node tests/web-upstream.mjs <cổng>. Worker gọi tới /<tên máy chủ>/<đường dẫn>.
 import { createServer } from 'node:http';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 const log = [], flags = {}; let count = 0;
 const part = data => Buffer.from(JSON.stringify(data)).toString('base64url');
-const token = uid => `${part({ alg: 'none' })}.${part({ user_id: uid, email: flags.email || 'baonguyen@example.com' })}.ky`;
+// Phiên đăng nhập ký thật như Google, để máy chủ kiểm tra được chữ ký khi Chụp chung.
+const pair = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const sign = (claims, header = {}, key = pair.privateKey) => { const text = `${part({ alg: 'RS256', kid: 'khoa-thu', typ: 'JWT', ...header })}.${part(claims)}`; return `${text}.${createSign('RSA-SHA256').update(text).sign(key).toString('base64url')}`; };
+const MAILS = { 'ban1@example.com': 'uid-1', 'ban2@example.com': 'uid-2' }, uidOf = mail => MAILS[mail] || 'uid-me';
+const claims = (uid, more = {}) => { const now = Math.floor(Date.now() / 1000); return { iss: 'https://securetoken.google.com/locket-4252a', aud: 'locket-4252a', auth_time: now - 60, iat: now - 5, exp: now + 3600, sub: uid, user_id: uid, email: Object.keys(MAILS).find(mail => MAILS[mail] === uid) || flags.email || 'baonguyen@example.com', ...more }; };
+const token = uid => sign(claims(uid));
+const FORGED = { chuky: uid => sign(claims(uid), {}, other.privateKey), duan: uid => sign(claims(uid, { aud: 'du-an-khac', iss: 'https://securetoken.google.com/du-an-khac' })), hethan: uid => sign(claims(uid, { exp: Math.floor(Date.now() / 1000) - 10 })), khoala: uid => sign(claims(uid), { kid: 'khoa-la' }, other.privateKey), khongky: uid => `${part({ alg: 'none', kid: 'khoa-thu' })}.${part(claims(uid))}.`, sua: uid => { const [a, , c] = token('uid-2').split('.'); return `${a}.${part(claims(uid))}.${c}`; } };
+const callerOf = request => { try { return JSON.parse(Buffer.from(request.headers.authorization.split('.')[1], 'base64url')).user_id; } catch (_) { return ''; } };
+const talks = []; // tin nhắn riêng: { id, sender, receiver, text, at }
+const talkOf = (a, b) => `c-${[a, b].sort().join('-')}`;
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const value = v => (Array.isArray(v) ? { arrayValue: { values: v.map(value) } } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v });
 // Bài của bạn bè: 40 bài, bài thứ tư là video, bài thứ sáu là của mình.
@@ -18,10 +28,12 @@ createServer(async (request, response) => {
   const send = (data, status = 200, headers = {}) => { response.writeHead(status, { 'content-type': 'application/json', ...headers }); response.end(Buffer.isBuffer(data) ? data : JSON.stringify(data)); };
   if (host === '_log') return send(log);
   if (host === '_flags') { Object.assign(flags, JSON.parse(body)); return send(flags); }
+  if (host === '_keys') return send({ keys: [{ ...pair.publicKey.export({ format: 'jwk' }), use: 'sig', alg: 'RS256', kid: 'khoa-thu' }] }, 200, { 'cache-control': 'public, max-age=20000' });
+  if (host === '_token') { const uid = url.searchParams.get('uid'), kind = url.searchParams.get('gia'); return send({ token: kind ? FORGED[kind](uid) : token(uid) }); }
   if (host === '_khoa') return send({ khoa: Boolean(flags.khoa), loiNhan: 'Nghỉ Tết nha' });
   log.push({ host, path, search: url.search, method: request.method, headers: request.headers, size: body.length, body: body.length < 3000 ? body.toString() : '' });
-  if (path.endsWith(':signInWithPassword')) { const b = JSON.parse(body); return b.password === 'dung-mat-khau' ? send({ localId: 'uid-me', email: b.email, idToken: token('uid-me'), refreshToken: 'R1', expiresIn: '3600' }) : send({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, 400); }
-  if (host === 'securetoken.googleapis.com') return send({ id_token: token('uid-me'), refresh_token: 'R2', expires_in: '3600', user_id: 'uid-me' });
+  if (path.endsWith(':signInWithPassword')) { const b = JSON.parse(body); return b.password === 'dung-mat-khau' ? send({ localId: uidOf(b.email), email: b.email, idToken: token(uidOf(b.email)), refreshToken: `R1.${uidOf(b.email)}`, expiresIn: '3600' }) : send({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, 400); }
+  if (host === 'securetoken.googleapis.com') { const uid = /R\d\.([\w-]+)/.exec(body.toString())?.[1] || 'uid-me'; return send({ id_token: token(uid), refresh_token: `R2.${uid}`, expires_in: '3600', user_id: uid }); }
   if (path === '/getLatestMomentV2') return send({ result: { data: [], streak: { count: 6, last_updated_yyyymmdd: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10).replaceAll('-', '') }, status: 200 } });
   if (path === '/getMomentViews') return send({ result: { data: { moment_views: [{ user: 'uid-1', viewed_at: { _seconds: Math.floor(Date.now() / 1000) - 600 } }, { user: 'uid-2', viewed_at: { _seconds: Math.floor(Date.now() / 1000) - 60 } }] }, status: 200 } });
   if (path === '/deleteMomentV2') { const { moment_uid: id } = JSON.parse(body).data, at = posts.findIndex(p => p.fields.canonical_uid.stringValue === id); if (at >= 0) posts.splice(at, 1); return send({ result: { data: [id], status: 200 } }); }
@@ -34,6 +46,13 @@ createServer(async (request, response) => {
     const after = q.startAt ? list.findIndex(p => p.name === q.startAt.values[1].referenceValue) + 1 : 0;
     return send(list.slice(after, after + q.limit).map(document => ({ document })));
   }
+  if (path === '/sendChatMessageV2') { const data = JSON.parse(body).data, sender = callerOf(request); talks.push({ id: `m${talks.length}`, sender, receiver: data.receiver_uid, text: data.msg, token: data.client_token, at: new Date().toISOString() }); return send({ result: { data: { conversation_uid: talkOf(sender, data.receiver_uid) }, status: 200 } }); }
+  if (/\/users\/[\w-]+\/conversations$/.test(path)) {
+    const me = path.split('/').at(-2), mine = talks.filter(t => t.sender === me || t.receiver === me), last = new Map(mine.map(t => [talkOf(t.sender, t.receiver), t]));
+    return send({ documents: [...last].map(([id, t]) => ({ name: `x/conversations/${id}`, fields: { members: value([t.sender, t.receiver]), unread_count: value(t.receiver === me ? 1 : 0), latest_message: { mapValue: { fields: { body: value(t.text), sender: value(t.sender), created_at: { timestampValue: t.at } } } } } })) });
+  }
+  if (/\/conversations\/c-[\w-]+\/messages$/.test(path)) { const id = path.split('/').at(-2); return send({ documents: talks.filter(t => talkOf(t.sender, t.receiver) === id).reverse().map(t => ({ name: `x/messages/${t.id}`, createTime: t.at, fields: { body: value(t.text), sender: value(t.sender), client_token: value(t.token || ''), created_at: { timestampValue: t.at } } })) }); }
+  if (/\/users\/uid-[12]\/friends$/.test(path)) return send({ documents: ['uid-me', 'uid-0'].map(uid => ({ name: `x/friends/${uid}`, fields: { uid: value(uid) } })) });
   if (host === 'firestore.googleapis.com') return send(path.endsWith('/friends') ? { documents: [0, 1, 2].map(i => ({ name: `x/friends/uid-${i}`, fields: { uid: value(`uid-${i}`) } })) } : { documents: [] });
   if (host === 'firebasestorage.googleapis.com') {
     if (request.method === 'GET' && path.includes('locket-video')) return send(Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42'), Buffer.alloc(3_000_000, 7)]), 200, { 'content-type': 'video/mp4' });

@@ -13,7 +13,7 @@ let order = [];            // thứ tự hiện: người đã chọn đứng tr
 
 const nameOf = friend => friend.name || (friend.loaded ? 'Bạn Locket' : 'Đang tải…');
 /** Bỏ dấu để gõ "tham" vẫn ra "Thắm". */
-const bare = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+export const bare = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 /** Những người được chọn mà vẫn còn là bạn bè. */
 export function chosen() {

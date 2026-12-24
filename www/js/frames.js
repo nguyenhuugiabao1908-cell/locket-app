@@ -1,5 +1,6 @@
 // Khung PhotoBooth có sẵn và khung người dùng tự thêm (cất trong máy bằng IndexedDB).
 import { canvasOf, loadImage } from './media.js';
+import { shelf } from './store.js';
 export { THEMES, ACROSS } from './boothlist.js';
 
 export const SIZE = 1080;
@@ -132,27 +133,20 @@ export function readFrame(image) {
   return { overlay, area: [left, top, w, h], windows: rows.flatMap(row => row.sort((a, b) => a.left - b.left)) };
 }
 
-/* ---------- Khung của tôi ---------- */
-const database = () => new Promise((resolve, reject) => {
-  const request = indexedDB.open('khung', 1);
-  request.onupgradeneeded = () => request.result.createObjectStore('khung', { keyPath: 'id' });
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
-});
-async function store(mode, work) {
-  const db = await database();
-  try {
-    return await new Promise((resolve, reject) => {
-      const transaction = db.transaction('khung', mode);
-      const request = work(transaction.objectStore('khung'));
-      transaction.oncomplete = () => resolve(request.result);
-      transaction.onerror = transaction.onabort = () => reject(transaction.error);
-    });
-  } finally { db.close(); }
+/** Chỗ vẽ ảnh của một ô, phủ kín ô theo mức phóng và độ kéo; kéo quá mép thì tự ghì lại. */
+export function geometry(slot, [x, y, w, h]) {
+  const scale = Math.max(w / slot.image.width, h / slot.image.height) * slot.zoom;
+  const dw = slot.image.width * scale, dh = slot.image.height * scale;
+  slot.x = clamp(slot.x, -(dw - w) / 2, (dw - w) / 2);
+  slot.y = clamp(slot.y, -(dh - h) / 2, (dh - h) / 2);
+  return [x + (w - dw) / 2 + slot.x, y + (h - dh) / 2 + slot.y, dw, dh];
 }
+
+/* ---------- Khung của tôi ---------- */
+const frames = shelf('khung');
 export const myFrames = {
-  async list() { try { return (await store('readonly', s => s.getAll())).sort((a, b) => b.at - a.at); } catch (_) { return []; } },
-  remove: id => store('readwrite', s => s.delete(id)),
+  async list() { return (await frames.all()).sort((a, b) => b.at - a.at); },
+  remove: id => frames.remove(id),
   /** Kiểm tra dùng được rồi mới lưu, thu về 1080px. */
   async add(file) {
     const { element } = await loadImage(file);
@@ -163,7 +157,7 @@ export const myFrames = {
     cut.getContext('2d').drawImage(frame.overlay, -x, -y);
     const bytes = await new Promise((resolve, reject) => cut.toBlob(b => (b ? resolve(b.arrayBuffer()) : reject(new Error('Không lưu được khung.'))), 'image/png'));
     const entry = { id: `toi-${Date.now()}`, at: Date.now(), slots: frame.windows.length, png: bytes };
-    await store('readwrite', s => s.put(entry));
+    await frames.put(entry);
     return entry;
   },
 };

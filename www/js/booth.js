@@ -5,7 +5,7 @@ import { blobToBase64 } from './bridge.js';
 import { saveFile } from './save.js';
 import { createCamera, zoomBar } from './camera.js';
 
-import { SIZE, THEMES, ACROSS, readFrame, turn, myFrames } from './frames.js';
+import { SIZE, THEMES, ACROSS, readFrame, turn, geometry, myFrames } from './frames.js';
 
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const drafts = new Map();
@@ -67,14 +67,6 @@ function loadCatalog() {
     el('div', { className: 'booth-grid' }, ...kinds.map(([kind, title]) => tile(`${theme}-${kind}`, `${name} · ${title}`, title, `booth/${theme}-${kind}.webp`, thumb(`${theme}-${kind}`)))),
   ]));
   return paintMine();
-}
-
-function geometry(slot, [x, y, w, h]) {
-  const scale = Math.max(w / slot.image.width, h / slot.image.height) * slot.zoom;
-  const dw = slot.image.width * scale, dh = slot.image.height * scale;
-  slot.x = clamp(slot.x, -(dw - w) / 2, (dw - w) / 2);
-  slot.y = clamp(slot.y, -(dh - h) / 2, (dh - h) / 2);
-  return [x + (w - dw) / 2 + slot.x, y + (h - dh) / 2 + slot.y, dw, dh];
 }
 
 /** Ô chưa có ảnh: nền chuyển màu nhẹ và số thứ tự; ô đang chọn đậm hơn. */

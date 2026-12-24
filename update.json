@@ -1,7 +1,7 @@
 {
- "build": 22,
+ "build": 23,
  "minNative": 2,
- "notes": "54 mẫu PhotoBooth vẽ lại: viền mỏng, ảnh to hơn nhiều. Video quay dùng được khung caption, hiệu ứng, phông chữ và bộ lọc màu. Xóa bài của mình ngay trong app. Bộ lọc màu chạy nhanh hơn.",
+ "notes": "Chụp chung từ xa: mỗi người chụp ở chỗ của mình rồi ghép thành một tấm, có tên hai người và 12 kiểu trang trí dưới tên. Cả hai đều lưu và đăng được. Vào nút Booth, thẻ trên cùng.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -282,6 +282,11 @@
    "path": "css/app.css",
    "size": 70843,
    "sha256": "8a97402fc550331dbbed91bcb46e108ee5fb7adb8bd68b42d17f3d0f5f0f7557"
+  },
+  {
+   "path": "css/duo.css",
+   "size": 7627,
+   "sha256": "c57bf2bff803a2936d0a526b2a49ded4dbf2fdfe031eb455d7461b7ba5fb54d9"
   },
   {
    "path": "css/effects.css",
@@ -619,14 +624,19 @@
    "sha256": "2269ac40790ce294bda54b0f8df13355c8c969e0d8ac9ddd856ddfd1faf52b11"
   },
   {
+   "path": "img/ten.webp",
+   "size": 382078,
+   "sha256": "30b6acc8c46a6fdf8b687c14c1cbbd81a4a965243e77f8bc04b7368055ab78ee"
+  },
+  {
    "path": "index.html",
-   "size": 48933,
-   "sha256": "2fa2238da6b2a1754eb6708a3bc8518c569dc1bde8e0d8dae8e14c567958ac45"
+   "size": 54206,
+   "sha256": "d5816b363824fcd459244bd8cedd234ee1eb5372cdca621336e8bc9b9ff22c4e"
   },
   {
    "path": "js/app.js",
-   "size": 80899,
-   "sha256": "baa7589d648fece0905d8befa9bd8b9eb3d46210cff66f5fa183c5a330a6d275"
+   "size": 82447,
+   "sha256": "0fa21c69e73a118adbd29a9d65c31719c3aa971af691da0e3aee4526861f6e26"
   },
   {
    "path": "js/audience.js",
@@ -635,8 +645,8 @@
   },
   {
    "path": "js/booth.js",
-   "size": 18982,
-   "sha256": "0502bf5384efd1c53f3d30c1076830c5d572dec20dc83c2eb1be4a52ceef6d6a"
+   "size": 18612,
+   "sha256": "7b7e0779fa62663626ee0a8dc85e15f75d6269f91d65eebcc570506340ad7cb8"
   },
   {
    "path": "js/boothlist.js",
@@ -680,8 +690,8 @@
   },
   {
    "path": "js/chat.js",
-   "size": 16201,
-   "sha256": "1f22b7b1898add763f1fb1a9cb00b8867f4ac0db980ea3ee5b919178d991de0e"
+   "size": 16887,
+   "sha256": "01bf98d2b9bc6a814d4e9f96f17582f737ab0d17cfca703505049607cb400d39"
   },
   {
    "path": "js/chatlook.js",
@@ -692,6 +702,11 @@
    "path": "js/dress.js",
    "size": 2494,
    "sha256": "27fdd3a715ccc333c4ed6aec0daefdd3a19c83b4ce035a19901ec2272041a56d"
+  },
+  {
+   "path": "js/duo.js",
+   "size": 47562,
+   "sha256": "f6bbc7d919c464f94efd3fb6a3d353f23614f017088446145e8aea78732bacda"
   },
   {
    "path": "js/feed.js",
@@ -705,8 +720,8 @@
   },
   {
    "path": "js/frames.js",
-   "size": 9759,
-   "sha256": "73374355daf14d78c2392f95fd51b5b90ab3bf46154d657ecf3ae149c38f6fe0"
+   "size": 9509,
+   "sha256": "408c0aef1a77d049b62087f7e6a989d8cded18da50229792d294f8f77933fecd"
   },
   {
    "path": "js/kcmap.js",
@@ -750,8 +765,13 @@
   },
   {
    "path": "js/people.js",
-   "size": 2136,
-   "sha256": "8da1264448914f3c374ccdb4e27e7e390158d995684fb446e86d59d732b906e5"
+   "size": 2202,
+   "sha256": "96651caa69ee83f04d47bf94d7bbc563f86f41287f86608f2dd65c7842edf025"
+  },
+  {
+   "path": "js/plates.js",
+   "size": 8416,
+   "sha256": "1cd27a4d3e6cb4411149b87fc3438b2d06e8539fe538c218020864f6f153012f"
   },
   {
    "path": "js/player.js",
@@ -785,18 +805,18 @@
   },
   {
    "path": "js/reply.js",
-   "size": 13679,
-   "sha256": "45938cd9faa460d915390b2b2e58de3b58d12d789f2ad141b68dfb92f627ad6d"
+   "size": 13484,
+   "sha256": "0aca3733e45d6c0bbcbc5f10f0dd0870c663d09be118c205082dd667e6d50f43"
   },
   {
    "path": "js/save.js",
-   "size": 1217,
-   "sha256": "069a4895f58d499fde7c5de7ebd78a80f026f993a32b3b6dd64fe601da0db1bb"
+   "size": 1492,
+   "sha256": "6146b2f8c82635683fc5b9516f732c10be752144b881718770aa1aa3a4d39d03"
   },
   {
    "path": "js/sendto.js",
-   "size": 4326,
-   "sha256": "67e5ae922a01dc548bf035e618a121fdb87739beef868b58ddf2063e10b594bb"
+   "size": 4333,
+   "sha256": "5ac3cde8ff64ac3fc8512f012bbf3b26081dafd1c833c816fcfe0f16e9c90e7c"
   },
   {
    "path": "js/softfx.js",
@@ -805,8 +825,13 @@
   },
   {
    "path": "js/store.js",
-   "size": 1720,
-   "sha256": "2372027bcb2b176c02771a2610e5cd1b249bce1bb685da245a006a97ac1b1e7c"
+   "size": 2804,
+   "sha256": "c3fe316270521b3a8a4a6d7636243e2e1302bfc0c12501d8277a4034bf8ed60e"
+  },
+  {
+   "path": "js/tenmap.js",
+   "size": 1705,
+   "sha256": "f0db0797291e7ca4c22c3641b4d7d25bb207ff792b5270aaca4e260b2ad59177"
   },
   {
    "path": "js/theme.js",
@@ -815,8 +840,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 7205,
-   "sha256": "412291fda3e0c7c6d2e70a5682374c8264411c13cd4746ea57302f2742687ff0"
+   "size": 7389,
+   "sha256": "15354706afd406ef998e0ce5f7ea373ad20a30312ea91711206b2c8cbf247fb4"
   },
   {
    "path": "js/video.js",
@@ -946,7 +971,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "2adf0c9e0ca3a2e740bd51cc32edef3e9a9b038414f9ab7155fa6e9d6b909553"
+   "sha256": "c55d28f3eb752cae167dbebfa6706d7166c788251045fe282f71c471a9a2a2d4"
   }
  ]
 }
