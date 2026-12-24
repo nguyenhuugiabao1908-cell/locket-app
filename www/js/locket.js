@@ -20,6 +20,7 @@ const MODELS = [
   ['iPhone15_3', '18.0.1'], ['iPhone16_1', '18.1.0'],
 ];
 const SESSION_KEY = 'session';
+const INVITE = /locket\.cam(?:era)?(?:\\?\/|%(?:25)*2F)invites(?:\\?\/|%(?:25)*2F)([\w-]{20,90})/i; // link mời kết bạn của Locket: để trần, trong JSON, hoặc đã mã hóa trong một địa chỉ khác
 
 export class LocketError extends Error {
   /** kind: auth | network | rejected | response */
@@ -298,16 +299,84 @@ export class Locket {
     throw new LocketError('response', 'Danh sách bạn bè chưa tải hết.');
   }
 
+  /* ---------- Kết bạn ---------- */
+
+  /** Lời mời kết bạn, mới nhất ở đầu: [{ uid, at }]. side 'incoming': người khác mời mình; 'outgoing': mình đã mời. */
+  async requests(side) {
+    const me = this.session.uid, found = new Map();
+    let page = '';
+    for (let i = 0; i < 20; i++) {
+      const data = await this.firestore(['users', me, `${side}_friend_requests`], `?pageSize=100${page && `&pageToken=${encodeURIComponent(page)}`}`, 'lời mời kết bạn');
+      for (const doc of data.documents || []) {
+        const row = plain(doc.fields), uid = ownerOf(side === 'incoming' ? row.requesting_user : row.requested_user) || ownerOf(String(doc.name).split('/').pop());
+        if (uid && uid !== me) found.set(uid, { uid, at: isoTime(row.created_at) || isoTime(doc.createTime) || '' });
+      }
+      page = data.nextPageToken || '';
+      if (!page) break;
+    }
+    return [...found.values()].sort((a, b) => b.at.localeCompare(a.at));
+  }
+
+  /**
+   * Những việc về kết bạn. Có việc Locket chỉ nhận từ app của họ và trả 401 y như lúc phiên hết hạn, nên gặp 401 thì
+   * làm thử một việc chắc chắn được: làm được tức là Locket không nhận việc này (kind 'closed'), chứ người dùng không bị đăng xuất.
+   */
+  async bond(endpoint, payload) {
+    try { return await this.api(endpoint, payload, 20); } catch (error) {
+      if (error.status !== 401 || !this.loggedIn) throw error;
+      await this.userData(); // phiên hỏng thật thì lỗi đăng nhập văng ra từ đây
+      throw new LocketError('closed', 'Locket chỉ nhận việc này từ app Locket.', 401);
+    }
+  }
+  acceptFriend(uid) { return this.bond('acceptFriendRequest', { user_uid: uid }); }
+  /** side như ở requests(): bỏ lời mời của người khác, hoặc thu hồi lời mời của mình. */
+  dropRequest(uid, side) { return this.bond('deleteFriendRequest', { user_uid: uid, direction: side }); }
+  removeFriend(uid) { return this.bond('removeFriend', { user_uid: uid }); }
+
+  /** Gửi lời mời, rồi xem Locket đã ghi lại chưa: có lúc máy chủ trả lời bình thường mà không làm gì. Trả về 'sent' hoặc 'friends'. */
+  async addFriend(uid) {
+    await this.bond('sendFriendRequest', {
+      user_uid: uid, source: 'inviteCardPopup', platform: 'iOS', share_history_eligible: true, create_ofr_for_temp_users: false,
+      get_reengagement_status: false, prompted_reengagement: false, rollcall: false, invite_variant: { value: '1002', '@type': 'type.googleapis.com/google.protobuf.Int64Value' },
+    });
+    for (const pause of [0, 900, 2000]) {
+      await new Promise(done => setTimeout(done, pause));
+      const [sent, friends] = await Promise.allSettled([this.requests('outgoing'), this.friendIds()]);
+      if (friends.value?.includes(uid)) return 'friends';
+      if (!sent.value || sent.value.some(row => row.uid === uid)) return 'sent'; // không đọc lại được thì tin câu trả lời của máy chủ
+    }
+    throw new LocketError('closed', 'Locket chưa ghi lại lời mời này.');
+  }
+
+  /** Mã mời của một tên người dùng, đọc thẳng từ trang locket.cam/<tên>. Chỉ app trên iPhone làm được; bản web thì nhờ máy chủ. */
+  async inviteOf(name) {
+    const response = await send({ url: `https://locket.cam/${encodeURIComponent(name)}`, method: 'GET', timeout: 15, headers: { 'User-Agent': this.userAgent, Accept: 'text/html' } });
+    const token = INVITE.exec(`${response.headers.location || ''}\n${response.data}`)?.[1];
+    if (token || response.status === 200 || response.status === 404) return token || null;
+    throw new LocketError('rejected', `Chưa mở được trang của người này (${response.status}).`, response.status);
+  }
+
+  /** Hồ sơ của người đứng sau một mã mời, hoặc null. */
+  async invited(token) {
+    let uid = null;
+    try {
+      const { data, user } = await this.bond('fetchUserForInviteToken', { invite_token: token }), who = data?.user ?? user ?? data;
+      uid = ownerOf(who?.uid ?? who?.user_uid);
+    } catch (error) { if (error.kind === 'network' || error.kind === 'auth') throw error; }
+    uid ||= /^[A-Za-z0-9]{28}/.exec(token)?.[0] || null; // không hỏi được thì đọc từ chính mã mời: phần đầu là mã tài khoản
+    return uid ? { ...await this.userData(uid), uid } : null;
+  }
+
   /* ---------- Nhắn tin ---------- */
 
-  async firestore(path, query = '') {
+  async firestore(path, query = '', what = 'tin nhắn') {
     const response = await send({
       url: `${FIRESTORE}/${path.map(encodeURIComponent).join('/')}${query}`, method: 'GET', timeout: 15,
       headers: { Authorization: `Bearer ${await this.token()}` },
     });
     if (response.status === 401) throw new LocketError('auth', 'Phiên đã hết hạn. Hãy đăng nhập lại.', 401);
     const data = parse(response);
-    if (response.status !== 200 || failed(data)) throw new LocketError('rejected', `Chưa tải được tin nhắn (${response.status}).`, response.status);
+    if (response.status !== 200 || failed(data)) throw new LocketError('rejected', `Chưa tải được ${what} (${response.status}).`, response.status);
     return data;
   }
 

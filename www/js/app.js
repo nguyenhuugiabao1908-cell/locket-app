@@ -19,8 +19,9 @@ import { initDuo, startDuo, resetDuo, openInvite, inviteIn, spotInvite, paintDuo
 import { initBell, openBell, startBell, stopBell } from './bell.js';
 import { initRecap, openRecap, resetRecap } from './recap.js';
 import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
-import { initPeople, resetPeople, peopleChanged, watchPeople, face } from './people.js';
-import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedGlance, erasePost } from './feed.js';
+import { initPeople, resetPeople, peopleChanged, profileOf, watchPeople } from './people.js';
+import { initFriends, resetFriends, openFriends, loadAsks } from './friends.js';
+import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedForget, feedGlance, erasePost } from './feed.js';
 import { initWidget, startWidget, resetWidget, paintWidget, paintMenuMini, openWidget } from './widget.js';
 import { initSendTo, openSendTo, resetSendTo, chosen, crowdOf, crowdText } from './sendto.js';
 import { call, direct, toTempFile, base64ToBytes } from './bridge.js';
@@ -125,12 +126,12 @@ function toLogin(message) {
   resetFeed();
   resetPeople();
   resetSendTo();
+  resetFriends();
   if (style.target === 'some') style.target = 'self';
   resetWidget();
   $('modal').hidden = true;
   account = emptyAccount();
   paintAccount();
-  $('friendsList').replaceChildren();
   show('login');
   if (message) showLoginError(message); else $('loginError').hidden = true;
 }
@@ -141,7 +142,7 @@ async function sessionExpired() {
 }
 
 /* ---------- Tài khoản và bạn bè ---------- */
-const emptyAccount = () => ({ name: null, email: null, avatar: null, count: null, friends: [], waiting: true });
+const emptyAccount = () => ({ name: null, username: '', email: null, avatar: null, count: null, friends: [], waiting: true, trouble: '' });
 let account = emptyAccount();
 
 const maskEmail = email => {
@@ -162,16 +163,26 @@ function paintAccount() {
   $('friendCount').textContent = account.count === null ? 'Bạn bè' : `${account.count} người bạn`;
 }
 
+/** Danh sách bạn bè vừa đổi ngay trong app: khỏi tải lại từ đầu. */
+const setFriends = friends => { account.friends = friends; account.count = friends.length; paintAccount(); peopleChanged(); };
+/** Thêm tên, ảnh vừa tải được. Trong lúc đang tải vẫn có thể xóa hay thêm bạn, nên tìm chỗ theo mã người chứ không theo thứ tự. */
+function putFriend(uid, fields) {
+  const at = account.friends.findIndex(friend => friend.uid === uid);
+  if (at < 0) return;
+  account.friends[at] = { ...account.friends[at], ...fields };
+  peopleChanged();
+}
+
 async function loadAccount() {
   const mine = ++generation;
   const current = () => mine === generation && locket.loggedIn;
   paintAccount();
-  $('friendsState').textContent = 'Đang tải danh sách bạn bè…';
+  account.trouble = '';
+  loadAsks(true);
   const profile = locket.profile().then(async data => {
     if (!current()) return;
-    account.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || null;
-    account.first = data.first_name || '';
-    account.email = data.email || null;
+    const { name, first, username } = profileOf(data);
+    Object.assign(account, { name, first, username, email: data.email || null });
     paintAccount();
     const avatar = await locket.image(data.profile_picture_url);
     if (current()) { account.avatar = avatar; paintAccount(); peopleChanged(); }
@@ -183,20 +194,17 @@ async function loadAccount() {
     account.waiting = false;
     account.friends = ids.map(uid => ({ uid, name: null, avatar: null, loaded: false }));
     paintAccount();
-    paintFriends();
+    peopleChanged();
+    const put = (uid, fields) => { if (current()) putFriend(uid, fields); };
     let next = 0;
     const worker = async () => {
       while (next < ids.length && current()) {
-        const index = next++;
+        const uid = ids[next++];
         try {
-          const data = await locket.userData(ids[index]);
-          const friend = { uid: ids[index], name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, first: data.first_name || '', avatar: null, picture: data.profile_picture_url || '', loaded: true };
-          if (current()) { account.friends[index] = friend; paintFriends(); }
-          friend.avatar = await locket.image(data.profile_picture_url);
-        } catch (_) {
-          if (current()) account.friends[index].loaded = true;
-        }
-        if (current()) paintFriends();
+          const data = await locket.userData(uid);
+          put(uid, { ...profileOf(data), loaded: true });
+          put(uid, { avatar: await locket.image(data.profile_picture_url) });
+        } catch (_) { put(uid, { loaded: true }); }
       }
     };
     await Promise.all([worker(), worker(), worker(), worker()]);
@@ -204,19 +212,8 @@ async function loadAccount() {
   const results = await Promise.allSettled([profile, friends]);
   if (!current()) return;
   if (results.some(r => r.status === 'rejected' && r.reason?.kind === 'auth')) return sessionExpired();
-  if (results[1].status === 'rejected') { $('friendsState').textContent = 'Chưa tải được danh sách bạn bè. Bấm "Tải lại".'; account.waiting = false; peopleChanged(); }
+  if (results[1].status === 'rejected') { account.trouble = 'Chưa tải được danh sách bạn bè. Bấm "Tải lại".'; account.waiting = false; peopleChanged(); }
   if (results[0].status === 'rejected') $('accountName').textContent = 'Chưa tải được hồ sơ';
-}
-
-function paintFriends() {
-  $('friendsState').textContent = account.count === 0 ? 'Chưa có bạn bè.' : `${account.count} người bạn`;
-  $('friendsList').replaceChildren(...account.friends.map(friend => {
-    const name = friend.name || (friend.loaded ? 'Không đọc được tên' : 'Đang tải…');
-    return el('div', { className: 'friend' }, face(friend), el('strong', { textContent: name }),
-      el('button', { type: 'button', className: 'soft', textContent: 'Xem bài', ariaLabel: `Xem bài của ${name}`, onclick: () => openFeed(friend.uid) }),
-      el('button', { type: 'button', className: 'soft', textContent: 'Nhắn tin', ariaLabel: `Nhắn tin cho ${name}`, onclick: () => { stopCamera(); openChat(friend.uid); } }));
-  }));
-  peopleChanged();
 }
 
 /* ---------- Camera ---------- */
@@ -1414,6 +1411,15 @@ initFeed({
 initWidget({ ...people, glance: feedGlance, openFeed: () => { if (/^(home|feed|chats?)$/.test(document.body.dataset.screen) && !filming && !counting && !busy) openFeed(); } });
 watchPeople(paintWidget);
 initSendTo({ actor: () => locket.session?.uid || '', friends: () => account.friends, waiting: () => account.waiting, done: () => { style.target = 'some'; paintStyle(); } });
+initFriends({
+  ...people, account: () => account, feed: openFeed, chat: uid => { stopCamera(); openChat(uid); },
+  join({ uid, name, first, username, picture, avatar }) {
+    if (!account.friends.some(friend => friend.uid === uid)) setFriends([{ uid, name, first, username, picture, avatar, loaded: true }, ...account.friends]);
+    if (picture && !avatar) locket.image(picture).then(image => putFriend(uid, { avatar: image })).catch(() => {});
+    feedStale();
+  },
+  part(uid) { setFriends(account.friends.filter(friend => friend.uid !== uid)); feedForget(uid); },
+});
 const toChats = () => { stopCamera(); openChats(); };
 $('chatsOpen').onclick = toChats;
 
@@ -1495,7 +1501,7 @@ $('historyClear').onclick = async () => {
 $('themeOpen').onclick = () => openSheet('themeSheet');
 $('themeDone').onclick = closeSheets;
 $('menuOpen').onclick = $('accountOpen').onclick = () => { openSheet('menuSheet'); paintMenuMini(); };
-$('friendsOpen').onclick = () => openSheet('friendsSheet');
+$('friendsOpen').onclick = openFriends;
 $('friendsReload').onclick = loadAccount;
 $('menuSheet').onclick = async event => {
   const action = event.target.closest('[data-menu]')?.dataset.menu;
@@ -1508,7 +1514,7 @@ $('menuSheet').onclick = async event => {
   if (action === 'feed') openFeed();
   if (action === 'widget') openWidget();
   if (action === 'history') openHistory();
-  if (action === 'friends') openSheet('friendsSheet');
+  if (action === 'friends') openFriends();
   if (action === 'qr') openSheet('qrSheet');
   if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
   if (action === 'bell') openBell();

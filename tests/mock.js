@@ -7,6 +7,26 @@
   const json = (data, status = 200, headers = {}) => ({ status, headers, data: JSON.stringify(data) });
   const png = color => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = color; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 40, 18, 0, 7); x.fill(); x.fillRect(22, 66, 52, 30); return c.toDataURL('image/png').split(',')[1]; };
   const names = ['Sơn Đức', 'Bẻoooo', 'Trường', 'Nguyệt Anh', 'Thảooo', 'Vannei', 'Lâm', 'Ỏoo', 'huy le', 'lic C', 'Cu Moi'];
+  /* Kết bạn: bạn bè là uid-0…uid-10; người lạ có tên riêng dưới đây, mã mời của họ là 'M' + 27 chữ số + đuôi. */
+  const outsiders = { 'uid-20': ['Minh', 'Anh', 'minhanh.05'], 'uid-21': ['Tuấn Kiệt', '', 'kiet_2k'], 'uid-22': ['Thảo My', '', ''], 'uid-23': ['Một cái tên rất là dài để xem có bị tràn ra ngoài không nhỉ', '', 'ten_dai_that_la_dai_luon_do_nha'], 'uid-30': ['Gia Hân', '', 'giahan'] };
+  const bonds = window.__mock.bonds = { friends: names.map((n, i) => 'uid-' + i), incoming: [], outgoing: [], calls: [] };
+  const inviteFor = uid => 'M' + (uid === 'uid-me' ? '9' : uid.split('-')[1]).padStart(27, uid === 'uid-me' ? '9' : '0') + 'abcXYZ', uidOf = token => { const code = /^M(\d{27})/.exec(token)?.[1]; return !code ? '' : /^9+$/.test(code) ? 'uid-me' : 'uid-' + Number(code); };
+  const uidNamed = name => (name === 'baonguyen' ? 'uid-me' : /^ban\.\d+$/.test(name) ? 'uid-' + name.slice(4) : Object.keys(outsiders).find(id => outsiders[id][2] && outsiders[id][2] === name));
+  window.__mock.names = names;
+  window.__mock.tokenOf = name => (uidNamed(name) ? inviteFor(uidNamed(name)) : null);
+  function bondCall(what, d) {
+    bonds.calls.push([what, d.user_uid ?? d.invite_token, d.direction ?? '']);
+    const failure = flags.bondFails?.[what]; // số: mã lỗi; 'lo': trả lời bình thường mà không làm gì
+    if (typeof failure === 'number') return json({ error: { message: 'Unauthenticated', status: 'UNAUTHENTICATED' } }, failure);
+    if (what === 'fetchUserForInviteToken') { const uid = uidOf(d.invite_token); return uid && !failure ? json({ result: { data: { user: { uid } }, status: 200 } }) : json({ result: { errors: ['gone'], status: 404 } }); }
+    if (failure === 'lo') return json({ result: { data: {} } });
+    const cut = side => { bonds[side] = bonds[side].filter(row => row.uid !== d.user_uid); };
+    if (what === 'acceptFriendRequest') { cut('incoming'); bonds.friends.push(d.user_uid); return json({ result: { data: { user_uid: d.user_uid } } }); }
+    if (what === 'deleteFriendRequest') { cut(d.direction); return json({ result: {} }); }
+    if (what === 'removeFriend') { bonds.friends = bonds.friends.filter(uid => uid !== d.user_uid); return json({ result: { data: null } }); }
+    bonds.outgoing.unshift({ uid: d.user_uid, at: past(0) }); // sendFriendRequest
+    return json({ result: { data: {}, status: 200 } });
+  }
   const wrap = v => v === null ? { nullValue: null } : typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v }
     : Array.isArray(v) ? { arrayValue: { values: v.map(wrap) } } : typeof v === 'object' ? { mapValue: { fields: fieldsOf(v) } } : /^\d{4}-\d\d-\d\dT/.test(v) ? { timestampValue: v } : { stringValue: v };
   const fieldsOf = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, wrap(v)]));
@@ -71,9 +91,12 @@
       if (url.pathname.endsWith(':lookup')) return json({ users: [{ email: 'nguyen.thu@example.com', photoUrl: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/me?alt=media' }] });
       if (url.pathname.endsWith('/fetchUserV2')) {
         const uid = JSON.parse(o.body).data.user_uid;
+        if (outsiders[uid]) { const [first_name, last_name, username] = outsiders[uid]; return json({ result: { data: { uid, first_name, last_name, username, profile_picture_url: uid === 'uid-21' ? null : 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/x' + uid + '?alt=media' }, status: 200 } }); }
         const i = Number(uid.split('-')[1]);
-        return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '' } : { uid, first_name: names[i], profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
+        return json({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: '', username: 'baonguyen' } : { uid, first_name: names[i], ...(i % 4 !== 3 && { username: 'ban.' + i }), profile_picture_url: i % 3 ? 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/f' + i + '?alt=media' : null }, status: 200 } });
       }
+      if (/^\/(acceptFriendRequest|deleteFriendRequest|removeFriend|sendFriendRequest|fetchUserForInviteToken)$/.test(url.pathname)) { await new Promise(r => setTimeout(r, flags.slowBond || 0)); return bondCall(url.pathname.slice(1), JSON.parse(o.body).data); }
+      if (url.hostname === 'locket.cam') { const name = decodeURIComponent(url.pathname.slice(1)), uid = !flags.pageFails && uidNamed(name); if (flags.slowPage === name) await new Promise(r => setTimeout(r, 900)); return { status: flags.pageFails || (uid ? 200 : 404), headers: {}, data: uid ? `<a href="https://x.onelink.me/a?link=https%3A%2F%2Flocket.camera%2Finvites%2F${inviteFor(uid)}%3Ftype%3DUsernameLink">Add</a>` : 'Not found' }; }
       if (url.pathname.includes('/documents/history/')) { await new Promise(r => setTimeout(r, flags.slowFeed || 0)); return history(url, o); }
       if (url.pathname === '/getLatestMomentV2') return flags.feedLatest ? json({ error: { message: 'x' } }, flags.feedLatest) : json({ result: { status: 200, ...(JSON.parse(o.body).data.fetch_streak && { streak: { count: flags.streak ?? 12, last_updated_yyyymmdd: flags.streakDay || dayCode(new Date()) } }), missed_moments_count: 3, data: (flags.feedEmpty ? [] : feed.slice(0, 8)).map(({ date, ...r }) => ({ ...r, date: { _seconds: Math.floor(Date.parse(date) / 1000), _nanoseconds: 0 } })) } });
       if (url.pathname === '/getMomentViews') {
@@ -101,6 +124,12 @@
       if (url.hostname === 'firestore.googleapis.com') {
         const parts = url.pathname.split('/documents/')[1].split('/');
         if (parts[0] === 'moments' && parts[2] === 'reactions') return flags.marksFail ? json({ error: {} }, flags.marksFail) : json({ documents: parts[1] === 'q9' ? [] : [['uid-0', '😍', 700], ['uid-5', '🔥', 0], ['uid-9', '💛', 300]].map(([user, string, intensity], i) => ({ name: 'x/reactions/' + i, fields: fieldsOf({ user, string, intensity }), createTime: past(20 + i) })) });
+        const side = /^(incoming|outgoing)_friend_requests$/.exec(parts[2])?.[1];
+        if (side) {
+          if (flags.asksFail || (flags.sentFails && side === 'outgoing')) return json({ error: { code: flags.asksFail || flags.sentFails } }, flags.asksFail || flags.sentFails);
+          const at = Number(url.searchParams.get('pageToken') || 0), size = Number(url.searchParams.get('pageSize')), rows = bonds[side];
+          return json({ ...(rows.length && { documents: rows.slice(at, at + size).map(row => ({ name: `x/users/uid-me/${parts[2]}/${row.uid}`, createTime: row.at, fields: fieldsOf({ requesting_user: side === 'incoming' ? row.uid : 'uid-me', requested_user: side === 'incoming' ? 'uid-me' : row.uid, created_at: row.at, share_history_eligible: true }) })) }), ...(at + size < rows.length && { nextPageToken: String(at + size) }) });
+        }
         if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
         if (parts[0] === 'conversations' && parts[2] === 'messages') {
           if (flags.noOrder && url.searchParams.has('orderBy')) return json({ error: { code: 403 } }, 403);
@@ -124,7 +153,7 @@
         if (what === 'removeChatMessageReaction') c.messages.find(m => m.id === d.message_id).reactions = [];
         return json({ result: { status: 200, data: {} } });
       }
-      if (url.hostname === 'firestore.googleapis.com') return json({ documents: names.map((n, i) => ({ name: 'x/friends/uid-' + i })) });
+      if (url.hostname === 'firestore.googleapis.com') return json({ documents: bonds.friends.map(uid => ({ name: 'x/friends/' + uid })) });
       if (url.hostname === 'firebasestorage.googleapis.com') {
         if (o.method === 'GET') await new Promise(r => setTimeout(r, flags.slowFile || 0));
         if (o.method === 'GET' && flags.fileGone) return { status: 404, headers: {}, data: '' };

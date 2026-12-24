@@ -1,7 +1,7 @@
 {
- "build": 24,
+ "build": 25,
  "minNative": 2,
- "notes": "Nhìn lại 2026: gom những bài bạn đã đăng thành một đoạn phim dưới 1 phút, có số liệu của cả năm. Dán sticker (88 hình, emoji, ảnh của bạn) và vẽ tay lên ảnh, video. Bản web thêm vào màn hình chính thì báo được lời mời chụp chung ra màn hình khóa.",
+ "notes": "Kết bạn ngay trong app: xem, đồng ý hoặc xóa lời mời, tìm người bằng tên hay link, thu hồi lời mời đã gửi, xóa bạn. Màn Bạn bè có ô tìm kiếm và hiện số khi có người mới mời.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -280,8 +280,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 70843,
-   "sha256": "8a97402fc550331dbbed91bcb46e108ee5fb7adb8bd68b42d17f3d0f5f0f7557"
+   "size": 76113,
+   "sha256": "c521984a950ec267d955bbb37ca27415aa6649d6acd01d5d72e90e3129838253"
   },
   {
    "path": "css/duo.css",
@@ -560,8 +560,8 @@
   },
   {
    "path": "img/nd/noel.webp",
-   "size": 6302,
-   "sha256": "40ff5ffd9ba1ddc7c10fe22054553cf4f3b5ea15ea281d82c9925baa40a224f9"
+   "size": 6144,
+   "sha256": "f403b7514b3dd6206fb15a78ab9ef0d9a5b0e9c2a28a70eea6ff3185f35287c3"
   },
   {
    "path": "img/nd/phim.webp",
@@ -595,8 +595,8 @@
   },
   {
    "path": "img/nd/tho.webp",
-   "size": 5360,
-   "sha256": "b9f01803293b9e4d6501e382664270073c5870487886ab917401a29a37cd4a3a"
+   "size": 5100,
+   "sha256": "f97306a7f31f82341bd2e77c06fa5f446c07ae2e241b84862a69d0ecf95ef45d"
   },
   {
    "path": "img/nd/thong.webp",
@@ -625,8 +625,8 @@
   },
   {
    "path": "img/nd/tuanloc.webp",
-   "size": 9958,
-   "sha256": "39775fcb061e2f34d07ff67f52d3f1f9b66c8b3d1bd0453c9ecee9cb850f2e8f"
+   "size": 9002,
+   "sha256": "1aa48750c897030f65686660bbd6983e744bd2b4d0176dd9525a712cc2dbccbf"
   },
   {
    "path": "img/nd/vang.webp",
@@ -650,13 +650,13 @@
   },
   {
    "path": "index.html",
-   "size": 61772,
-   "sha256": "01d64298c053295e4f39600427ab3d1122e51f56690940e33d5f2657e8eb8978"
+   "size": 63693,
+   "sha256": "70b40362e4e78ea257f1dc75f80a37607faeeb972c2ad460d7ba5eb163c372ba"
   },
   {
    "path": "js/app.js",
-   "size": 85997,
-   "sha256": "1d0bccfda9db708852269e7948d1c06e806ae42a64a4cf7632ae080650ea9b36"
+   "size": 86144,
+   "sha256": "4503ec0bb45fe117a66234452963731d617835152e4d93622e2a45abb173f7b2"
   },
   {
    "path": "js/audience.js",
@@ -735,8 +735,8 @@
   },
   {
    "path": "js/feed.js",
-   "size": 35463,
-   "sha256": "ca0f4d5411952a25aca3c330e5d655c9c974d81d8e0eebee41d1f9da25af2262"
+   "size": 35793,
+   "sha256": "c5d2c78170d77e7300d69e32f5956889bb64f0605e0c6422cb7af05fa2a8e5c7"
   },
   {
    "path": "js/film.js",
@@ -754,14 +754,19 @@
    "sha256": "408c0aef1a77d049b62087f7e6a989d8cded18da50229792d294f8f77933fecd"
   },
   {
+   "path": "js/friends.js",
+   "size": 27879,
+   "sha256": "ce1ec4b4289a152da0941f5a7569c1bcf151c9dc5080ea233e6bdbfef9138844"
+  },
+  {
    "path": "js/kcmap.js",
    "size": 3082,
    "sha256": "7a500e9b30f7a148af755855aba89770d545fcb12fa5b3ff93fdfe4699240c67"
   },
   {
    "path": "js/locket.js",
-   "size": 35961,
-   "sha256": "fe8bad1dea98e578bb34c2df557ab40936718c90b6f55e1f7396cad9ded672d5"
+   "size": 40662,
+   "sha256": "25d1964d18d7f0478ab5726595a97540c9e85bd1f24a62e807fdeff5916c3a27"
   },
   {
    "path": "js/looks.js",
@@ -795,8 +800,8 @@
   },
   {
    "path": "js/people.js",
-   "size": 2202,
-   "sha256": "96651caa69ee83f04d47bf94d7bbc563f86f41287f86608f2dd65c7842edf025"
+   "size": 2400,
+   "sha256": "0328766ce8acbbf68db1ba90243fa422e807f1a4913603e581bc2a4ca5994f5f"
   },
   {
    "path": "js/plates.js",
@@ -885,8 +890,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 7389,
-   "sha256": "15354706afd406ef998e0ce5f7ea373ad20a30312ea91711206b2c8cbf247fb4"
+   "size": 7568,
+   "sha256": "8896df96d80670c71158e8a7acd0f797c58a1e1eeffe24aa3c1a3c9c5b3d88cb"
   },
   {
    "path": "js/video.js",
@@ -976,7 +981,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "7d29ec6c30ae75fd2208bcde0556914f0efb02fc65a2cd60b8993f65fcbf2594"
+   "sha256": "9e7df0455630f4e77075f07d28e7ae9cc20a1515910cf0b0b5b7c4b5eac7498a"
   }
  ]
 }

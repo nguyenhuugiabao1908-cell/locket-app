@@ -7,13 +7,25 @@ const part = data => Buffer.from(JSON.stringify(data)).toString('base64url');
 // Phiên đăng nhập ký thật như Google, để máy chủ kiểm tra được chữ ký khi Chụp chung.
 const pair = generateKeyPairSync('rsa', { modulusLength: 2048 }), other = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const sign = (claims, header = {}, key = pair.privateKey) => { const text = `${part({ alg: 'RS256', kid: 'khoa-thu', typ: 'JWT', ...header })}.${part(claims)}`; return `${text}.${createSign('RSA-SHA256').update(text).sign(key).toString('base64url')}`; };
-const MAILS = { 'ban1@example.com': 'uid-1', 'ban2@example.com': 'uid-2' }, uidOf = mail => MAILS[mail] || 'uid-me';
+const MAILS = { 'ban1@example.com': 'uid-1', 'ban2@example.com': 'uid-2', 'ban3@example.com': 'uid-3' }, uidOf = mail => MAILS[mail] || 'uid-me';
 const claims = (uid, more = {}) => { const now = Math.floor(Date.now() / 1000); return { iss: 'https://securetoken.google.com/locket-4252a', aud: 'locket-4252a', auth_time: now - 60, iat: now - 5, exp: now + 3600, sub: uid, user_id: uid, email: Object.keys(MAILS).find(mail => MAILS[mail] === uid) || flags.email || 'baonguyen@example.com', ...more }; };
 const token = uid => sign(claims(uid));
 const FORGED = { chuky: uid => sign(claims(uid), {}, other.privateKey), duan: uid => sign(claims(uid, { aud: 'du-an-khac', iss: 'https://securetoken.google.com/du-an-khac' })), hethan: uid => sign(claims(uid, { exp: Math.floor(Date.now() / 1000) - 10 })), khoala: uid => sign(claims(uid), { kid: 'khoa-la' }, other.privateKey), khongky: uid => `${part({ alg: 'none', kid: 'khoa-thu' })}.${part(claims(uid))}.`, sua: uid => { const [a, , c] = token('uid-2').split('.'); return `${a}.${part(claims(uid))}.${c}`; } };
 const callerOf = request => { try { return JSON.parse(Buffer.from(request.headers.authorization.split('.')[1], 'base64url')).user_id; } catch (_) { return ''; } };
 const talks = []; // tin nhắn riêng: { id, sender, receiver, text, at }
 const talkOf = (a, b) => `c-${[a, b].sort().join('-')}`;
+// Kết bạn: mọi tài khoản thử dùng chung, nên máy này gửi lời mời là máy kia thấy. Mã mời: 'M' + 27 chữ số + đuôi, uid-me là toàn số 9.
+const NAMES = { 'uid-me': 'baonguyen', 'uid-3': 'minhanh.05', 'uid-4': 'kiet_2k' }, REAL = { 'uid-3': 'Minh Anh', 'uid-4': 'Tuấn Kiệt' }; // Locket trả tên của người lạ y như của bạn bè
+const bonds = { 'uid-me': ['uid-0', 'uid-1', 'uid-2'], 'uid-1': ['uid-me', 'uid-0'], 'uid-2': ['uid-me', 'uid-0'], 'uid-3': [], 'uid-4': [] }, asks = [];
+const inviteFor = uid => `M${(uid === 'uid-me' ? '9' : uid.split('-')[1]).padStart(27, uid === 'uid-me' ? '9' : '0')}abcXYZ`, invited = code => (/^M9{27}/.test(code) ? 'uid-me' : `uid-${Number(/^M(\d{27})/.exec(code)?.[1])}`);
+function bond(what, me, { user_uid: uid, direction, invite_token: code }) {
+  if (what === 'fetchUserForInviteToken') return bonds[invited(code)] ? { data: { user: { uid: invited(code) } }, status: 200 } : { errors: ['gone'], status: 404 };
+  const cut = (from, to) => { const at = asks.findIndex(ask => ask.from === from && ask.to === to); return at >= 0 && asks.splice(at, 1).length > 0; };
+  if (what === 'sendFriendRequest') { if (!asks.some(ask => ask.from === me && ask.to === uid)) asks.push({ from: me, to: uid, at: new Date().toISOString() }); return { data: {}, status: 200 }; }
+  if (what === 'deleteFriendRequest') { cut(...(direction === 'incoming' ? [uid, me] : [me, uid])); return {}; }
+  if (what === 'acceptFriendRequest') { if (!cut(uid, me)) return { errors: ['no request'], status: 404 }; bonds[me].push(uid); bonds[uid].push(me); return { data: { user_uid: uid } }; }
+  bonds[me] = bonds[me].filter(id => id !== uid); bonds[uid] = bonds[uid]?.filter(id => id !== me); return { data: null }; // removeFriend
+}
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 const value = v => (Array.isArray(v) ? { arrayValue: { values: v.map(value) } } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v });
 // Bài của bạn bè: 40 bài, bài thứ tư là video, bài thứ sáu là của mình.
@@ -44,7 +56,15 @@ createServer(async (request, response) => {
   if (path === '/deleteMomentV2') { const { moment_uid: id } = JSON.parse(body).data, at = posts.findIndex(p => p.fields.canonical_uid.stringValue === id); if (at >= 0) posts.splice(at, 1); return send({ result: { data: [id], status: 200 } }); }
   if (path.endsWith('/reactions')) return send({ documents: [{ name: 'x/r/1', fields: { user: value('uid-2'), string: value('😍'), intensity: value(900), created_at: { timestampValue: new Date().toISOString() } } }] });
   if (path.endsWith(':lookup')) return send({ users: [{ email: 'baonguyen@example.com', photoUrl: 'https://firebasestorage.googleapis.com/v0/b/locket-img/o/me?alt=media' }] });
-  if (path === '/fetchUserV2') { const uid = JSON.parse(body).data.user_uid; return send({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: 'Nguyễn' } : { uid, first_name: `Bạn ${uid.slice(-1)}` }, status: 200 } }); }
+  if (path === '/fetchUserV2') { const uid = JSON.parse(body).data.user_uid; return send({ result: { data: { uid, ...(uid === 'uid-me' ? { first_name: 'Bảo', last_name: 'Nguyễn' } : { first_name: REAL[uid] || `Bạn ${uid.slice(-1)}` }), ...(NAMES[uid] && { username: NAMES[uid] }) }, status: 200 } }); }
+  if (/^\/(sendFriendRequest|acceptFriendRequest|deleteFriendRequest|removeFriend|fetchUserForInviteToken)$/.test(path)) return path === '/sendFriendRequest' && flags.khoaMoi ? send({ error: { message: 'Unauthenticated', status: 'UNAUTHENTICATED' } }, 401) : send({ result: bond(path.slice(1), callerOf(request), JSON.parse(body).data) });
+  // Trang công khai locket.cam/<tên>. flags.trang: mã lỗi mà trang trả về; flags.kieu: cách trang ghi link mời.
+  if (host === 'locket.cam') {
+    const uid = Object.keys(NAMES).find(id => NAMES[id] === decodeURIComponent(path.slice(1))), link = uid && `https://locket.camera/invites/${inviteFor(uid)}`;
+    if (flags.kieu === 'chuyen' && uid) { response.writeHead(302, { location: `/${link.slice(8)}?type=x` }); return response.end(); }
+    response.writeHead(flags.trang || (uid ? 200 : 404), { 'content-type': 'text/html' });
+    return response.end(!uid || flags.trang ? '<html>Not found</html>' : flags.kieu === 'json' ? `<script>{"url":"${link.replaceAll('/', '\\/')}"}</script>` : `<html><a href="https://locket.onelink.me/x?deep_link_value=${flags.kieu === 'hai' ? encodeURIComponent(encodeURIComponent(link)) : encodeURIComponent(link)}%3Ftype%3DUsernameLink">Add</a></html>`);
+  }
   if (path.includes('/databases/locket/documents/history/uid-me')) {
     if (path.endsWith('/entries')) return send({ documents: posts.slice(0, Number(url.searchParams.get('pageSize'))) });
     const q = JSON.parse(body).structuredQuery, who = q.where?.fieldFilter.value.stringValue, list = flags.nam && who === 'uid-me' ? year : posts.filter(p => !who || p.fields.user.stringValue === who);
@@ -57,8 +77,10 @@ createServer(async (request, response) => {
     return send({ documents: [...last].map(([id, t]) => ({ name: `x/conversations/${id}`, fields: { members: value([t.sender, t.receiver]), unread_count: value(t.receiver === me ? 1 : 0), latest_message: { mapValue: { fields: { body: value(t.text), sender: value(t.sender), created_at: { timestampValue: t.at } } } } } })) });
   }
   if (/\/conversations\/c-[\w-]+\/messages$/.test(path)) { const id = path.split('/').at(-2); return send({ documents: talks.filter(t => talkOf(t.sender, t.receiver) === id).reverse().map(t => ({ name: `x/messages/${t.id}`, createTime: t.at, fields: { body: value(t.text), sender: value(t.sender), client_token: value(t.token || ''), created_at: { timestampValue: t.at } } })) }); }
-  if (/\/users\/uid-[12]\/friends$/.test(path)) return send({ documents: ['uid-me', 'uid-0'].map(uid => ({ name: `x/friends/${uid}`, fields: { uid: value(uid) } })) });
-  if (host === 'firestore.googleapis.com') return send(path.endsWith('/friends') ? { documents: [0, 1, 2].map(i => ({ name: `x/friends/uid-${i}`, fields: { uid: value(`uid-${i}`) } })) } : { documents: [] });
+  const listOf = /\/users\/([\w-]+)\/(friends|incoming_friend_requests|outgoing_friend_requests)$/.exec(path);
+  if (listOf?.[2] === 'friends') return send({ documents: (bonds[listOf[1]] || bonds['uid-me']).map(uid => ({ name: `x/friends/${uid}`, fields: { uid: value(uid) } })) });
+  if (listOf) { const mine = listOf[2].startsWith('in') ? 'to' : 'from'; return send({ documents: asks.filter(ask => ask[mine] === listOf[1]).map(ask => ({ name: `x/${listOf[2]}/${ask[mine === 'to' ? 'from' : 'to']}`, createTime: ask.at, fields: { requesting_user: value(ask.from), requested_user: value(ask.to), created_at: { timestampValue: ask.at } } })) }); }
+  if (host === 'firestore.googleapis.com') return send({ documents: [] });
   if (host === 'firebasestorage.googleapis.com') {
     if (request.method === 'GET' && path.includes('locket-video')) return send(Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42'), Buffer.alloc(3_000_000, 7)]), 200, { 'content-type': 'video/mp4' });
     if (request.method === 'GET' && flags.nam) return send(readFileSync(`/tmp/bai/${/%2Fn(\d+)/.exec(path)?.[1] % 8 || 0}.jpg`), 200, { 'content-type': 'image/jpeg' });

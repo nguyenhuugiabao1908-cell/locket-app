@@ -39,10 +39,18 @@ Ai bật ở Menu thì được báo khi có lời mời chụp chung, và khi n
 - Máy chủ chỉ gửi tới nơi phát thông báo của Apple, Google, Mozilla, Microsoft. Khóa ký của trang được tạo tự động ở lần đầu và nằm trong Durable Object, không cần bạn cài đặt gì.
 - iPhone: cần iOS 16.4 trở lên và trang phải nằm ngoài màn hình chính. App IPA không nhận được.
 
+## Kết bạn
+
+Mỗi người dùng Locket có một trang công khai `locket.cam/<tên>`. Trình duyệt không được đọc trang của tên miền khác, nên máy chủ đọc giúp rồi chỉ trả về mã mời của người đó (`web/find.js`). App iPhone tự đọc, khi nào không đọc được mới nhờ tới đây.
+
+- Phải đăng nhập Locket mới dùng được, mỗi tài khoản 40 lượt trong 10 phút. Máy chủ không ghi lại ai tìm ai.
+- Xem, đồng ý, xóa lời mời và xóa bạn chỉ đi qua máy chủ như mọi việc khác, không lưu lại, không hiện trong trang quản trị.
+
 ## Giới hạn
 
 - Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Thả cảm xúc, trả lời, lưu ảnh hay video về máy: mỗi lần 1 lượt. Xem ai đã ghé bài của mình: 2 lượt mỗi bài. Mở Menu: 1 lượt để lấy chuỗi ngày, tối đa 10 phút một lần. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
 - Chụp chung: một tấm hết khoảng 10–15 lượt. Lúc đang mở trang thì cứ 12 giây hỏi một lần xem có lời mời không, để yên quá 3 phút thì 90 giây một lần; ẩn trang thì thôi hỏi. Mười người mỗi người mở trang một tiếng hết khoảng 3.000 lượt.
+- Lời mời kết bạn: 2 lượt mỗi lần mở trang, và khi quay lại trang sau vài phút. Đồng ý, xóa, thu hồi: mỗi lần 1 lượt; tìm một người: khoảng 4 lượt.
 - Nhìn lại: cứ 60 bài hết 1 lượt để lấy danh sách, thêm 1 lượt cho mỗi ảnh được chọn vào phim (tối đa 40). Báo ra màn hình khóa: mỗi máy 2 lượt mỗi ngày.
 - Ghép nhạc, hiệu ứng, trang trí, làm phim và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
@@ -50,6 +58,6 @@ Ai bật ở Menu thì được báo khi có lời mời chụp chung, và khi n
 
 ## Cho người sửa code
 
-- `web/worker.js`: máy chủ. `web/duo.js`: phần Chụp chung. `web/push.js`: báo ra màn hình khóa. `web/owner.js`: kiểm tra phiên đăng nhập. `web/client/`: phần chỉ có ở web. `tools/web.mjs`: ghép với `www/` thành `web/dist`.
+- `web/worker.js`: máy chủ. `web/duo.js`: phần Chụp chung. `web/find.js`: tìm người theo tên. `web/push.js`: báo ra màn hình khóa. `web/owner.js`: kiểm tra phiên đăng nhập. `web/client/`: phần chỉ có ở web. `tools/web.mjs`: ghép với `www/` thành `web/dist`.
 - `www/vendor/mediabunny.js` (gọi qua `www/js/video.js`, app cũng dùng để trang trí video và lưu bài về máy): thư viện [Mediabunny](https://mediabunny.dev) 1.66.8 (giấy phép MPL-2.0, mã nguồn ở <https://github.com/Vanilagy/mediabunny>).
 - Kiểm tra: xem đầu file `tests/web.py`.

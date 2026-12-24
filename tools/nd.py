@@ -12,11 +12,11 @@ OUT = Path(__file__).resolve().parent.parent / 'www/img/nd'
 # Viền trắng kiểu nhãn dán cắt sẵn + bóng nhẹ.
 CUT = f'<filter id="cut" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="3.6"/><feComponentTransfer result="o"><feFuncA type="linear" slope="16" intercept="-1"/></feComponentTransfer><feFlood flood-color="#fff"/><feComposite in2="o" operator="in" result="w"/><feDropShadow in="w" dx="0" dy="4" stdDeviation="4" flood-color="#3a1c30" flood-opacity=".32" result="s"/><feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
 # tên tệp -> hình
-SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': santa, 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart,
+SMALL = {'may': cloudy, 'dau': lambda: berry(True), 'trang': moon, 'long': dino, 'noel': lambda: T(0, 5, .94, santa()), 'tet': lixi2, 'gau': bear, 'meo': orange, 'sao': lambda: star(face=True), 'no': bow, 'axo': axo, 'tim': heart,
          # hiệu ứng rơi
-         'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': deer, 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg,
+         'lixi': lixi, 'mai': mai, 'dao': dao, 'vang': ingot, 'chung': chung, 'thong': tree, 'tuanloc': lambda: T(0, 6, .93, deer()), 'qua': gift, 'gung': ginger, 'keo': cane, 'shiba': shiba, 'chan': paw, 'xuong': bone, 'trung': egg,
          # hộp thoại và lịch sử
-         'tenlua': rocket, 'tho': bunny, 'mua': rainy, 'thungrac': bin_, 'mayanh': camera, 'phim': clapper, 'bong': balloon}
+         'tenlua': rocket, 'tho': lambda: T(0, 9, .9, bunny()), 'mua': rainy, 'thungrac': bin_, 'mayanh': camera, 'phim': clapper, 'bong': balloon}
 async def main(only):
     OUT.mkdir(parents=True, exist_ok=True)
     async with async_playwright() as p:

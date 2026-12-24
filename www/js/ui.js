@@ -70,19 +70,19 @@ export function arrange(parent, nodes) {
 }
 
 /**
- * Hộp thoại chung. sticker: nhãn dán ở giữa thay cho icon; around: tối đa 6 nhãn dán quanh mép thẻ.
+ * Hộp thoại chung. sticker: nhãn dán ở giữa thay cho icon; face: ảnh đại diện ở giữa; around: tối đa 6 nhãn dán quanh mép thẻ.
  * stage: 'icon' | 'photo' | 'flight'. tone: 'info' | 'working' | 'success' | 'unknown' | 'error'.
  * Cả app dùng một khung này nên mọi thông báo đều cùng kiểu.
  */
-export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false, sticker = '', around = [], cancel = null }) {
+export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title, text = '', chip = '', note = '', progress = null, step = null, pals = false, sticker = '', face = null, around = [], cancel = null }) {
   const modal = $('modal');
   modal.dataset.stage = stage;
   modal.dataset.tone = tone;
   modal.classList.toggle('pals', pals);
-  $('modalActions').classList.remove('pair');
+  $('modalActions').classList.remove('pair', 'grid');
   modal.hidden = false;
-  if (sticker) $('modalIcon').replaceChildren(stickerImage(sticker)); else $('modalIcon').textContent = icon;
-  $('modalIcon').classList.toggle('has-sticker', Boolean(sticker));
+  if (face || sticker) $('modalIcon').replaceChildren(face || stickerImage(sticker)); else $('modalIcon').textContent = icon;
+  $('modalIcon').classList.toggle('has-sticker', Boolean(face || sticker));
   // Nhãn dán quanh mép thẻ. Không dựng lại khi chỉ đổi tiến độ, để chúng không giật.
   const key = around.join();
   if ($('modalStickers').dataset.key !== key) { $('modalStickers').dataset.key = key; $('modalStickers').replaceChildren(...around.map(stickerImage)); }
@@ -105,11 +105,12 @@ export function modalState({ stage = 'icon', tone = 'info', icon = '✨', title,
   else $('modalActions').replaceChildren(...(cancel ? [el('button', { className: 'soft cancel', textContent: 'Hủy', onclick: cancel })] : []));
 }
 
-/** actions: [[nhãn, giá trị, 'primary' | 'soft']]. pair: nút chính nằm trên, hai nút còn lại chung một hàng. Trả về giá trị nút được bấm. */
-export function ask({ actions, pair = false, ...state }) {
+/** actions: [[nhãn, giá trị, 'primary' | 'soft']]. pair: nút chính nằm trên, hai nút còn lại chung một hàng; grid: mỗi hàng hai nút. Trả về giá trị nút được bấm. */
+export function ask({ actions, pair = false, grid = false, ...state }) {
   return new Promise(resolve => {
     modalState(state);
     $('modalActions').classList.toggle('pair', pair);
+    $('modalActions').classList.toggle('grid', grid);
     $('modalActions').replaceChildren(...actions.map(([label, value, style = 'soft']) =>
       el('button', { className: style, textContent: label, onclick: () => { $('modal').hidden = true; resolve(value); } })));
   });

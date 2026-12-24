@@ -59,6 +59,22 @@ $('feedMode').click(); await until('lưới vẽ được ảnh nhỏ', () => do
 check('lưới 4 cột', new Set([...document.querySelectorAll('.cell')].map(c => Math.round(c.getBoundingClientRect().left))).size === 4);
 $('feedWho').click(); await wait(300); [...document.querySelectorAll('.mate')].find(m => m.textContent.includes('Nguyệt Anh')).click(); await until('lọc một người', () => document.querySelectorAll('#feedGrid .cell').length === 11);
 $('feedClose').click(); await until('về màn chụp', () => document.body.dataset.screen === 'home' && $('feed').hidden && !$('home').style.transform);
+// Màn Bạn bè: ba thẻ cùng chiều cao, danh sách cuộn bên trong, nút không bị kéo giãn, tên dài bị cắt gọn chứ không đẩy nút ra ngoài
+const since = minutes => new Date(Date.now() - minutes * 60000).toISOString(), box2 = node => node.getBoundingClientRect(), tabTo = name => document.querySelector(`[data-mates=${name}]`).click(), sheet = $('friendsSheet');
+__mock.bonds.incoming = [{ uid: 'uid-23', at: since(3) }, { uid: 'uid-20', at: since(200) }]; $('friendsOpen').click(); $('friendsReload').click(); await until('đếm lời mời', () => $('askTally').textContent === '2');
+tabTo('list'); await until('đủ 11 bạn bè', () => document.querySelectorAll('#friendsList .friend').length === 11 && [...document.querySelectorAll('#friendsList strong')].every(n => !n.textContent.startsWith('Đang')));
+await until('bảng trượt lên xong', () => Math.abs(box2(sheet).bottom - innerHeight) < 0.5);
+const tall = box2(sheet), row = box2(document.querySelector('#friendsList .friend')), tools = [...document.querySelectorAll('#friendsList .friend:first-child .tool')].map(box2), rows = $('friendsList');
+check('danh sách bạn bè nằm gọn', Math.abs(tall.bottom - innerHeight) < 1 && Math.abs(tall.height - innerHeight * 0.84) < 2 && row.height > 55 && row.height < 80 && tools.every(r => Math.abs(r.width - 38) < 1 && Math.abs(r.height - 38) < 1) && tools[2].right <= row.right && rows.scrollHeight > rows.clientHeight, JSON.stringify([tall, row, tools]));
+rows.scrollTop = 1e5; await wait(120); { const last = box2(rows.lastElementChild), list = box2(rows); check('cuộn tới người cuối', last.bottom <= list.bottom + 1 && list.bottom <= innerHeight, JSON.stringify([last, list])); }
+tabTo('asks'); await until('đọc tên người mời', () => $('askList').textContent.includes('Minh Anh') && $('askList').textContent.includes('Một cái tên'));
+{ const first = document.querySelector('#askList .friend'), area = box2(first), yes = box2(first.querySelector('.yes')), close = box2(first.querySelector('.tool')), name = first.querySelector('strong');
+  check('lời mời nằm gọn', Math.abs(box2(sheet).height - tall.height) < 1 && area.height < 80 && yes.width > 60 && yes.width < 100 && close.left >= yes.right && close.right <= area.right && name.scrollWidth > name.clientWidth, JSON.stringify([area, yes, close, name.clientWidth])); }
+document.querySelectorAll('#askList .yes')[1].click(); await until('đồng ý kết bạn', () => $('friendTotal').textContent === '12' && document.querySelector('#askList .joined') && __mock.bonds.calls.at(-1).join() === 'acceptFriendRequest,uid-20,');
+document.querySelector('#askList .friend:not(.joined) .who').click(); await until('thẻ người mời', () => !$('modal').hidden); { const [yes, no, later] = [...$('modalActions').children].map(box2); check('nút trên thẻ xếp đúng', yes.width > no.width * 1.8 && Math.abs(no.top - later.top) < 1 && Math.abs(no.width - later.width) < 1 && no.top > yes.bottom, JSON.stringify([yes, no, later])); $('modalActions').lastElementChild.click(); }
+tabTo('add'); $('findInput').value = '@kiet_2k'; $('findInput').dispatchEvent(new Event('input')); $('findGo').click(); await until('tìm ra người', () => $('findResult').textContent.includes('Tuấn Kiệt') && $('findResult').querySelector('.primary'));
+{ const card = box2($('findResult').firstElementChild), go = box2($('findResult').querySelector('.primary')), photo = box2($('findResult').querySelector('.huge')); check('thẻ tìm người nằm gọn', $('findInput').value === 'kiet_2k' && Math.abs(photo.width - 96) < 1 && Math.abs(photo.left + 48 - innerWidth / 2) < 1 && go.left > card.left && go.right < card.right && go.width > card.width * 0.8, JSON.stringify([card, go, photo])); }
+$('findResult').querySelector('.primary').click(); await until('gửi lời mời', () => $('findResult').textContent.includes('Đã gửi lời mời') && __mock.bonds.outgoing.length === 1); $('backdrop').click();
 return JSON.stringify({ good: good.length, bad, giamChuyenDong: reduced, truot: steps });
 """
 

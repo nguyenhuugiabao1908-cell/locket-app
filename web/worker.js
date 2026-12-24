@@ -3,6 +3,7 @@
 // Riêng ảnh Chụp chung phải nằm tạm ở đây để hai người đưa cho nhau, xem duo.js; ai bật báo ra màn hình khóa thì giữ thêm địa chỉ nhận thông báo, xem push.js.
 import { DurableObject } from 'cloudflare:workers';
 import { duo } from './duo.js';
+import { find } from './find.js';
 import { push } from './push.js';
 export { Duo } from './duo.js';
 
@@ -13,7 +14,7 @@ const HISTORY = /^\/v1\/projects\/locket-4252a\/databases\/locket\/documents\/hi
 const ROUTES = {
   'identitytoolkit.googleapis.com': { methods: ['POST'], path: /^\/v1\/accounts:(signInWithPassword|lookup)$/ },
   'securetoken.googleapis.com': { methods: ['POST'], path: /^\/v1\/token$/ },
-  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|deleteMomentV2|reactToMoment|getMomentViews)$/ },
+  'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|deleteMomentV2|reactToMoment|getMomentViews|acceptFriendRequest|deleteFriendRequest|removeFriend|sendFriendRequest|fetchUserForInviteToken)$/ },
   'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
   'firebasestorage.googleapis.com': { methods: ['GET', 'POST', 'PUT'], path: /^\/v0\/b\/locket-(img|video)\/o(\/|$)/ },
 };
@@ -208,6 +209,7 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
     const helpers = { json, fail, gate, mailKey, tooMany, later: work => context.waitUntil(work) };
     if (/^\/api\/duo(\/|$)/.test(url.pathname)) return duo(request, env, url, helpers);
+    if (url.pathname === '/api/find') return find(request, env, url, helpers);
     // Chỉ nhận lời gọi từ chính trang này.
     const origin = request.headers.get('origin');
     const site = request.headers.get('sec-fetch-site');

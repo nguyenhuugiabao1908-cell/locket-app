@@ -605,6 +605,14 @@ export function feedGlance() {
 }
 /** Vừa đăng bài mới: lần mở sau tải lại ngay. */
 export function feedStale() { for (const box of shelves.values()) box.at = box.tried = 0; }
+/** Không còn là bạn bè: bài của người đó rời khỏi danh sách ngay, khỏi chờ tải lại. */
+export function feedForget(uid) {
+  shelves.delete(uid);
+  for (const box of shelves.values()) box.items = box.items.filter(post => post.user !== uid);
+  if (from === uid) from = '';
+  feedStale();
+  paintPeek();
+}
 
 /** Gọi sau khi đăng nhập xong. */
 export function startFeed() {

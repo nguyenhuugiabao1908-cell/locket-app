@@ -147,7 +147,7 @@ async def run(page,m,shot,check,wait_title,press,modes,seen):
     # về màn chụp
     await page.click('#feedShutter'); await page.wait_for_timeout(900); s=await st(); check(s['screen']=='home' and s['camera'] and await page.locator('#feed').is_hidden(),'nút chụp đưa về camera')
     # từ danh sách bạn bè
-    await page.click('#friendsOpen'); await shot('bai-ban-be'); await page.click('.friend:has-text("huy le") button:has-text("Xem bài")'); await page.wait_for_function('()=>document.getElementById("feedWhoName").textContent==="huy le"&&document.querySelectorAll(".post:not(.tail)").length>5'); await ready(); await drag(cdp,190,250,640); await page.wait_for_timeout(800); check((await st())['screen']=='home','xem bài từ danh sách bạn bè, vuốt xuống thì về màn chụp')
+    await page.click('#friendsOpen'); await shot('bai-ban-be'); await page.click('[aria-label="Xem bài của huy le"]'); await page.wait_for_function('()=>document.getElementById("feedWhoName").textContent==="huy le"&&document.querySelectorAll(".post:not(.tail)").length>5'); await ready(); await drag(cdp,190,250,640); await page.wait_for_timeout(800); check((await st())['screen']=='home','xem bài từ danh sách bạn bè, vuốt xuống thì về màn chụp')
     await page.click('#menuOpen'); await page.wait_for_timeout(300); await shot('bai-menu'); await page.click('[data-menu=feed]'); await page.wait_for_timeout(500); check((await st())['who']=='Tất cả bạn bè','mở từ menu'); await page.click('#feedClose'); await page.wait_for_timeout(800)
     # các đường lấy bài
     ways=await m('''(async()=>{const {Locket}=await import('./js/locket.js'),f=__mock.flags,out={};const l=new Locket();await l.login('a@b.com','dung-mat-khau',true);

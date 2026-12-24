@@ -4,7 +4,7 @@ và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TE
 Phần báo ra màn hình khóa cần thêm thư viện cryptography của Python, và node tests/bao.mjs kiểm tra cách khóa nội dung với ví dụ của chuẩn."""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import anh, bai, bao, chung, hoi, khung, nhac, nhinlai, quay, run, tienich
+sys.path.insert(0,str(Path(__file__).parent)); import anh, bai, ban, bao, chung, hoi, khung, nhac, nhinlai, quay, run, tienich
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -125,6 +125,7 @@ async def main():
             h=await b.new_context(**{**opt,'viewport':{'width':393,'height':798 if hut else 852}}); await h.add_init_script('Object.defineProperty(Navigator.prototype,"standalone",{get:()=>true});Object.defineProperty(Screen.prototype,"height",{get:()=>852})'); hp=await h.new_page(); hp.on('pageerror',lambda e:errors.append(str(e))); await hp.route('**/css/app.css*',thick); await hp.goto(URL); await hp.wait_for_selector('#login:not([hidden])'); await hp.click('#email'); await hp.evaluate('document.activeElement.blur()'); await hp.wait_for_timeout(700)
             r=await hp.evaluate('[document.documentElement.classList.contains("short"),getComputedStyle(document.documentElement).getPropertyValue("--bottom").trim()]'); check(r==([True,'0px'] if hut else [False,'34px']),f"{'báo hụt chiều cao: nền hòa vào dải dưới' if hut else 'chiều cao đúng thì để nguyên'} {r}")
         await chung.web(b,opt,check,errors)
+        await ban.web(b,opt,check,errors)
         await bao.web(b,opt,check,errors)
         await hoi.web(b,opt,check,errors)
         r=await a.evaluate('(async()=>{const r=[];for(let i=0;i<8;i++)r.push((await fetch("/api/admin/login",{method:"POST",body:JSON.stringify({password:"do"+i})})).status);return r})()'); check(r[-1]==429 and 403 in r,f'dò mật khẩu quản trị bị chặn {r}')

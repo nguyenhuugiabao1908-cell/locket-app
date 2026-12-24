@@ -1,7 +1,7 @@
 // Chụp chung: giữ tạm ảnh của hai người để đưa cho nhau, rồi tự xóa.
 // Ảnh bị xóa ngay khi cả hai đã xem tấm ghép, khi từ chối hay hủy, và muộn nhất là 24 giờ sau lúc mời.
 import { DurableObject } from 'cloudflare:workers';
-import { caller } from './owner.js';
+import { caller, serve } from './owner.js';
 import { newKeys, notify } from './push.js';
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
@@ -47,21 +47,10 @@ async function shotFrom(request, fail) {
 }
 
 /* ---------- Lời gọi từ app và web ---------- */
-/** App trên iPhone chạy ở địa chỉ riêng này nên là khách khác nguồn; mọi trang web khác đều bị từ chối. */
-const APP = 'capacitor://localhost';
 const ID = /^[\w-]{22}$/, PERSON = /^[\w-]{1,128}$/;
 const GONE = 'Lời mời này không còn nữa: đã xong, đã hủy, hoặc quá 24 giờ.';
 
-export async function duo(request, env, url, helpers) {
-  const { fail } = helpers;
-  const origin = request.headers.get('origin'), site = request.headers.get('sec-fetch-site'), app = origin === APP;
-  if (!app && ((origin && origin !== url.origin) || (site && site !== 'same-origin'))) return fail('Chỉ dùng được từ trang Khoảnh Khắc.', 403);
-  const open = app ? { 'access-control-allow-origin': APP, 'vary': 'origin' } : {};
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...open, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
-  const response = await answer(request, env, url, helpers).catch(() => fail('Máy chủ gặp lỗi. Thử lại sau.', 500));
-  for (const [name, value] of Object.entries(open)) response.headers.set(name, value);
-  return response;
-}
+export const duo = (request, env, url, helpers) => serve(request, url, helpers, 'GET, POST', () => answer(request, env, url, helpers));
 
 async function answer(request, env, url, helpers) {
   const { json, fail, tooMany, later } = helpers;

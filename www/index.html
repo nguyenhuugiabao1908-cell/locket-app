@@ -56,6 +56,8 @@
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9h9.5a5.5 5.5 0 0 1 0 11H9.5"/></symbol>
   <symbol id="i-turn" viewBox="0 0 24 24"><path d="M6 18 18 6M12.5 6H18v5.5M11.5 18H6v-5.5"/></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".22" d="M12 3.2a6 6 0 0 0-6 6v3.6l-1.7 3.1a.9.9 0 0 0 .8 1.3h13.8a.9.9 0 0 0 .8-1.3L18 12.8V9.2a6 6 0 0 0-6-6z"/><path d="M9.7 20a2.6 2.6 0 0 0 4.6 0"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5.4" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.6" cy="12" r="1.9"/></g></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.7M8 7.5l4-3.9 4 3.9M7 11H5.5v9h13v-9H17"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/></symbol>
 </svg>
 
@@ -90,7 +92,7 @@
 <section id="home" class="screen" hidden>
   <header class="topbar">
     <button class="round" id="menuOpen" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
-    <button class="pill-btn" id="friendsOpen"><svg><use href="#i-friends"/></svg><span id="friendCount">Bạn bè</span></button>
+    <button class="pill-btn" id="friendsOpen"><svg><use href="#i-friends"/></svg><span id="friendCount">Bạn bè</span><b class="badge-dot" id="friendsBadge" hidden></b></button>
     <button class="round avatar" id="accountOpen" aria-label="Tài khoản"><span id="avatar">✦</span></button>
   </header>
   <div class="viewfinder">
@@ -405,7 +407,7 @@
     <button class="menu-tile" data-menu="theme"><span class="bubble c1"><svg><use href="#i-palette"/></svg></span>Theme</button>
     <button class="menu-tile" data-menu="booth"><span class="bubble c2"><svg><use href="#i-booth"/></svg></span>PhotoBooth</button>
     <button class="menu-tile" data-menu="history"><span class="bubble c3"><svg><use href="#i-clock"/></svg></span>Lịch sử đăng</button>
-    <button class="menu-tile" data-menu="friends"><span class="bubble c4"><svg><use href="#i-friends"/></svg></span>Bạn bè</button>
+    <button class="menu-tile" data-menu="friends"><span class="bubble c4"><svg><use href="#i-friends"/></svg></span>Bạn bè<b class="badge-dot" id="friendsMenuBadge" hidden></b></button>
     <button class="menu-tile" data-menu="chats"><span class="bubble c6"><svg><use href="#i-chat"/></svg></span>Tin nhắn<b class="badge-dot" id="chatMenuBadge" hidden></b></button>
     <button class="menu-tile" data-menu="qr"><span class="bubble c5"><svg><use href="#i-qr"/></svg></span>Mã QR kết bạn</button>
     <button class="menu-tile wide" id="recapOpen" data-menu="recap"><img src="img/nd/phim.webp" alt=""><span><strong>Nhìn lại</strong><small>Cả năm của bạn trong một phút</small></span></button>
@@ -501,8 +503,22 @@
 </aside>
 <aside class="sheet tall" id="friendsSheet" hidden>
   <i class="grabber"></i>
-  <header><h2>Bạn bè</h2><button class="soft" id="friendsReload">Tải lại</button></header>
-  <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
+  <header><h2>Bạn bè <small id="friendTotal"></small></h2><button class="soft" id="friendsReload">Tải lại</button></header>
+  <div class="segments" id="friendTabs" role="tablist" aria-label="Bạn bè">
+    <button type="button" role="tab" data-mates="list" aria-selected="true">Danh sách</button>
+    <button type="button" role="tab" data-mates="asks" aria-selected="false">Lời mời<b class="tally" id="askTally" hidden></b></button>
+    <button type="button" role="tab" data-mates="add" aria-selected="false">Thêm bạn</button>
+  </div>
+  <div data-mates-panel="list">
+    <input type="search" class="search" id="friendSearch" placeholder="Tìm trong bạn bè" autocomplete="off" aria-label="Tìm trong bạn bè">
+    <p class="hint" id="friendsState" role="status"></p><div id="friendsList"></div>
+  </div>
+  <div data-mates-panel="asks" hidden><div id="askList"></div></div>
+  <div data-mates-panel="add" hidden>
+    <form class="find-bar" id="findForm"><b aria-hidden="true">@</b><input type="text" id="findInput" placeholder="Tên người dùng hoặc link" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="300" aria-label="Tên người dùng Locket hoặc link kết bạn"><button class="primary" id="findGo">Tìm</button></form>
+    <div id="findResult" role="status"></div>
+    <div class="own-link" id="ownLink" hidden><div><strong>Link của bạn</strong><small id="ownAddress"></small></div><button type="button" class="soft" id="ownCopy"><svg><use href="#i-copy"/></svg>Chép</button><button type="button" class="soft" id="ownShare"><svg><use href="#i-share"/></svg>Gửi</button></div>
+  </div>
 </aside>
 <aside class="sheet tall" id="sendToSheet" hidden>
   <i class="grabber"></i>

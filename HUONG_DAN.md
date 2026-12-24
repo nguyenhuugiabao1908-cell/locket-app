@@ -1,6 +1,6 @@
 # Khoảnh Khắc — app iPhone đăng khoảnh khắc lên Locket
 
-App không chính thức. Không cần mở web: app gọi thẳng Locket từ điện thoại. Chỉ riêng **Chụp chung** mới dùng máy chủ của bản web, để hai người đưa ảnh cho nhau.
+App không chính thức. Không cần mở web: app gọi thẳng Locket từ điện thoại. Chỉ riêng **Chụp chung** mới dùng máy chủ của bản web, để hai người đưa ảnh cho nhau; và lúc tìm bạn mà điện thoại không tự đọc được trang của Locket thì nhờ máy chủ đó đọc giúp.
 
 ## 1. Build ra file IPA (làm trên GitHub, không cần máy Mac)
 
@@ -67,7 +67,8 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | **Chụp chung từ xa**: mỗi người chụp ở chỗ của mình, ghép thành một tấm có tên hai người; 2 cách xếp ảnh, 12 kiểu trang trí tên, 8 màu khung | Nút Booth → thẻ **Chụp chung từ xa** trên cùng; được mời thì có hộp thoại và dòng nhắc ở màn chụp |
 | **Nhìn lại**: gom những bài bạn đã đăng trong năm (hoặc trong một tháng) thành một đoạn phim dưới 1 phút, có số liệu; 8 kiểu | Menu → **Nhìn lại** |
 | Báo lời mời chụp chung ra màn hình khóa (chỉ bản web đã thêm vào màn hình chính) | Menu → **Báo khi có lời mời** |
-| Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
+| **Bạn bè**: tìm trong danh sách, xem bài, nhắn tin, xóa bạn | Nút trên cùng, hoặc Menu |
+| **Kết bạn**: xem, đồng ý, xóa, thu hồi lời mời; tìm người bằng tên hoặc link; chép, gửi link của mình | Nút trên cùng → **Lời mời**, **Thêm bạn** |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
 | Quay video tối đa 60 giây: giữ nút chụp, hoặc chọn **Quay** rồi bấm; đổi camera và zoom được khi đang quay | Màn chính |
@@ -150,6 +151,16 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - App trên iPhone chỉ hỏi máy chủ này khi bạn đang dùng Chụp chung (tới 2 ngày sau lần dùng cuối), hoặc khi thấy bạn bè gửi link mời trong tin nhắn. Lúc hỏi, app gửi kèm phiên đăng nhập Locket để máy chủ biết đúng là bạn; máy chủ kiểm tra xong là bỏ, không lưu.
 - Mỗi người có tối đa 5 lời mời đang chờ. Báo lỗi có mã như `T5` nghĩa là máy chủ không nhận ra phiên đăng nhập: đăng xuất rồi vào lại, chưa được thì chụp màn hình cho người sửa code.
 
+## Kết bạn
+
+- Có người mời thì nút **Bạn bè** ở màn chụp và trong Menu hiện số. App xem lời mời lúc mở, lúc vào màn Bạn bè, và khi bạn quay lại app sau vài phút; phần này không báo ra màn hình khóa.
+- **Lời mời**: bấm **Đồng ý** là thành bạn bè ngay. Bấm vào tên để xem ảnh to rồi mới quyết. Nút ✕ xóa lời mời, từ 5 lời mời trở lên có thêm nút **Xóa hết**. Phần **Bạn đã gửi** để thu hồi lời mời của mình.
+- **Thêm bạn**: gõ đúng tên người dùng Locket, hoặc dán link kết bạn như `locket.cam/ten`. App hiện đúng tên và ảnh người đó rồi thử gửi lời mời. Locket có thể chỉ nhận lời mời gửi từ app của họ: lúc đó app này đưa nút **Mở Locket để kết bạn**, bấm là tới thẳng trang của người đó, thêm bạn xong quay lại thì app này tự cập nhật. App nhớ việc này 7 ngày rồi mới thử gửi lại.
+- **Xóa bạn**: bấm vào tên trong danh sách → **Xóa bạn**. Muốn kết bạn lại thì phải gửi lời mời từ đầu.
+- Báo "Locket chỉ cho … trong app Locket" nghĩa là Locket không nhận việc đó từ app ngoài; bạn không bị đăng xuất.
+- Tìm không ra mà có mã: `(403)` là điện thoại không đọc được trang của Locket, `L403` là máy chủ của bản web cũng không đọc được. Chụp lại để người sửa code xem.
+- Trên máy chỉ ghi mốc lời mời mới nhất đã xem, không lưu tên hay ảnh của ai.
+
 ## Bài của bạn bè
 
 - Chỉ thấy những bài Locket cho tài khoản của bạn xem. Bài đăng "chỉ mình tôi" của người khác, bài gửi riêng cho người khác và bài đã xóa thì không có.
@@ -188,6 +199,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng, cắt video: `www/js/video.js`; trang trí từng hình của video: `www/js/dress.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Chụp chung: giao diện `www/js/duo.js`, vẽ tấm ghép và tên `www/js/plates.js`, hình trang trí tên `python3 tools/ten.py` (ra `www/img/ten.webp`), máy chủ `web/duo.js`. Địa chỉ máy chủ ghi ở đầu `duo.js` và trong dòng `Content-Security-Policy` của `www/index.html`; đổi tên trang web thì sửa cả hai chỗ.
+- Kết bạn: giao diện `www/js/friends.js`, lời gọi tới Locket ở mục Kết bạn của `www/js/locket.js`, máy chủ `web/find.js` (đổi tên người dùng thành mã mời). Kiểm tra: `tests/ban.py`.
 - Sticker: `python3 tools/dan.py` vẽ ra `www/img/dan*.webp` và danh sách `www/js/stickmap.js`; cách dán, xoay và các loại bút ở `www/js/stick.js`. Nhìn lại: gom bài và giao diện ở `www/js/recap.js`, vẽ từng cảnh ở `www/js/film.js` (xem thử và video dùng chung một hàm vẽ).
 - Báo ra màn hình khóa: giao diện `www/js/bell.js`, phần trình duyệt `web/client/push.js` và `web/client/sw.js`, máy chủ `web/push.js`.
 - Bong bóng chỉ chỗ tắt câu hỏi camera: `web/client/permit.js`, chỉ có ở bản web. Kiểm tra: `tests/hoi.py` (chạy cùng `tests/web.py`) và `tests/webkit-hoi.swift` (WebKit thật).

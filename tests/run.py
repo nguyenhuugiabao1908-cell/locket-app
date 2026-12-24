@@ -1,6 +1,6 @@
 import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, bao, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -75,6 +75,7 @@ async def main():
         await tienich.run(page,m,shot,check,wait_title,press,None)
         await xoa.run(page,m,shot,check,wait_title,press)
         await chung.app(page,m,shot,check,wait_title,press)
+        await ban.run(page,m,shot,check,wait_title,press)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
@@ -300,6 +301,7 @@ async def main():
         # đăng xuất
         await page.click('#menuOpen'); await page.click('[data-menu=logout]'); await press('Đăng xuất'); await page.wait_for_selector('#login:not([hidden])')
         check(await m('!localStorage.getItem("kc.session")'),'đăng xuất xóa phiên'); await nhinlai.after(page,m,check)
+        check(await m('!document.querySelector("#friendsList *,#askList *,#findResult *")&&document.getElementById("friendsBadge").hidden&&!document.getElementById("findInput").value'),'màn Bạn bè cũng không còn tên ai')
         # không nhớ đăng nhập
         await page.fill('#email','a@b.com'); await page.fill('#password','dung-mat-khau'); await page.uncheck('#remember'); await page.click('#loginButton'); await page.wait_for_selector('#home:not([hidden])')
         check(await m('!localStorage.getItem("kc.session")'),'không tích nhớ thì không lưu')

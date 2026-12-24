@@ -52,3 +52,16 @@ export async function caller(request, env, { json, fail, gate, mailKey }) {
   if (uids.has(me.uid) || (me.email && mails.has(mailKey(me.email)))) return fail('Tài khoản này không dùng được ở đây nữa.', 403);
   return { uid: me.uid, blocked: uids };
 }
+
+/** App trên iPhone chạy ở địa chỉ riêng này nên là khách khác nguồn; mọi trang web khác đều bị từ chối. */
+const APP = 'capacitor://localhost';
+/** Trả lời cho chính trang này và cho app, kèm phần đầu mà app (khác nguồn) cần để đọc được câu trả lời. */
+export async function serve(request, url, { fail }, methods, answer) {
+  const origin = request.headers.get('origin'), site = request.headers.get('sec-fetch-site'), app = origin === APP;
+  if (!app && ((origin && origin !== url.origin) || (site && site !== 'same-origin'))) return fail('Chỉ dùng được từ trang Khoảnh Khắc.', 403);
+  const open = app ? { 'access-control-allow-origin': APP, 'vary': 'origin' } : {};
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...open, 'access-control-allow-methods': methods, 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
+  const response = await answer().catch(() => fail('Máy chủ gặp lỗi. Thử lại sau.', 500));
+  for (const [name, value] of Object.entries(open)) response.headers.set(name, value);
+  return response;
+}

@@ -11,6 +11,8 @@ export const initPeople = handlers => { env = handlers; };
 export const watchPeople = watcher => watchers.add(watcher);
 export const peopleChanged = () => { for (const watcher of watchers) watcher(); };
 export function resetPeople() { run++; strangers = new Map(); }
+/** Phần cần dùng trong hồ sơ Locket trả về. */
+export const profileOf = data => ({ name: [data.first_name, data.last_name].filter(Boolean).join(' ') || null, first: data.first_name || '', username: typeof data.username === 'string' ? data.username : '', picture: data.profile_picture_url || '' });
 
 /** Lấy tên và ảnh từ danh sách bạn bè; người lạ thì hỏi Locket một lần. */
 export function person(uid) {
@@ -23,9 +25,8 @@ export function person(uid) {
     strangers.set(uid, entry);
     const mine = run, changed = () => { if (mine === run) peopleChanged(); };
     env.locket.userData(uid).then(async data => {
-      entry.picture = data.profile_picture_url || '';
-      entry.first = data.first_name || '';
-      entry.name = [data.first_name, data.last_name].filter(Boolean).join(' ') || 'Bạn Locket';
+      Object.assign(entry, profileOf(data));
+      entry.name ||= 'Bạn Locket';
       changed();
       entry.avatar = await env.locket.image(data.profile_picture_url);
       changed();
