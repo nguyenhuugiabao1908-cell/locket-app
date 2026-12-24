@@ -3,6 +3,9 @@
 #editor .tabs button{font-size:11px;letter-spacing:-.2px}
 .soft.tiny{flex:none;width:42px;padding:0!important}
 .soft.tiny[hidden]{display:none}
+/* Hàng nút nằm ngoài phần cuộn, để hình trong bảng khỏi lấp ló quanh góc bo của nó. */
+.panels.split{display:flex;flex-direction:column;overflow:hidden}.split>[data-panel=stick]{display:flex;flex-direction:column;flex:1;min-height:0}
+.split .effect-bar{position:static;flex:none}#stickPick,#stickDraw{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0}
 #stickPick .grid2{margin:2px 0 4px}#stickPick h4{margin:12px 2px 8px}
 #stickPick .hint,#stickDraw .hint{text-align:center;text-wrap:balance}
 .stick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}

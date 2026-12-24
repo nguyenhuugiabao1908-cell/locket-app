@@ -300,8 +300,8 @@
   },
   {
    "path": "css/studio.css",
-   "size": 8057,
-   "sha256": "5ed0dc66d4cc3f214bd3c2b3ba2b6eddc2d197eec48dcab785de219d922bd2a9"
+   "size": 8481,
+   "sha256": "90036c5e436d61d09d498d8841f62c9f092a9e4466a2e72ad8caf448cb5b7fe1"
   },
   {
    "path": "fonts/OFL.txt",
@@ -655,8 +655,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 85833,
-   "sha256": "910076277e262b69ff563e50630036cd9357269e349c0e3f7e2c6be43c6123f3"
+   "size": 85997,
+   "sha256": "1d0bccfda9db708852269e7948d1c06e806ae42a64a4cf7632ae080650ea9b36"
   },
   {
    "path": "js/audience.js",
@@ -860,8 +860,8 @@
   },
   {
    "path": "js/stick.js",
-   "size": 30092,
-   "sha256": "fdb8dc7e073e5320533c415192f569746697d601571bebf465305c22017d8a22"
+   "size": 30043,
+   "sha256": "fec1f8294daaa32f39779196d799a8a25dba079d2d54e88fa63ff55c9e2b5fa4"
   },
   {
    "path": "js/stickmap.js",

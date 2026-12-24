@@ -582,7 +582,7 @@ export function resetStick() {
 }
 export function initStick(handlers) {
   env = handlers;
-  $('stickTool').onclick = event => { const next = event.target.closest('button')?.dataset.tool; if (!next || next === tool) return; tool = next; chosen = 0; paintBar(); paintBox(); document.querySelector('.panels').scrollTop = 0; };
+  $('stickTool').onclick = event => { const next = event.target.closest('button')?.dataset.tool; if (!next || next === tool) return; tool = next; chosen = 0; paintBar(); paintBox(); };
   $('stickFlip').onclick = () => change({ flip: !itemOf(chosen).flip });
   $('stickTwin').onclick = twin;
   $('stickDelete').onclick = $('stickDrop').onclick = drop;

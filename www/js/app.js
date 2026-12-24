@@ -684,7 +684,8 @@ function selectTab(name) {
   tabNow = name;
   for (const button of $('tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
-  document.querySelector('.panels').scrollTop = 0;
+  document.querySelector('.panels').scrollTop = $('stickPick').scrollTop = 0;
+  document.querySelector('.panels').classList.toggle('split', name === 'stick'); // hàng nút đứng yên, chỉ bảng sticker cuộn
   if (name === 'frame') loadFrameCards();
   if (name === 'stick') {
     const able = dressable();
