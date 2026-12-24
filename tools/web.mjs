@@ -14,7 +14,7 @@ const list = folder => readdirSync(folder, { recursive: true, withFileTypes: tru
 rmSync(dist, { recursive: true, force: true });
 cpSync(join(root, 'www'), dist, { recursive: true });
 mkdirSync(join(dist, 'admin'), { recursive: true });
-for (const [from, to] of [['native.js', 'js/native.js'], ['push.js', 'js/push.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
+for (const [from, to] of [['native.js', 'js/native.js'], ['push.js', 'js/push.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['permit.js', 'js/permit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
   ['icons', 'icons'], ['admin/index.html', 'admin/index.html'], ['admin/admin.js', 'admin/admin.js'], ['admin/admin.css', 'admin/admin.css']]) cpSync(join(client, from), join(dist, to), { recursive: true });
 
 /* ---------- Trang chính ---------- */
@@ -35,7 +35,7 @@ put(/<meta http-equiv="Content-Security-Policy"[^>]*>/.exec(html)[0], `<meta htt
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="icon" href="icons/192.png">`);
 put('</head>', '<link rel="stylesheet" href="css/web.css">\n</head>');
-put('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/native.js"></script>\n<script type="module" src="js/app.js"></script>\n<script type="module" src="js/install.js"></script>\n<script type="module" src="js/fit.js"></script>');
+put('<script type="module" src="js/app.js"></script>', '<script type="module" src="js/native.js"></script>\n<script type="module" src="js/permit.js"></script>\n<script type="module" src="js/app.js"></script>\n<script type="module" src="js/install.js"></script>\n<script type="module" src="js/fit.js"></script>');
 put('<span class="badge">Riêng tư trên máy của bạn</span>', '<span class="badge">Bản web</span>');
 put('  <form id="loginForm" class="card">', `  <button type="button" class="install-card" data-install><img src="img/nd/tenlua.webp" alt=""><span><strong>Thêm vào màn hình chính</strong><small>Mở như một app, không cần chứng chỉ</small></span></button>
   <form id="loginForm" class="card">`);

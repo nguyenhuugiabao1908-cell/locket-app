@@ -130,6 +130,13 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Lỡ bấm "Không cho phép": Cài đặt của iPhone → Thông báo → Khoảnh Khắc → bật lại.
 - Máy chủ giữ địa chỉ nhận thông báo của máy và mã tài khoản Locket cho tới khi bạn tắt, đăng xuất, hoặc 90 ngày không mở web. Thông báo gửi đi đã được khóa cho riêng máy đó mở, bên trong không có tên hay ảnh; tên bạn bè trong thông báo do máy bạn tự điền.
 
+## Bản web hỏi camera mỗi lần mở
+
+- Bảng hỏi đó là của iPhone, trang không tắt được. Muốn hết hỏi: **Cài đặt → Ứng dụng → Safari** (iOS 17 trở xuống: Cài đặt → Safari), kéo xuống phần **Cài đặt cho trang web**, bấm **Camera** chọn **Cho phép**, rồi làm y vậy với **Micrô**. Xong thì đóng hẳn Khoảnh Khắc và mở lại.
+- Lúc iPhone đang hỏi thì trang hiện một bong bóng ngay phía trên chỉ chỗ này. Đã cho phép rồi thì bong bóng không hiện nữa.
+- Cài đặt này áp dụng cho mọi trang mở bằng Safari, không riêng Khoảnh Khắc. Ngại chuyện đó thì cứ để "Hỏi".
+- Chrome, Zalo… trên iPhone không theo cài đặt của Safari, nên phải mở web bằng Safari hoặc từ màn hình chính. App cài bằng chứng chỉ thì chỉ hỏi một lần.
+
 ## Chụp chung từ xa
 
 1. Nút Booth → **Chụp chung từ xa**, chọn hai ảnh dọc hay hai ảnh ngang và kiểu trang trí tên, rồi chụp phần của bạn (hoặc chọn ảnh từ máy), căn lại, thêm bộ lọc nếu muốn.
@@ -183,5 +190,6 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Chụp chung: giao diện `www/js/duo.js`, vẽ tấm ghép và tên `www/js/plates.js`, hình trang trí tên `python3 tools/ten.py` (ra `www/img/ten.webp`), máy chủ `web/duo.js`. Địa chỉ máy chủ ghi ở đầu `duo.js` và trong dòng `Content-Security-Policy` của `www/index.html`; đổi tên trang web thì sửa cả hai chỗ.
 - Sticker: `python3 tools/dan.py` vẽ ra `www/img/dan*.webp` và danh sách `www/js/stickmap.js`; cách dán, xoay và các loại bút ở `www/js/stick.js`. Nhìn lại: gom bài và giao diện ở `www/js/recap.js`, vẽ từng cảnh ở `www/js/film.js` (xem thử và video dùng chung một hàm vẽ).
 - Báo ra màn hình khóa: giao diện `www/js/bell.js`, phần trình duyệt `web/client/push.js` và `web/client/sw.js`, máy chủ `web/push.js`.
+- Bong bóng chỉ chỗ tắt câu hỏi camera: `web/client/permit.js`, chỉ có ở bản web. Kiểm tra: `tests/hoi.py` (chạy cùng `tests/web.py`) và `tests/webkit-hoi.swift` (WebKit thật).
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

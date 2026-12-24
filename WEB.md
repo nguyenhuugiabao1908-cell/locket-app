@@ -46,6 +46,7 @@ Ai bật ở Menu thì được báo khi có lời mời chụp chung, và khi n
 - Nhìn lại: cứ 60 bài hết 1 lượt để lấy danh sách, thêm 1 lượt cho mỗi ảnh được chọn vào phim (tối đa 40). Báo ra màn hình khóa: mỗi máy 2 lượt mỗi ngày.
 - Ghép nhạc, hiệu ứng, trang trí, làm phim và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.
+- iPhone hỏi quyền camera mỗi lần mở web. Tắt được trong Cài đặt → Ứng dụng → Safari → Camera, Micrô → Cho phép; lúc bị hỏi trang có bong bóng chỉ chỗ này.
 
 ## Cho người sửa code
 

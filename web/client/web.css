@@ -13,3 +13,25 @@ html{touch-action:manipulation;overscroll-behavior:none}
 /* Safari báo hụt chiều cao (xem fit.js): dải phía dưới đã đủ chỗ cho vạch Home, nên bỏ đệm và cho nền tan dần vào dải đó */
 html.short{--bottom:0px}
 html.short #wall::before{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:34%;background:linear-gradient(transparent,var(--bg) 94%)}
+/* Bong bóng chỉ chỗ tắt câu hỏi camera (permit.js). Bảng hỏi của iPhone nằm giữa vùng an toàn, cao khoảng 176px và phủ tối cả trang còn chừng một nửa độ sáng,
+   nên bong bóng phải nền sáng và nằm gọn phía trên. Mở trong thẻ Safari, hoặc khi Safari báo hụt chiều cao, thì tâm trang nằm cao hơn tâm màn hình nên phải kéo xuống bù. */
+#permit{position:fixed;z-index:40;left:0;right:0;bottom:calc(50% - (var(--top) - var(--bottom))/2 + 118px - var(--tab,0px));margin:0 auto;width:min(340px,calc(100vw - 32px));padding:15px 16px 16px;border-radius:28px;pointer-events:none;
+  color:#2d1b40;font-size:15.5px;line-height:1.4;background:linear-gradient(165deg,#fff,#fff0f9 55%,#efe3ff);box-shadow:0 18px 40px #0008,inset 0 1px 0 #fff;transform-origin:50% 100%;animation:permit .4s cubic-bezier(.2,1.25,.4,1) both}
+html:not(.installed) #permit{--tab:30px}
+html.short #permit{--tab:calc((var(--top) - 34px)/2)}
+#permit.gone{animation:none;opacity:0;transform:scale(.97);transition:opacity .16s,transform .16s}
+#permit p,#permit ul{margin:0;padding:0;list-style:none}
+#permit .permit-top{padding:0 66px 0 3px;font-size:17px;font-weight:700;line-height:1.32}
+.permit-top img{position:absolute;right:9px;top:-15px;width:74px;height:74px;transform:rotate(8deg)}
+#permit .permit-way{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:10px 0 10px 3px}
+.permit-way span{flex-basis:100%}
+.permit-way>b{position:relative;margin-left:6px;padding:4px 10px;border-radius:12px;background:#e9d9ff}.permit-way span+b{margin-left:0}
+.permit-way>b+b{margin-left:19px}.permit-way>b+b::before{content:"";position:absolute;left:-14px;top:50%;width:7px;height:7px;border:solid #8d6cb4;border-width:2.4px 2.4px 0 0;border-radius:1px;transform:translateY(-50%) rotate(45deg)}
+#permit ul{border-radius:18px;background:#fff;box-shadow:0 0 0 1px #e7d8f6}
+#permit li{display:flex;justify-content:space-between;align-items:center;padding:7px 13px;font-weight:600}#permit li+li{border-top:1px solid #efe4f9}
+#permit li b{display:flex;align-items:center;gap:5px;font-weight:700;color:#a81f76}#permit li svg{width:16px;height:16px;stroke-width:3.4}
+#permit .permit-tail{position:absolute;left:50%;bottom:-18px;width:46px;height:20px;margin-left:-23px;fill:#f3e7fd;stroke:none}
+@keyframes permit{from{opacity:0;transform:translateY(14px) scale(.93)}}
+@media (max-width:350px),(max-height:640px){#permit{padding:11px 12px 12px;border-radius:24px;font-size:13.5px}#permit .permit-top{padding-right:46px;font-size:14.5px}.permit-top img{right:4px;top:-13px;width:54px;height:54px}
+  #permit .permit-way{margin:7px 0 7px 3px}.permit-way>b{margin-left:4px;padding:3px 8px}.permit-way>b+b{margin-left:17px}#permit ul{display:flex}#permit li{flex:auto;gap:6px;padding:5px 8px}#permit li+li{border-top:0;border-left:1px solid #efe4f9}#permit li svg{display:none}}
+@media (max-height:480px){#permit{display:none}}

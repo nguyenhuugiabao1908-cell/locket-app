@@ -52,6 +52,15 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: tests/webkit-chung.sh
+      - name: Bong bóng chỉ chỗ tắt câu hỏi camera bằng WebKit
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          node tools/web.mjs
+          python3 -m http.server 8798 --bind 127.0.0.1 -d web/dist > /dev/null 2>&1 &
+          sleep 1
+          swiftc tests/webkit-hoi.swift -o /tmp/hoi-camera
+          /tmp/hoi-camera
       - name: Dán sticker, vẽ tay và làm phim Nhìn lại bằng WebKit
         continue-on-error: true
         timeout-minutes: 8
