@@ -1,6 +1,6 @@
 import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, chung, khung, mau, nhac, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, bao, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -42,7 +42,7 @@ async def main():
         async def press(label): await page.click(f'#modalActions button:has-text("{label}")')
         def check(c,msg):
             print(('PASS ' if c else 'FAIL ')+msg)
-        modes,seen={},[]; await bai.media(page,modes,seen)
+        modes,seen={},[]; await bai.media(page,modes,seen); cdp=await ctx.new_cdp_session(page)
         await page.goto('http://127.0.0.1:8765/'); await safe()
         async def inside():
             return await m('[...document.querySelectorAll(".screen:not([hidden]) .viewfinder")].every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})')
@@ -190,6 +190,7 @@ async def main():
         await khung.run(page,m,shot,check,press,wait_title)
         await anh.looks(page,m,shot,check,press,wait_title)
         await anh.save(page,m,shot,check,press,wait_title,khung.pick)
+        await dan.run(page,cdp,m,shot,check,press,wait_title); await page.click('#editorClose'); await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await dan.reset(page,m,check); await page.click('[data-tab=text]')
         await anh.friends(page,m,shot,check,press,wait_title)
         await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
@@ -211,7 +212,7 @@ async def main():
         if ff:
             subprocess.run([ff,'-y','-loglevel','error','-f','lavfi','-i','testsrc=size=640x360:rate=30:duration=3','-c:v','libvpx','-b:v','600k','/tmp/v.webm'],check=True)
             async def clip(): await page.set_input_files('#videoInput','/tmp/v.webm'); await page.wait_for_selector('#editor:not([hidden])'); await page.wait_for_timeout(700)
-            await clip(); await shot('editor-video'); await anh.video(page,m,shot,check,press,wait_title,khung.pick); await anh.turned(page,check); await anh.old_video(page,m,check,clip,khung.pick)
+            await clip(); await shot('editor-video'); await anh.video(page,m,shot,check,press,wait_title,khung.pick); await anh.turned(page,check); await anh.old_video(page,m,check,clip,khung.pick); await dan.video(page,cdp,m,shot,check,press,wait_title)
             await page.click('#videoPlay'); check(await page.text_content('#videoPlay')=='Phát','tạm dừng video')
             await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖')
             crop=await m('__mock.crop'); check(abs(crop['x']-.5)<.01 and crop['zoom']==1,'thông số cắt video')
@@ -257,6 +258,7 @@ async def main():
         await page.click('#boothDeleteAll'); await press('Hủy'); check(await page.text_content('#boothState')=='4/4 ô đã có ảnh','hủy xóa tất cả')
         await page.click('#boothUse'); await page.wait_for_selector('#editor:not([hidden])'); await shot('booth-post')
         await anh.booth(page,m,shot,check)
+        await page.click('[data-tab=frame]'); await khung.pick(page,''); await dan.booth(page,m,shot,check,press,wait_title)
         await page.click('[data-tab=frame]'); await khung.pick(page,'den'); await shot('booth-khung')
         await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth dùng được khung chuyển động'); await press('Đăng lại kiểu khác'); await page.wait_for_selector('#modal',state='hidden')
         await page.click('[data-tab=frame]'); await khung.pick(page,''); await page.click('[data-tab=motion]'); check(await page.locator('#effects [data-effect=timbay]').is_enabled(),'PhotoBooth chọn được hiệu ứng'); await page.click('#effects [data-effect=timbay]'); await page.click('#effectArea [data-area=full]'); await page.wait_for_timeout(600); await shot('booth-hieuung'); n=await m('__mock.lastWriter.frames=0'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Đăng thành công rồi nè! 💖'); check(await m('__mock.lastWriter.frames')==150,'PhotoBooth có hiệu ứng thì gửi dạng video 5 giây'); await press('Tuyệt vời')
@@ -293,9 +295,11 @@ async def main():
         manifest=json.loads((ROOT/'update.json').read_text(encoding='utf-8'))
         real=sorted(f.relative_to(ROOT/'www').as_posix() for f in (ROOT/'www').rglob('*') if f.is_file())
         check([f['path'] for f in manifest['files']]==real and all(hashlib.sha256((ROOT/'www'/f['path']).read_bytes()).hexdigest()==f['sha256'] for f in manifest['files']),'update.json khớp với thư mục www')
+        await bao.app(page,m,shot,check,wait_title,press)
+        await nhinlai.run(page,m,shot,check,press,wait_title); await nhinlai.restore(m)
         # đăng xuất
         await page.click('#menuOpen'); await page.click('[data-menu=logout]'); await press('Đăng xuất'); await page.wait_for_selector('#login:not([hidden])')
-        check(await m('!localStorage.getItem("kc.session")'),'đăng xuất xóa phiên')
+        check(await m('!localStorage.getItem("kc.session")'),'đăng xuất xóa phiên'); await nhinlai.after(page,m,check)
         # không nhớ đăng nhập
         await page.fill('#email','a@b.com'); await page.fill('#password','dung-mat-khau'); await page.uncheck('#remember'); await page.click('#loginButton'); await page.wait_for_selector('#home:not([hidden])')
         check(await m('!localStorage.getItem("kc.session")'),'không tích nhớ thì không lưu')

@@ -13,6 +13,9 @@ export let frames = [];
 let loading = null;
 export const loadFrames = () => (loading ??= fetch('mini/khung.json').then(r => r.json()).then(list => { frames = list; }).catch(() => { loading = null; }));
 export const frameOf = id => frames.find(frame => frame.id === id) || null;
+let small = null;
+/** Hình nhỏ của mọi khung nằm chung một tấm mini/nho.webp, bốn khung một hàng, theo thứ tự trong khung.json. */
+const smallFrames = () => (small ??= new Promise((resolve, reject) => { const image = new Image(); image.src = 'mini/nho.webp'; image.decode().then(() => resolve(image), error => { small = null; reject(error); }); }));
 
 /* Mọi ô cùng hiện một tấm ảnh, nên chỉ tải và thu nhỏ một lần. */
 const shot = { id: null, canvas: canvasOf(640, 640), ready: false, job: null };
@@ -47,7 +50,7 @@ export class Mini {
     this.plain = plain;
     this.shown = null;
     this.photo = canvasOf(size, size);
-    this.cover = el('img', { className: 'glance-frame', alt: '', draggable: false, hidden: true });
+    this.cover = Object.assign(plain ? canvasOf(300, 300) : el('img', { alt: '', draggable: false }), { className: 'glance-frame', hidden: true });
     this.streak = el('span', { className: 'glance-streak', hidden: true });
     this.count = el('b', { className: 'glance-count', hidden: true });
     this.foot = el('span', { className: 'glance-foot', hidden: true });
@@ -61,8 +64,16 @@ export class Mini {
     node.classList.toggle('tall', tall);
     node.classList.toggle('empty', !post);
     Object.assign(this.photo.style, { left: percent(x), top: percent(y), width: percent(w), height: percent(h) });
-    const cover = frame ? `mini/${frame.id}${this.plain ? '-n' : ''}.webp` : '';
-    if (this.cover.dataset.cover !== cover) { this.cover.dataset.cover = cover; this.cover.hidden = !cover; if (cover) this.cover.src = cover; }
+    const cover = frame ? `mini/${frame.id}.webp` : '';
+    if (this.cover.dataset.cover !== cover) {
+      this.cover.dataset.cover = cover;
+      this.cover.hidden = !cover;
+      if (cover && !this.plain) this.cover.src = cover;
+      if (cover && this.plain) {
+        const at = frames.indexOf(frame), ink = this.cover.getContext('2d');
+        smallFrames().then(image => { if (this.cover.dataset.cover === cover) { ink.clearRect(0, 0, 300, 300); ink.drawImage(image, at % 4 * 300, Math.floor(at / 4) * 300, 300, 300, 0, 0, 300, 300); } }, () => { this.cover.dataset.cover = ''; });
+      }
+    }
     if (this.shown !== (post?.id || '')) {
       this.shown = post?.id || '';
       node.classList.add('loading');

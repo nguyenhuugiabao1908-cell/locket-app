@@ -52,11 +52,19 @@ jobs:
         continue-on-error: true
         timeout-minutes: 6
         run: tests/webkit-chung.sh
+      - name: Dán sticker, vẽ tay và làm phim Nhìn lại bằng WebKit
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          swiftc tests/webkit-studio.swift -o /tmp/studio
+          /tmp/studio studio-webkit.jpg
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: khung-webkit
-          path: khung-webkit.jpg
+          path: |
+            khung-webkit.jpg
+            studio-webkit*
           if-no-files-found: ignore
       - name: Build
         run: |

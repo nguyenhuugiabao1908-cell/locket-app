@@ -26,10 +26,10 @@ export async function startWriter({ fps, seconds, maxBytes, most = 6_000_000 }) 
   hold(true);
   let frame = 0;
   return {
-    /** Khung hình được chụp lại ngay khi gọi, nên giao diện vẽ khung kế tiếp được liền. */
-    async add(canvas) {
+    /** Khung hình được chụp lại ngay khi gọi, nên giao diện vẽ khung kế tiếp được liền. key: true thì ghi trọn hình này cho nét, false thì chỉ ghi phần khác hình trước; không nói gì thì cứ 5 giây ghi trọn một hình. */
+    async add(canvas, key) {
       const sample = new VideoSample(canvas, { timestamp: frame++ / fps, duration: 1 / fps });
-      try { await source.add(sample); } finally { sample.close(); }
+      try { await source.add(sample, key === undefined ? undefined : { keyFrame: key }); } finally { sample.close(); }
     },
     async finish() {
       try { await output.finalize(); return new Blob([output.target.buffer], { type: 'video/mp4' }); } finally { hold(false); }

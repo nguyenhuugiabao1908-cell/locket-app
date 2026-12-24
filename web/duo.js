@@ -1,56 +1,14 @@
 // Chụp chung: giữ tạm ảnh của hai người để đưa cho nhau, rồi tự xóa.
 // Ảnh bị xóa ngay khi cả hai đã xem tấm ghép, khi từ chối hay hủy, và muộn nhất là 24 giờ sau lúc mời.
 import { DurableObject } from 'cloudflare:workers';
+import { caller } from './owner.js';
+import { newKeys, notify } from './push.js';
 
-const PROJECT = 'locket-4252a';
-const KEYS = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 const HOUR = 3600_000, DAY = 24 * HOUR;
 const MAX_SHOT = 1_500_000;   // một dòng SQLite của Durable Object chứa tối đa 2 MB
 const MAX_SIDE = 2200;        // cạnh dài nhất của ảnh, để không ai gửi ảnh khổng lồ làm treo máy người kia
 const OPEN_EACH = 5, OPEN_ALL = 300;
-
-/* ---------- Đúng là tài khoản đó ---------- */
-const part = text => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-const claimsOf = text => JSON.parse(new TextDecoder().decode(part(text)));
-
-let ring = { until: 0, asked: 0, keys: new Map() };
-/**
- * Khóa công khai mà Google dùng để ký phiên đăng nhập. Google đổi khóa thường xuyên nên gặp mã lạ thì tải lại, tối đa mỗi phút một lần.
- * Chưa có khóa thì yêu cầu nào cũng tự tải, kẻo hai yêu cầu tới cùng lúc thì cái sau bị coi là người lạ.
- */
-async function keyOf(kid, env) {
-  const now = Date.now();
-  if (now > ring.until || (!ring.keys.has(kid) && now - ring.asked > 60_000)) {
-    const response = await fetch(env.TEST_KEYS || KEYS);
-    if (!response.ok) throw new Error('keys');
-    const { keys = [] } = await response.json(), fresh = new Map();
-    for (const { kid: name, n, e, kty } of keys) if (kty === 'RSA') fresh.set(name, await crypto.subtle.importKey('jwk', { kty, n, e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
-    if (!fresh.size) throw new Error('keys');
-    const age = Number(/max-age=(\d+)/.exec(response.headers.get('cache-control') || '')?.[1] || 3600);
-    ring = { until: now + Math.min(age, 86400) * 1000, asked: now, keys: fresh };
-  }
-  return ring.keys.get(kid) || null;
-}
-
-/**
- * Chủ của phiên đăng nhập: { uid, email }, hoặc { wrong: mã lỗi ngắn }.
- * Khác với phần nhật ký, ở đây phải kiểm tra chữ ký, vì sai một li là đưa ảnh cho người lạ.
- */
-export async function ownerOf(authorization, env) {
-  const [head, body, mark, more] = String(authorization || '').replace(/^Bearer /, '').split('.');
-  if (!head || !body || !mark || more !== undefined) return { wrong: 'T1' };
-  let header, claims, signature;
-  try { header = claimsOf(head); claims = claimsOf(body); signature = part(mark); } catch (_) { return { wrong: 'T2' }; }
-  if (header.alg !== 'RS256' || typeof header.kid !== 'string') return { wrong: 'T3' };
-  const key = await keyOf(header.kid, env);
-  if (!key) return { wrong: 'T4' };
-  if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, new TextEncoder().encode(`${head}.${body}`))) return { wrong: 'T5' };
-  const now = Date.now() / 1000;
-  if (claims.aud !== PROJECT || claims.iss !== `https://securetoken.google.com/${PROJECT}`) return { wrong: 'T6' };
-  if (!(claims.exp > now) || !(claims.iat < now + 300)) return { wrong: 'T7' };
-  if (typeof claims.sub !== 'string' || !/^[\w-]{1,128}$/.test(claims.sub)) return { wrong: 'T8' };
-  return { uid: claims.sub, email: typeof claims.email === 'string' ? claims.email : '' };
-}
+const PHONES = 5, FORGET = 90 * DAY;   // mỗi tài khoản nhận thông báo trên tối đa bấy nhiêu máy; lâu không mở web thì quên máy đó
 
 /* ---------- Ảnh ---------- */
 /** [rộng, cao] của ảnh JPEG, hoặc null nếu không phải JPEG. */
@@ -94,24 +52,24 @@ const APP = 'capacitor://localhost';
 const ID = /^[\w-]{22}$/, PERSON = /^[\w-]{1,128}$/;
 const GONE = 'Lời mời này không còn nữa: đã xong, đã hủy, hoặc quá 24 giờ.';
 
-export async function duo(request, env, url, { json, fail, gate, mailKey, tooMany }) {
+export async function duo(request, env, url, helpers) {
+  const { fail } = helpers;
   const origin = request.headers.get('origin'), site = request.headers.get('sec-fetch-site'), app = origin === APP;
   if (!app && ((origin && origin !== url.origin) || (site && site !== 'same-origin'))) return fail('Chỉ dùng được từ trang Khoảnh Khắc.', 403);
   const open = app ? { 'access-control-allow-origin': APP, 'vary': 'origin' } : {};
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...open, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' } });
-  const response = await answer(request, env, url, { json, fail, gate, mailKey, tooMany }).catch(() => fail('Máy chủ gặp lỗi. Thử lại sau.', 500));
+  const response = await answer(request, env, url, helpers).catch(() => fail('Máy chủ gặp lỗi. Thử lại sau.', 500));
   for (const [name, value] of Object.entries(open)) response.headers.set(name, value);
   return response;
 }
 
-async function answer(request, env, url, { json, fail, gate, mailKey, tooMany }) {
+async function answer(request, env, url, helpers) {
+  const { json, fail, tooMany, later } = helpers;
   if (tooMany(`duo:${request.headers.get('cf-connecting-ip') || 'local'}`, 300, 60_000)) return fail('Quá nhiều yêu cầu, chờ một phút nhé.', 429);
-  const { lock, mails, uids } = await gate(env);
-  if (lock.locked) return json(lock, 423);
-  let me;
-  try { me = await ownerOf(request.headers.get('authorization'), env); } catch (_) { return fail('Chưa kiểm tra được tài khoản. Thử lại sau ít phút nhé.', 503); }
-  if (me.wrong) return fail(`Máy chủ chưa nhận ra tài khoản của bạn (${me.wrong}). Đăng xuất rồi đăng nhập lại nhé.`, 401);
-  if (uids.has(me.uid) || (me.email && mails.has(mailKey(me.email)))) return fail('Tài khoản này không dùng được ở đây nữa.', 403);
+  const me = await caller(request, env, helpers);
+  if (me instanceof Response) return me;
+  /** Báo ra màn hình khóa của người kia, nếu họ đã bật. Gửi sau khi trả lời xong, hỏng thì thôi. */
+  const tell = (uid, kind, id) => { if (!me.blocked.has(uid)) later(notify(env, url.origin, uid, { kind, id, uid: me.uid }).catch(() => {})); };
 
   const rooms = env.DUO.get(env.DUO.idFromName('main')), get = request.method === 'GET', post = request.method === 'POST';
   const [, id = '', act = '', side = ''] = url.pathname.slice('/api/duo'.length).split('/');
@@ -124,6 +82,7 @@ async function answer(request, env, url, { json, fail, gate, mailKey, tooMany })
     const shot = await shotFrom(request, fail);
     if (shot instanceof Response) return shot;
     const made = await rooms.open({ host: me.uid, guest, layout, style, paper }, shot);
+    if (!made.full) tell(guest, 'moi', made.id);
     return made.full ? fail(made.full === 'me' ? `Bạn đang có ${OPEN_EACH} lời mời chưa xong. Hủy bớt rồi mời tiếp nhé.` : 'Đang có quá nhiều người chụp chung. Lát nữa thử lại nhé.', 409) : json({ room: made });
   }
   if (!ID.test(id)) return fail(GONE, 404);
@@ -140,6 +99,7 @@ async function answer(request, env, url, { json, fail, gate, mailKey, tooMany })
     const shot = await shotFrom(request, fail);
     if (shot instanceof Response) return shot;
     room = await rooms.finish(id, me.uid, shot);
+    if (room) tell(room.host, 'xong', id);
   } else return fail('Không có mục này.', 404);
   return room ? json({ room }) : fail(GONE, 404);
 }
@@ -155,7 +115,10 @@ export class Duo extends DurableObject {
         state TEXT NOT NULL DEFAULT 'invited', host_seen INTEGER NOT NULL DEFAULT 0, guest_seen INTEGER NOT NULL DEFAULT 0);
       CREATE INDEX IF NOT EXISTS rooms_host ON rooms (host);
       CREATE INDEX IF NOT EXISTS rooms_guest ON rooms (guest);
-      CREATE TABLE IF NOT EXISTS shots (room TEXT NOT NULL, side TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (room, side))`);
+      CREATE TABLE IF NOT EXISTS shots (room TEXT NOT NULL, side TEXT NOT NULL, data BLOB NOT NULL, PRIMARY KEY (room, side));
+      CREATE TABLE IF NOT EXISTS phones (endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS phones_uid ON phones (uid);
+      CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
   }
   /** Chỉ người mời và người được mời mới thấy; người khác nhận câu trả lời y như lời mời không tồn tại. */
   #find(id, uid) {
@@ -171,11 +134,13 @@ export class Duo extends DurableObject {
     this.sql.exec('DELETE FROM rooms WHERE id = ?', id);
   }
   async #wake() {
-    const { first } = this.sql.exec('SELECT MIN(at) AS first FROM rooms').one();
-    if (first) await this.ctx.storage.setAlarm(first + this.keep); else await this.ctx.storage.deleteAlarm();
+    const { first } = this.sql.exec('SELECT MIN(at) AS first FROM rooms').one(), { quiet } = this.sql.exec('SELECT MIN(at) AS quiet FROM phones').one();
+    const next = Math.min(first ? first + this.keep : Infinity, quiet ? quiet + FORGET : Infinity);
+    if (next < Infinity) await this.ctx.storage.setAlarm(next); else await this.ctx.storage.deleteAlarm();
   }
   async alarm() {
     for (const { id } of this.sql.exec('SELECT id FROM rooms WHERE at <= ?', Date.now() - this.keep).toArray()) this.#erase(id);
+    this.sql.exec('DELETE FROM phones WHERE at <= ?', Date.now() - FORGET);
     await this.#wake();
   }
 
@@ -230,5 +195,25 @@ export class Duo extends DurableObject {
     this.sql.exec('DELETE FROM shots WHERE room = ?', id);
     this.sql.exec("UPDATE rooms SET state = 'declined' WHERE id = ?", id);
     return this.room(id, uid);
+  }
+
+  /* Máy nhận thông báo, xem push.js */
+  async bell(uid, { endpoint, p256dh, auth }) {
+    this.sql.exec('INSERT OR REPLACE INTO phones VALUES (?, ?, ?, ?, ?)', endpoint, uid, p256dh, auth, Date.now());
+    this.sql.exec('DELETE FROM phones WHERE uid = ? AND endpoint NOT IN (SELECT endpoint FROM phones WHERE uid = ? ORDER BY at DESC, rowid DESC LIMIT ?)', uid, uid, PHONES);
+    await this.#wake();
+  }
+  async hush(uid, endpoint) { this.sql.exec('DELETE FROM phones WHERE uid = ? AND endpoint = ?', uid, endpoint); await this.#wake(); }
+  async lose(endpoints) { for (const endpoint of endpoints) this.sql.exec('DELETE FROM phones WHERE endpoint = ?', endpoint); await this.#wake(); }
+  async phones(uid) {
+    const list = this.sql.exec('SELECT endpoint, p256dh, auth FROM phones WHERE uid = ? AND at > ?', uid, Date.now() - FORGET).toArray();
+    return { list, keys: list.length ? await this.#keys() : null };
+  }
+  async key() { return (await this.#keys()).open; }
+  /** Cặp khóa ký thông báo, tạo một lần rồi giữ nguyên: đổi khóa là mọi máy phải bật lại. */
+  async #keys() {
+    const saved = () => this.sql.exec("SELECT value FROM settings WHERE key = 'thongbao'").toArray()[0]?.value;
+    if (!saved()) this.sql.exec("INSERT OR IGNORE INTO settings VALUES ('thongbao', ?)", JSON.stringify(await newKeys()));
+    return JSON.parse(saved());
   }
 }

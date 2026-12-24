@@ -57,12 +57,16 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Bộ lọc màu cho ảnh, PhotoBooth và video: sáng mịn, hồng phấn, trong trẻo, ấm áp, film, hoàng hôn, mơ màng, matcha, biển xanh, cà phê, đen trắng | Tab Ảnh (với video là tab Video) → **Bộ lọc** |
 | Độ đậm của bộ lọc, sáng tối, lạnh ấm, mịn da | Tab Ảnh → **Chỉnh** |
 | Kéo, chụm, phóng 1–4 lần, đặt lại | Tab Ảnh → **Cắt** |
+| **Dán sticker**: 88 hình, emoji, hoặc ảnh của bạn; kéo, xoay, đổi cỡ, lật, nhân đôi, hoàn tác | Tab **Sticker** |
+| **Vẽ tay** lên ảnh và video: bút lông, neon, dạ quang, phấn, cầu vồng, chuỗi tim, chuỗi sao, cục tẩy; 16 màu | Tab **Sticker** → **Vẽ tay** |
 | Đổi chỗ khung caption (kéo ngay trên ảnh), đổi cỡ khung | Tab Khung, nút **−** và **+** |
 | Lưu bài đã trang trí về máy, không cần đăng | Nút mũi tên xuống góc trên bên phải màn chỉnh sửa; đăng xong cũng có nút **Lưu về máy** |
 | Phát, tua, bật/tắt tiếng video | Trên khung video |
 | Ai được xem bài: **Chỉ tôi**, **Tất cả** hoặc **Chọn bạn** (tích từng người), xác nhận, tiến trình, thử lại | Thanh gửi |
 | PhotoBooth 54 mẫu viền mỏng trong 18 chủ đề (đêm Noel, Giáng sinh, năm mới, Tết hoa đào, Tết, nơ hồng, vườn hoa, gấu bông, thú cưng, nhật ký, tiệm bánh dâu, bong bóng, trên mây, biển hè, khủng long nhí, len ấm, cổ tích, đêm trăng), từ 1 tới 6 ảnh; lưu PNG, dùng để đăng | Nút Booth |
 | **Chụp chung từ xa**: mỗi người chụp ở chỗ của mình, ghép thành một tấm có tên hai người; 2 cách xếp ảnh, 12 kiểu trang trí tên, 8 màu khung | Nút Booth → thẻ **Chụp chung từ xa** trên cùng; được mời thì có hộp thoại và dòng nhắc ở màn chụp |
+| **Nhìn lại**: gom những bài bạn đã đăng trong năm (hoặc trong một tháng) thành một đoạn phim dưới 1 phút, có số liệu; 8 kiểu | Menu → **Nhìn lại** |
+| Báo lời mời chụp chung ra màn hình khóa (chỉ bản web đã thêm vào màn hình chính) | Menu → **Báo khi có lời mời** |
 | Bạn bè (số lượng, danh sách, tải lại, xem bài, nhắn tin) | Nút trên cùng |
 | Hồ sơ, email che bớt, đăng xuất | Menu |
 | Mã QR kết bạn (đổi ảnh được) | Menu |
@@ -88,6 +92,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 ## Không có trong app
 
 - Trang quản trị và chặn từng tài khoản chỉ có ở bản web, xem `WEB.md`.
+- Thông báo ra màn hình khóa: Apple không cho app cài bằng chứng chỉ riêng nhận thông báo, nên phần này chỉ có ở bản web.
 - Khung caption được in thẳng lên bài. Với ảnh và PhotoBooth: đứng yên thì vẫn là ảnh, chuyển động thì bài được gửi dưới dạng video 5 giây.
 - Lời nhạc chỉ ghép với ảnh và PhotoBooth, chưa ghép vào video quay.
 - Nhạc: video chỉ có chữ chạy theo nhịp, **không có tiếng**. Khi tìm bài, app chỉ gửi từ khóa bạn gõ tới lrclib.net (kho lời mở); bài thiếu mốc thời gian thì bạn tự canh nhịp bằng cách chạm.
@@ -99,6 +104,31 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - **Mịn da** chỉ làm mịn chỗ có màu da, giữ nét mắt, môi, tóc. Kéo quá cao thì mất tự nhiên.
 - **Lưu về máy**: ảnh lưu kèm caption đúng như đang thấy. Bài có hiệu ứng, nhạc hoặc khung chuyển động thì lưu thành video 1080 nét hơn bản gửi lên Locket (không có tiếng). Video quay thì lưu bản đã cắt vuông, có tiếng và có caption. Trên iPhone, chọn **Lưu hình ảnh** hoặc **Lưu video** trong bảng hiện ra. Lưu video cần iOS 16.4 trở lên.
 - **Chọn bạn**: chỉ những người được tích mới thấy bài. App nhớ nhóm bạn đã chọn cho lần sau, chỉ trên máy này. Đây là cách Locket cho chọn người nhận mà app dựng lại, nên lần đầu hãy thử với một người bạn thân và một tấm ảnh bình thường. Nếu Locket trả lời là bài đã gửi cho tất cả thì app báo ngay và có nút **Xóa bài ngay**.
+
+## Sticker và vẽ tay
+
+- Vào tab **Sticker**, chạm một hình để dán. Trên ảnh: kéo để đổi chỗ, chụm hai ngón để xoay và đổi cỡ, hoặc kéo nút tròn ở góc khung. Gần giữa ảnh hay gần thẳng thì hình tự hít vào. Nút **Hoàn tác** lùi được 60 bước.
+- **Ảnh từ máy**: hình đã tách nền (trên iPhone: mở ảnh trong app Ảnh, giữ tay vào người hay vật rồi chọn **Chia sẻ** → **Lưu hình ảnh**) thì giữ nguyên đường viền; ảnh thường thì thành tấm bo góc.
+- Sticker và nét vẽ nằm trên ảnh, dưới caption, và được in vào bài. Bộ lọc màu chỉ đổi màu ảnh, không đổi màu sticker. Dán lên video thì hình đứng yên suốt video, và app phải làm lại từng hình nên chờ lâu hơn.
+- Mở ảnh khác thì sticker của bài cũ không theo sang.
+
+## Nhìn lại
+
+1. Menu → **Nhìn lại**. App lướt qua các bài của bạn từ đầu năm, Locket còn cho xem lại tới đâu thì lấy được tới đó. Tháng 1 và tháng 2 thì vẫn là phim của năm vừa qua.
+2. App chọn sẵn 24 ảnh rải đều các tháng; chạm để thêm hay bỏ, từ 4 tới 40 ảnh. Bài **chỉ mình tôi** hoặc chỉ vài người xem có hình ổ khóa và không bao giờ được tự chọn. Chọn riêng một tháng, hoặc **Thêm từ máy** cũng được; ảnh có ghi ngày chụp thì tự vào đúng tháng.
+3. **Xem phim**, đổi kiểu, nhịp, tên, bật tắt số liệu và caption, rồi **Lưu về máy** hoặc **Đăng lên Locket**.
+
+- Phim dài dưới 1 phút và không có tiếng. Bản lưu về máy nét hơn và ảnh có chuyển động nhẹ; bản đăng lên thì ảnh đứng yên, vì Locket chỉ nhận video dưới 6 MB.
+- Làm phim cần iOS 16.4 trở lên và khoảng nửa phút, giữ app mở. Máy cũ hơn vẫn xem thử được trong app.
+- Số liệu (tổng số bài, tháng đăng nhiều nhất, chuỗi ngày dài nhất, giờ hay đăng) tính trên những bài Locket còn trả về. Danh sách bài, ảnh và phim chỉ nằm trong máy, không gửi đi đâu.
+
+## Báo lời mời ra màn hình khóa
+
+- Chỉ bản web **đã thêm vào màn hình chính** mới nhận được, cần iOS 16.4 trở lên; Android thì mở bằng Chrome là được. Vào Menu → **Báo khi có lời mời** → **Bật thông báo** → **Cho phép**. Bật xong có ngay một thông báo thử.
+- Máy báo khi có người mời bạn chụp chung, và khi người bạn mời đã chụp xong. Chạm vào thông báo là mở đúng lời mời đó.
+- Dùng app cài bằng chứng chỉ mà vẫn muốn được báo thì cứ thêm bản web vào màn hình chính rồi bật ở đó, hai bên dùng song song được.
+- Lỡ bấm "Không cho phép": Cài đặt của iPhone → Thông báo → Khoảnh Khắc → bật lại.
+- Máy chủ giữ địa chỉ nhận thông báo của máy và mã tài khoản Locket cho tới khi bạn tắt, đăng xuất, hoặc 90 ngày không mở web. Thông báo gửi đi đã được khóa cho riêng máy đó mở, bên trong không có tên hay ảnh; tên bạn bè trong thông báo do máy bạn tự điền.
 
 ## Chụp chung từ xa
 
@@ -151,5 +181,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Bộ lọc màu: `www/js/looks.js` (bảng màu của từng bộ lọc ở đầu tệp). Dựng, cắt video: `www/js/video.js`; trang trí từng hình của video: `www/js/dress.js`, dùng chung với bản web. Đổi bộ lọc thì chạy `python3 tests/anh.py` để tính lại màu mẫu cho bài kiểm tra trên WebKit.
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Chụp chung: giao diện `www/js/duo.js`, vẽ tấm ghép và tên `www/js/plates.js`, hình trang trí tên `python3 tools/ten.py` (ra `www/img/ten.webp`), máy chủ `web/duo.js`. Địa chỉ máy chủ ghi ở đầu `duo.js` và trong dòng `Content-Security-Policy` của `www/index.html`; đổi tên trang web thì sửa cả hai chỗ.
+- Sticker: `python3 tools/dan.py` vẽ ra `www/img/dan*.webp` và danh sách `www/js/stickmap.js`; cách dán, xoay và các loại bút ở `www/js/stick.js`. Nhìn lại: gom bài và giao diện ở `www/js/recap.js`, vẽ từng cảnh ở `www/js/film.js` (xem thử và video dùng chung một hàm vẽ).
+- Báo ra màn hình khóa: giao diện `www/js/bell.js`, phần trình duyệt `web/client/push.js` và `web/client/sw.js`, máy chủ `web/push.js`.
 - Khung ô ảnh nhỏ: `python3 tools/khungnho.py` vẽ ra `www/mini/`. Thêm khung mới chỉ cần phát hành giao diện, tiện ích tự tải về.
 - Chạy thử trên máy tính với máy chủ giả: `python tests/run.py` (cần Playwright và Pillow).

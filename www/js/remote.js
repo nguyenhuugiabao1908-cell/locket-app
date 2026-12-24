@@ -32,6 +32,18 @@ export function loadPhoto(img, url) {
   const when = make => () => (alive() ? make() : null);
   return reach('photo', [when(() => url), when(() => other(url)), when(async () => (await locket.image(swap(url, STORE))) || '')], async src => alive() && await open(src) && alive());
 }
+/**
+ * Ảnh tải hẳn về máy rồi mới mở, để vẽ lên canvas xong vẫn ghép được thành video:
+ * ảnh gắn thẳng từ kho của Locket thì trình duyệt không cho đọc lại điểm ảnh.
+ */
+export async function cleanPhoto(url) {
+  const data = await locket.image(swap(url, STORE));
+  if (!data) throw new Error('Chưa tải được ảnh này.');
+  const image = new Image();
+  image.src = data;
+  await image.decode();
+  return image;
+}
 /** Bỏ ảnh khỏi thẻ để trả bộ nhớ. */
 export function dropPhoto(img) { img.wanted = null; img.onload = img.onerror = null; img.removeAttribute('src'); }
 

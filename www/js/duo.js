@@ -11,6 +11,7 @@ import { shelf } from './store.js';
 import { direct } from './bridge.js';
 import { fileWord, saveFile } from './save.js';
 import { bare } from './sendto.js';
+import { bellOffer, bellOn, openBell } from './bell.js';
 
 const SITE = 'https://baobao5.nguyenhuugiabao1908.workers.dev';
 const LINK = /[?&]moi=([\w-]{22})(?![\w-])/;
@@ -32,7 +33,8 @@ let moves = 0;               // số lần gửi thay đổi lên máy chủ, đ
 
 const store = shelf('chung');
 const me = () => env.locket.session?.uid || '';
-const site = () => (direct() ? location.origin : SITE);
+/** Địa chỉ bản web, để làm link mời. */
+export const site = () => (direct() ? location.origin : SITE);
 const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch (_) { /* hết chỗ: lần sau hỏi lại */ } };
 const visible = () => !$('duo').hidden;
@@ -203,6 +205,7 @@ function go(step) {
   if (step === 'start' || step === 'done') paintStyles();
   if (step === 'adjust') paintLooks();
   if (step === 'wait') paintWait();
+  paintBell();
   if (step === 'done') { $('duoNameA').value = now.names[0]; $('duoNameB').value = now.names[1]; }
   if (step === 'camera') {
     $('duoAsk').textContent = now.mine ? `Tạo dáng cùng ${now.names[0]} nào!` : 'Tạo dáng thật xinh nào!';
@@ -403,8 +406,18 @@ function paintWait() {
   Object.assign($('duoSeat').style, { left: part(x), top: part(y), width: part(w), height: part(h) });
   $('duoSeat').replaceChildren(el('span', { className: 'duo-pulse' }, face(person(room.guest))), el('b', { textContent: taken ? 'đang chụp…' : 'đang chờ…' }));
   $('duoSteps').replaceChildren(...[['Đã gửi lời mời', true], [taken ? `${name} đã nhận lời` : `Chờ ${name} nhận lời`, taken], [`${name} chụp xong là ghép ngay`, false]].map(([text, done], i, all) => el('li', { className: done ? 'done' : all[i - 1]?.[1] !== false ? 'now' : '', textContent: text })));
-  $('duoLeft').textContent = `Cứ dùng app như bình thường, có ảnh là mình báo. Lời mời còn ${hours(room)}.`;
+  $('duoLeft').textContent = `${bellOffer() ? '' : `Cứ dùng app như bình thường, có ảnh là mình báo${bellOn() ? ' ra màn hình khóa' : ''}. `}Lời mời còn ${hours(room)}.`;
   $('duoTell').disabled = taken;
+}
+/** Lời nhắc bật thông báo, chỉ hiện khi máy này bật được mà chưa bật. */
+export function paintBell() {
+  const waiting = now?.step === 'wait', offer = bellOffer() && (waiting || now?.step === 'start');
+  $('duoBell').hidden = !offer;
+  $('duo').classList.toggle('ringing', offer && waiting); // thu tấm ghép lại một chút cho lời nhắc có chỗ
+  if (!visible() || !(waiting || now?.step === 'start')) return;
+  (waiting ? $('duoSteps') : $('duoPast')).after($('duoBell'));
+  $('duoBellTitle').textContent = waiting ? `Báo khi ${now.names[1]} chụp xong` : 'Báo khi có người mời bạn';
+  if (waiting) paintWait();
 }
 /** Máy chủ vừa trả lời: cập nhật màn chờ đang mở. */
 function follow(alive) {
@@ -610,11 +623,12 @@ async function declined(room) {
 /** Hộp thoại chỉ tự bật lên một lần cho mỗi tin, và chỉ khi không làm phiền; sau đó còn dòng nhắc trên màn chụp. */
 const TOLD = 'duo.told';
 const told = () => { try { return JSON.parse(read(TOLD)) || []; } catch (_) { return []; } };
+const hear = key => write(TOLD, JSON.stringify([key, ...told().filter(old => old !== key)].slice(0, 60)));
 async function announce() {
   if (talking || !env.idle() || env.waiting()) return;
   const heard = told(), next = news().find(item => ['done', 'invite', 'declined'].includes(item.kind) && !heard.includes(`${item.kind} ${item.id}`));
   if (!next) return;
-  write(TOLD, JSON.stringify([`${next.kind} ${next.id}`, ...heard].slice(0, 60)));
+  hear(`${next.kind} ${next.id}`);
   if (next.kind !== 'done') return next.open();
   talking = true;
   const name = await named(next.uid), yes = await ask({ sticker: 'tim', around: ['sao', 'no', 'gau', 'tho'], tone: 'success', title: `${name} chụp xong rồi! 💖`, text: 'Tấm ảnh chung của hai bạn đã ghép xong.', actions: [['Xem ngay', true, 'primary'], ['Để sau', false]] });
@@ -648,6 +662,7 @@ export async function openInvite(id) {
     linked = id;
     wanted = '';
     rooms = [room, ...rooms.filter(r => r.id !== id)];
+    hear(`${room.state === 'done' ? 'done' : room.state === 'declined' ? 'declined' : 'invite'} ${id}`); // đang mở ngay đây rồi, khỏi tự bật lên lần nữa
     if (room.state === 'done') { const got = await receive(room); return got && openResult(got, true); }
     if (room.mine === 'host') return room.state === 'declined' ? declined(room) : openWait(room);
     if (room.state === 'accepted') return resume(room);
@@ -667,6 +682,15 @@ export function spotInvite(conversations) {
   if (Date.now() - asked > SOON) refresh().then(announce);
 }
 
+/** Thông báo vừa tới máy này (fresh), hoặc người dùng vừa chạm vào nó (open là mã lời mời). */
+export function duoHeard({ open = '' }) {
+  if (!env.locket.loggedIn) { if (open) wanted = open; return; }
+  touch();
+  if (open && !talking && (env.idle() || (visible() && ['start', 'wait', 'done'].includes(now?.step)))) return void openInvite(open);
+  if (open) toast('Xong việc này rồi mở Booth để xem nhé.'); // đang chụp, đang soạn bài: không giật sang chỗ khác
+  refresh().then(announce);
+}
+
 /* ---------- Nối dây ---------- */
 export function initDuo(handlers) {
   env = handlers;
@@ -675,6 +699,7 @@ export function initDuo(handlers) {
   camera = createCamera($('duoVideo'), { onStart: () => { $('duoOff').hidden = true; }, onError: () => { $('duoOff').hidden = now?.step !== 'camera'; }, onZoom: zoom => paintZoom(zoom) });
   const paintZoom = zoomBar($('duoZoom'), $('duoStage'), () => camera);
   $('duoOpen').onclick = () => openDuo('booth');
+  $('duoBell').onclick = openBell;
   $('duoClose').onclick = close;
   $('duoTrash').onclick = trash;
   $('duoRetry').onclick = () => camera.start();

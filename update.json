@@ -1,7 +1,7 @@
 {
- "build": 23,
+ "build": 24,
  "minNative": 2,
- "notes": "Chụp chung từ xa: mỗi người chụp ở chỗ của mình rồi ghép thành một tấm, có tên hai người và 12 kiểu trang trí dưới tên. Cả hai đều lưu và đăng được. Vào nút Booth, thẻ trên cùng.",
+ "notes": "Nhìn lại 2026: gom những bài bạn đã đăng thành một đoạn phim dưới 1 phút, có số liệu của cả năm. Dán sticker (88 hình, emoji, ảnh của bạn) và vẽ tay lên ảnh, video. Bản web thêm vào màn hình chính thì báo được lời mời chụp chung ra màn hình khóa.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -299,6 +299,11 @@
    "sha256": "f4538be2534887ba2d96c36195e8315ca909d4f51d051880923d6fd4e59ba460"
   },
   {
+   "path": "css/studio.css",
+   "size": 8057,
+   "sha256": "5ed0dc66d4cc3f214bd3c2b3ba2b6eddc2d197eec48dcab785de219d922bd2a9"
+  },
+  {
    "path": "fonts/OFL.txt",
    "size": 5767,
    "sha256": "80efa99a2253868d4e1caaf06fe66eb18cc2f9440983efbd25b8cb2f98227471"
@@ -442,6 +447,21 @@
    "path": "fonts/vuinhon-vn.woff2",
    "size": 6660,
    "sha256": "accb1e4c0f19ef418dfaea5be90f24cd667ec299164b3ce68a5b3fd884cbe82f"
+  },
+  {
+   "path": "img/dan0.webp",
+   "size": 385868,
+   "sha256": "4528ebeeadfd52dbb350ccc2d6de3196d68ae8201118ca208f995974ae70ee1b"
+  },
+  {
+   "path": "img/dan1.webp",
+   "size": 893310,
+   "sha256": "37bd1489f0c91605c3491fcb71f9081275cd6f5dd5cb1d2eedf2f144065d2f53"
+  },
+  {
+   "path": "img/dan2.webp",
+   "size": 768598,
+   "sha256": "86d60b4da5004187a25138b71e117fc81e7a7b9703319e23fb349325e019fb33"
   },
   {
    "path": "img/kc.webp",
@@ -630,18 +650,23 @@
   },
   {
    "path": "index.html",
-   "size": 54206,
-   "sha256": "d5816b363824fcd459244bd8cedd234ee1eb5372cdca621336e8bc9b9ff22c4e"
+   "size": 61772,
+   "sha256": "01d64298c053295e4f39600427ab3d1122e51f56690940e33d5f2657e8eb8978"
   },
   {
    "path": "js/app.js",
-   "size": 82447,
-   "sha256": "0fa21c69e73a118adbd29a9d65c31719c3aa971af691da0e3aee4526861f6e26"
+   "size": 85833,
+   "sha256": "910076277e262b69ff563e50630036cd9357269e349c0e3f7e2c6be43c6123f3"
   },
   {
    "path": "js/audience.js",
    "size": 4447,
    "sha256": "8401a9d87c310b2f64b194e7e73a065ac42cb83a2e12dfa77518dbb20c196ec5"
+  },
+  {
+   "path": "js/bell.js",
+   "size": 6587,
+   "sha256": "2253d33898f3e114d01d65604434a2a747d65feac18d3715ea1b65a1a91ecf49"
   },
   {
    "path": "js/booth.js",
@@ -700,18 +725,23 @@
   },
   {
    "path": "js/dress.js",
-   "size": 2494,
-   "sha256": "27fdd3a715ccc333c4ed6aec0daefdd3a19c83b4ce035a19901ec2272041a56d"
+   "size": 2707,
+   "sha256": "0a30f36e69ba53206154cc8abeeb3e903e58f1344806494c14209aeec792eeaf"
   },
   {
    "path": "js/duo.js",
-   "size": 47562,
-   "sha256": "f6bbc7d919c464f94efd3fb6a3d353f23614f017088446145e8aea78732bacda"
+   "size": 49232,
+   "sha256": "32b87ba2ca5a4d666b338566b25d534c309c42fb5a830e6dbb5e5a8fd663ae6a"
   },
   {
    "path": "js/feed.js",
    "size": 35463,
    "sha256": "ca0f4d5411952a25aca3c330e5d655c9c974d81d8e0eebee41d1f9da25af2262"
+  },
+  {
+   "path": "js/film.js",
+   "size": 23072,
+   "sha256": "04d76eb138665dac14b346169295c6c9f3055766ad007b519f28bead2199eaa9"
   },
   {
    "path": "js/fonts.js",
@@ -730,8 +760,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 35948,
-   "sha256": "c6a552bfaddec25ae520c322d2d8863bf0e5d614ffd8746290fe6895f4532c0d"
+   "size": 35961,
+   "sha256": "fe8bad1dea98e578bb34c2df557ab40936718c90b6f55e1f7396cad9ded672d5"
   },
   {
    "path": "js/looks.js",
@@ -750,8 +780,8 @@
   },
   {
    "path": "js/mini.js",
-   "size": 5922,
-   "sha256": "fac9b265c4dd51b492a2ad502faf990f67f71bdefb9c574937ce632f9ff95209"
+   "size": 6719,
+   "sha256": "d50c0e991711dfd0567e8c202cbdb75171a3c6dee6a0cd82d86710b1f05e62bd"
   },
   {
    "path": "js/motion.js",
@@ -794,14 +824,19 @@
    "sha256": "a2047fbf85689a10f3afa5d729dc1dab50f0352ce765e7ac94508f3b2b580899"
   },
   {
+   "path": "js/recap.js",
+   "size": 30486,
+   "sha256": "30dfd9a3c71a74be355ee9f0a425e0eec9c8ad7d8ff0ad2b7954b218cdaa4413"
+  },
+  {
    "path": "js/record.js",
    "size": 4220,
    "sha256": "42e874bfd0ffb8c3b0061be22bb754b290e6b628ad238e2560b84726f8464f5e"
   },
   {
    "path": "js/remote.js",
-   "size": 4964,
-   "sha256": "9705863b028acb2ff5c99e780ab5c90e06d82f0216b004d57a432e76d37f6b5e"
+   "size": 5438,
+   "sha256": "16d2af523f70d053577099ab95a913fc1758f4c9eaeddac483a4b3cd87fd0864"
   },
   {
    "path": "js/reply.js",
@@ -822,6 +857,16 @@
    "path": "js/softfx.js",
    "size": 22259,
    "sha256": "a0942846afdcd8b1fad77ff3d357653f46e222fd018f4d9631e0a96d3d1eb00b"
+  },
+  {
+   "path": "js/stick.js",
+   "size": 30092,
+   "sha256": "fdb8dc7e073e5320533c415192f569746697d601571bebf465305c22017d8a22"
+  },
+  {
+   "path": "js/stickmap.js",
+   "size": 5006,
+   "sha256": "c614bb3371c127c37868e78ba790b436799e742d0efc03a660f4fe281e631dcc"
   },
   {
    "path": "js/store.js",
@@ -845,8 +890,8 @@
   },
   {
    "path": "js/video.js",
-   "size": 7136,
-   "sha256": "0bad7b7530f75a029670c8e9b697dc9916d2454a6347e1bfb15b09b13cb1686a"
+   "size": 7347,
+   "sha256": "ef86dac78a89ecbdcb4c246cccbf256df714c6fbd06a5aff5adfd6f82ecb20ad"
   },
   {
    "path": "js/widget.js",
@@ -854,19 +899,9 @@
    "sha256": "791249eac24155649e8520914b5a6f3079520a463744ec5d611882b00bc32bc1"
   },
   {
-   "path": "mini/dau-n.webp",
-   "size": 15234,
-   "sha256": "72a601d0d78a3445332f40b3deb5ba2572b436ccaba7ec22dbcc3a682743394f"
-  },
-  {
    "path": "mini/dau.webp",
    "size": 66734,
    "sha256": "9b2458a87bc6030e3c3d48bf01abfe8e33c1b42b058fbbaf5b3f56fe47907509"
-  },
-  {
-   "path": "mini/den-n.webp",
-   "size": 22208,
-   "sha256": "b603604b6e69672c8818d89387976d749abd2a19de78d47eb6dad8fd9e739ed6"
   },
   {
    "path": "mini/den.webp",
@@ -884,19 +919,9 @@
    "sha256": "2ec2f8b5368aaef183ddbd39fa578f6d9232b299fd8b85fd3ffa188c4e2c5c4f"
   },
   {
-   "path": "mini/may-n.webp",
-   "size": 12394,
-   "sha256": "4a40645b81fa7bd6a41dffa0f07bd8174bfdaf85bfee9656fea0c327d817cbb7"
-  },
-  {
    "path": "mini/may.webp",
    "size": 53158,
    "sha256": "2dd68a3fba7677f2eb59b004a62b5debbca5da332642799a34ec9e8f997fe83e"
-  },
-  {
-   "path": "mini/meo-n.webp",
-   "size": 6394,
-   "sha256": "307048c1a058de34f180cf129d5d446d84e1427218a9afcfa114f98d0eddf235"
   },
   {
    "path": "mini/meo.webp",
@@ -904,9 +929,9 @@
    "sha256": "b1e627b68ee85c307aa0566f41240a5ea329f13c47316540b518346f3b62d349"
   },
   {
-   "path": "mini/no-n.webp",
-   "size": 13580,
-   "sha256": "9256e6185a062f65acf739e6c577f8e7b0f970334815793849854b7bcf4d31d7"
+   "path": "mini/nho.webp",
+   "size": 115860,
+   "sha256": "0aa81d8eec9b602af2a25d9e1f41184bc37f5cb4273793ca5221f55ea27a580b"
   },
   {
    "path": "mini/no.webp",
@@ -914,19 +939,9 @@
    "sha256": "0bc95c5e2644cf512bcd399f4ed0470f96cb234a51a40ce80716cc1305b567eb"
   },
   {
-   "path": "mini/polaroid-n.webp",
-   "size": 4548,
-   "sha256": "9df0b94164626059690effc0b9a16c683e597a9f1e04ca230cdc640c9aae49f4"
-  },
-  {
    "path": "mini/polaroid.webp",
    "size": 18892,
    "sha256": "cbd2e0d5016fc0dda5d44ecbdc65037882b725577b256bea68aa136d5512764a"
-  },
-  {
-   "path": "mini/tet-n.webp",
-   "size": 17198,
-   "sha256": "80f4952468a3742d572634fe082c7457e88f26c62d92ad4d34550426d87d0615"
   },
   {
    "path": "mini/tet.webp",
@@ -934,24 +949,14 @@
    "sha256": "a98c2115b7c4ac94ac75992ce834e896e2fc383bb28550d3d2685c6872063750"
   },
   {
-   "path": "mini/thong-n.webp",
-   "size": 23832,
-   "sha256": "6c546165dea871710e87c84bad3b4607f9064cd5ea42896bf0294d2774bcd8bf"
-  },
-  {
    "path": "mini/thong.webp",
    "size": 119886,
    "sha256": "fb95d526e312a21094236463fea3f9ef84674c1a0aee706d799692c60ea8afa1"
   },
   {
-   "path": "vendor/LICENSE-webp.txt",
-   "size": 11343,
-   "sha256": "8c3690b09c168f196446cf5904332023bbc15eb92b6a7cee470ac829e6a65d20"
-  },
-  {
-   "path": "vendor/mediabunny.LICENSE.txt",
-   "size": 16726,
-   "sha256": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+   "path": "vendor/LICENSES.txt",
+   "size": 28557,
+   "sha256": "d9c26ad289a17f851663808301f56687e27ef1670b3d40c3ca780ed7b745d1ea"
   },
   {
    "path": "vendor/mediabunny.js",
@@ -971,7 +976,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "c55d28f3eb752cae167dbebfa6706d7166c788251045fe282f71c471a9a2a2d4"
+   "sha256": "7d29ec6c30ae75fd2208bcde0556914f0efb02fc65a2cd60b8993f65fcbf2594"
   }
  ]
 }

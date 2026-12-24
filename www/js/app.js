@@ -11,10 +11,13 @@ import { FONTS } from './fonts.js';
 import { roundPath } from './captext.js';
 import { FRAME_LIST, FRAME_SIZES, FRESH_FRAMES, createFrame, frameLook } from './capframes.js';
 import { createPlayer } from './player.js';
+import { initStick, resetStick, showStick, stickDown, stickMove, stickUp, stickDrawing, stickLayer, stickReady, stuckOn } from './stick.js';
 import { music, initMusic, paintMusic, minutes } from './music.js';
 import { history, OUTCOMES, RECIPIENTS } from './store.js';
 import { initBooth, openBooth, resetBooth } from './booth.js';
-import { initDuo, startDuo, resetDuo, openInvite, inviteIn, spotInvite, paintDuoCard } from './duo.js';
+import { initDuo, startDuo, resetDuo, openInvite, inviteIn, spotInvite, paintDuoCard, paintBell, duoHeard, site } from './duo.js';
+import { initBell, openBell, startBell, stopBell } from './bell.js';
+import { initRecap, openRecap, resetRecap } from './recap.js';
 import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
 import { initPeople, resetPeople, peopleChanged, watchPeople, face } from './people.js';
 import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedGlance, erasePost } from './feed.js';
@@ -117,6 +120,7 @@ function toLogin(message) {
   discardDraft();
   resetBooth();
   resetDuo();
+  resetRecap();
   resetChat();
   resetFeed();
   resetPeople();
@@ -357,7 +361,7 @@ function enterHome(reload = true) {
   paintHistoryCount();
   paintMode();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); startDuo(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); startDuo(); startBell(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -392,10 +396,11 @@ async function develop(media) {
 
 /* ---------- Trình chỉnh sửa ---------- */
 let frame = 0;
-let parked = null;       // caption đang cất tạm trong lúc đăng tấm chụp chung
+let parked = null;       // caption đang cất tạm trong lúc đăng tấm chụp chung hoặc phim Nhìn lại
 
 function discardDraft() {
   cancelAnimationFrame(frame);
+  resetStick();
   if (draft?.kind === 'video') {
     const video = draft.media.element;
     video.pause();
@@ -414,10 +419,10 @@ function openEditor(next) {
   cardsOf = staged = '';
   part = 'look';
   style.at = null; // khung caption về chỗ mặc định, vì mỗi ảnh một bố cục
-  // Tấm chụp chung có tên hai người ở mép dưới, đúng chỗ Locket hiện caption: để trống chữ, bài sau thì trả lại caption cũ.
+  // Tấm chụp chung và phim Nhìn lại có chữ ở mép dưới, đúng chỗ Locket hiện caption: để trống chữ, bài sau thì trả lại caption cũ.
   if (parked !== null) { style.caption = parked; parked = null; }
-  if (draft.media.lift) { parked = style.caption; style.caption = ''; }
-  $('caption').placeholder = draft.media.lift ? 'Để trống cho rõ tên hai bạn, hoặc viết gì đó…' : 'Một chút dễ thương hôm nay...';
+  if (draft.media.lift || draft.ready) { parked = style.caption; style.caption = ''; }
+  $('caption').placeholder = draft.media.lift ? 'Để trống cho rõ tên hai bạn, hoặc viết gì đó…' : draft.ready ? 'Để trống cho rõ phim, hoặc viết gì đó…' : 'Một chút dễ thương hôm nay...';
   music.reset();
   carry = null;
   touches.clear();
@@ -453,6 +458,10 @@ const motionOn = () => dressable() && effects.effect !== '';
 // Đoạn lời tự định độ dài của bài, nên chỉ ghép với ảnh và PhotoBooth.
 const musicAllowed = () => Boolean(draft && draft.kind !== 'video');
 const musicOn = () => Boolean(musicAllowed() && music.clip);
+
+/** Ảnh nhỏ in trên đĩa nhạc: đúng như đang thấy, có cả sticker và nét vẽ. */
+let discDesk = null;
+const discPhoto = () => stuckOn($('stageCanvas'), 540, stickLayer(), discDesk ??= canvasOf(540, 540));
 
 // PhotoBooth thì khung caption nằm sát mép dưới hơn, để ít che các ô ảnh. Tấm chụp chung thì nằm phía trên hai cái tên.
 const drawnStyle = () => ({ ...style, edge: draft?.media.lift ? draft.media.lift + 12 : draft?.kind === 'booth' ? 16 : 40, ...(!dressable() && { font: '', frame: '' }) });
@@ -497,7 +506,7 @@ let carry = null;        // { id, x, y, from }: đang kéo khung caption
 function drawPill(time = 0) {
   const ctx = $('pillCanvas').getContext('2d');
   ctx.clearRect(0, 0, 1080, 1080);
-  if (player && photoMoved && time - photoAt > 0.25) { photoMoved = false; photoAt = time; player.setPhoto($('stageCanvas')); }
+  if (player && photoMoved && time - photoAt > 0.25) { photoMoved = false; photoAt = time; player.setPhoto(discPhoto()); }
   motion.paintOverlay(ctx, pill, Math.max(0, time - (player ? playerStart : style.frame ? frameStart : 0)), motionOn() ? effects : null, player);
   if (carry) outline(ctx);
 }
@@ -598,7 +607,7 @@ function paintStyle() {
   if (tune !== playerKey) {
     if (tune) {
       const { clip } = music;
-      const make = () => { player = createPlayer(clip, { ...music.options }, drawn, $('stageCanvas')); };
+      const make = () => { player = createPlayer(clip, { ...music.options }, drawn, discPhoto()); };
       if (!player || player.clip !== clip) playerStart = performance.now() / 1000;
       make();
       if (drawn.font) motion.ready(drawn, null, clip).then(() => { if (playerKey === tune) make(); });
@@ -670,14 +679,31 @@ function paintStyle() {
   drawStage();
 }
 
+let tabNow = '';
 function selectTab(name) {
+  tabNow = name;
   for (const button of $('tabs').children) button.setAttribute('aria-selected', String(button.dataset.tab === name));
   for (const panel of document.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name;
   document.querySelector('.panels').scrollTop = 0;
   if (name === 'frame') loadFrameCards();
-  if (name === 'photo') { if (draft?.kind === 'video') cardsOf = ''; $('tabs').querySelector('[data-tab=photo]').classList.remove('is-new'); try { localStorage.setItem('seen.looks', '1'); } catch (_) { /* lần sau hiện lại chấm */ } drawLookCards(); }
+  if (name === 'stick') {
+    const able = dressable();
+    seen('stick');
+    $('stickBar').hidden = !able;
+    $('stickHint').hidden = able;
+    $('stickHint').textContent = NO_DRESS;
+    if (!able) $('stickPick').hidden = $('stickDraw').hidden = true;
+  }
+  showStick(name === 'stick' && dressable());
+  if (name === 'photo') { if (draft?.kind === 'video') cardsOf = ''; seen('photo'); drawLookCards(); }
 }
-try { $('tabs').querySelector('[data-tab=photo]').classList.toggle('is-new', !localStorage.getItem('seen.looks')); } catch (_) { /* không có chỗ nhớ thì thôi */ }
+/** Tab mới có một chấm nhỏ cho tới khi mở ra lần đầu. */
+const MARKS = { photo: 'seen.looks', stick: 'seen.stick' };
+function seen(name) {
+  $('tabs').querySelector(`[data-tab=${name}]`).classList.remove('is-new');
+  try { localStorage.setItem(MARKS[name], '1'); } catch (_) { /* lần sau hiện lại chấm */ }
+}
+for (const [name, key] of Object.entries(MARKS)) try { $('tabs').querySelector(`[data-tab=${name}]`).classList.toggle('is-new', !localStorage.getItem(key)); } catch (_) { /* không có chỗ nhớ thì thôi */ }
 $('tabs').onclick = event => { const tab = event.target.closest('[data-tab]'); if (tab) selectTab(tab.dataset.tab); };
 $('editorClose').onclick = () => { if (!busy) enterHome(false); };
 
@@ -736,9 +762,9 @@ const emojiButton = emoji => {
   return button;
 };
 /** Mượn bảng emoji để chọn một cái, ví dụ để thả cảm xúc. */
-function pickEmoji(pick, current = '') {
+function pickEmoji(pick, current = '', title = 'Chọn cảm xúc') {
   choosing = { current, pick: emoji => { closeSheets(); pick(emoji); } };
-  $('emojiTitle').textContent = 'Chọn cảm xúc';
+  $('emojiTitle').textContent = title;
   showEmojiGroup(1);
   openSheet('emojiSheet');
 }
@@ -932,6 +958,9 @@ $('zoomIn').onclick = () => draft && setZoom(draft.crop.zoom + 0.1);
 $('cropReset').onclick = () => { draft.crop = { zoom: 1, x: 0.5, y: 0.5 }; settleCrop(); };
 
 const touches = new Map();
+initStick({ active: () => tabNow === 'stick' && dressable(), open: () => selectTab('stick'), emoji: pick => pickEmoji(pick, '', 'Dán emoji lên ảnh'), changed: () => { photoMoved = true; } });
+/** Đang ở phần Cắt thì ngón tay là để căn ảnh, không đụng tới sticker. */
+const cropping = () => tabNow === 'photo' && (part === 'crop' || !dressable());
 /** Ngón tay có đang chạm vào khung caption không. Chừa thêm một chút quanh khung cho dễ trúng. */
 function onFrame(event) {
   if (!pill?.place) return false;
@@ -940,11 +969,12 @@ function onFrame(event) {
 }
 $('stage').addEventListener('pointerdown', event => {
   if (!draft || busy || carry || event.target.closest('.video-bar')) return;
-  if (!touches.size && onFrame(event)) {
+  if (!touches.size && !stickDrawing() && onFrame(event)) {
     carry = { id: event.pointerId, x: event.clientX, y: event.clientY, from: style.at || [0, 0] };
     $('stage').setPointerCapture(event.pointerId);
     return drawPill(performance.now() / 1000);
   }
+  if (dressable() && !touches.size && !cropping() && stickDown(event)) return $('stage').setPointerCapture(event.pointerId);
   if (draft.kind === 'booth') return;
   touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
   $('stage').setPointerCapture(event.pointerId);
@@ -956,6 +986,7 @@ $('stage').addEventListener('pointermove', event => {
     style.at = at[0] || at[1] ? at : null;
     return drawPill(performance.now() / 1000);
   }
+  if (stickMove(event)) return;
   const before = touches.get(event.pointerId);
   if (!before || !draft) return;
   const now = { x: event.clientX, y: event.clientY };
@@ -974,6 +1005,7 @@ $('stage').addEventListener('pointermove', event => {
 });
 for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) $('stage').addEventListener(name, event => {
   if (carry?.id === event.pointerId) { carry = null; drawPill(performance.now() / 1000); }
+  if (stickUp(event)) return;
   if (touches.delete(event.pointerId)) drawLookCards();
 });
 
@@ -1020,12 +1052,15 @@ function progressBar(job, title, text) {
   return bar;
 }
 
+/** Ảnh vuông của bài, đã lên màu và dán sticker, chưa có caption. */
+const sheetOf = (job, edge) => (job.decor ? stuckOn(photoOf(job, edge || motion.SIDE), edge || motion.SIDE, job.decor) : photoOf(job, edge));
+
 /** Vẽ bài sắp đăng lên tấm polaroid trong hộp thoại; có hiệu ứng thì chạy thử luôn. */
 let previewFrame = 0;
 function previewPost(job) {
   cancelAnimationFrame(previewFrame);
   $('polaroid').className = 'polaroid';
-  const background = photoOf(job, 720);
+  const background = sheetOf(job, 720);
   const scene = motion.compose(background, job.style, job.motion, playerOf(job, background));
   const target = $('modalPreview').getContext('2d');
   target.imageSmoothingQuality = 'high';
@@ -1045,10 +1080,10 @@ const playerOf = (job, background) => (job.music ? createPlayer(job.music.clip, 
 
 /** Bài đang soạn, chụp lại đúng lúc bấm nút. */
 const jobNow = () => ({
-  kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop }, look: { ...draft.look },
+  kind: draft.kind, media: draft.media, blob: draft.blob, crop: { ...draft.crop }, look: { ...draft.look }, cover: draft.ready || '',
   style: drawnStyle(), motion: motionOn() ? { ...effects } : null,
   music: musicOn() ? { clip: music.clip, options: { ...music.options } } : null,
-  alive: aliveOn(),
+  alive: aliveOn(), decor: dressable() ? stickLayer() : null,
 });
 /** Bài có chuyển động thì gửi và lưu dưới dạng video. */
 const moving = job => Boolean(job.motion || job.music || job.alive);
@@ -1068,7 +1103,7 @@ async function renderFrames(job, title, open) {
   const fps = motion.rateFor(seconds);
   const total = Math.round(seconds * fps);
   const bar = progressBar(job, title, `Giữ app mở nhé, sắp có video ${minutes(seconds)} rồi 🎞️`);
-  const background = photoOf(job, motion.SIDE);
+  const background = sheetOf(job, motion.SIDE);
   await motion.ready(job.style, job.motion, job.music?.clip);
   const player = playerOf(job, background);
   const { canvas, draw } = motion.compose(background, job.style, job.motion, player);
@@ -1124,7 +1159,7 @@ async function prepareMotion(job, temps) {
 /** Ảnh hoàn chỉnh, caption in thẳng lên ảnh. */
 async function pictureOf(job) {
   await motion.ready(job.style);
-  return motion.compose(photoOf(job, motion.SIDE), job.style, null).canvas;
+  return motion.compose(sheetOf(job, motion.SIDE), job.style, null).canvas;
 }
 
 /** Trang trí video, hiện tiến độ và hình đang được làm trong hộp thoại. */
@@ -1136,18 +1171,23 @@ function dress(job, title, options) {
 /** Video để đăng. Chỉ cắt vuông thì phần iOS làm cho nhanh; có trang trí thì làm ngay trong trang. */
 async function prepareVideo(job, temps) {
   const { media, blob, crop } = job, text = { caption: job.style.caption.trim(), icon: job.style.icon.trim() }, title = 'Đang xử lý video…';
-  if (printed(job) || isOn(job.look)) {
+  if (printed(job) || isOn(job.look) || job.decor) {
     const release = await keepLit();
     try {
       const made = await dress(job, 'Đang trang trí video…', { print: printed(job), maxBytes: VIDEO_LIMIT }).catch(error => {
         if (error.kind || /6 MB/.test(error.message)) throw error;
-        throw new Error('Máy này chưa trang trí được video này. Bỏ khung, hiệu ứng và bộ lọc rồi đăng lại nhé.');
+        throw new Error('Máy này chưa trang trí được video này. Bỏ khung, sticker, hiệu ứng và bộ lọc rồi đăng lại nhé.');
       });
       studio('Đang trang trí video…', 'Đang đóng gói video 🎬', 1);
       const id = await toTempFile(made.blob, 'mp4');
       temps.push(id);
       return { thumbnail: await webpFromJpeg(made.thumbnail), video: { fileId: id, size: made.blob.size }, ...(printed(job) ? { caption: '', icon: '' } : text) };
     } finally { release(); }
+  }
+  if (job.cover && crop.zoom === 1) { // phim Nhìn lại đã vuông và đủ nhẹ: gửi nguyên, nén lại chỉ làm mờ đi
+    const id = await toTempFile(blob, 'mp4', value => studio('Đang gói phim…', 'Một chút thôi nhé 🎬', value));
+    temps.push(id);
+    return { thumbnail: job.cover, video: { fileId: id, size: blob.size }, ...text };
   }
   studio(title, 'Cắt khung vuông và nén. Video dài sẽ lâu hơn 🎬', 0);
   const id = await toTempFile(blob, /quicktime/.test(blob.type) ? 'mov' : 'mp4', value => studio(title, 'Đang đọc video 🎬', value * 0.4));
@@ -1171,7 +1211,7 @@ async function prepare(job, temps) {
     // Phông riêng hoặc khung có hình: in caption thẳng lên ảnh, không gửi chữ cho Locket nữa để khỏi hiện hai lần.
     return { thumbnail: await encodeWebp(await pictureOf(job)), video: null, caption: '', icon: '' };
   }
-  return { thumbnail: await encodeWebp(photoOf(job)), video: null, ...text };
+  return { thumbnail: await encodeWebp(sheetOf(job)), video: null, ...text };
 }
 
 /* ---------- Lưu bài về máy ---------- */
@@ -1195,11 +1235,13 @@ async function keepCopy() {
   const job = { ...jobNow(), keep: true };
   if (hollow(job)) return;
   busy = true;
+  await stickReady();
   draft.media.element.pause?.();
   let file = null, failure = null;
   const release = job.kind === 'video' || moving(job) ? await keepLit() : null;
   try {
-    if (job.kind === 'video') {
+    if (job.cover && job.crop.zoom === 1 && !job.style.caption.trim() && !job.motion && !job.decor && !isOn(job.look)) file = job.blob; // phim Nhìn lại chưa thêm gì: lưu nguyên tệp
+    else if (job.kind === 'video') {
       previewPost(job);
       cancelAnimationFrame(previewFrame);
       file = (await dress(job, 'Đang làm video để lưu…', { print: true, maxBytes: KEEP_LIMIT, most: KEEP_RATE })).blob;
@@ -1256,14 +1298,14 @@ async function send() {
   if (hollow(job)) return;
   const audience = audienceOf(job.style.target);
   if (!audience.to.length) return openSendTo(); // danh sách bạn bè vừa đổi, không còn ai trong nhóm đã chọn
-  await motion.ready(job.style, job.motion, job.music?.clip);
+  await Promise.all([motion.ready(job.style, job.motion, job.music?.clip), stickReady()]);
   if (busy || !draft || !$('modal').hidden) return; // bấm hai lần liền nhau
   previewPost(job);
   const yes = await ask({
     stage: 'photo', pals: true, title: 'Xác nhận đăng bài 💗',
     chip: audience.chip,
     text: `Bạn sắp gửi khoảnh khắc thật lên Locket ${audience.text}. Sẵn sàng chưa?`,
-    note: job.kind === 'video' ? printed(job) || isOn(job.look) ? '🎬 Trang trí được in lên từng hình, video dài thì chờ lâu hơn một chút.' : ''
+    note: job.kind === 'video' ? job.cover ? '🎬 Phim không có tiếng.' : printed(job) || isOn(job.look) || job.decor ? '🎬 Trang trí được in lên từng hình, video dài thì chờ lâu hơn một chút.' : ''
       : job.music ? `🎵 Đoạn lời dài ${minutes(job.music.clip.seconds)}, gửi dạng video không có tiếng.` : job.alive || job.motion ? '🎞️ Gửi dạng video 5 giây.' : '',
     actions: [['Đăng ngay ✨', true, 'primary'], ['Để mình xem lại', false]],
   });
@@ -1354,6 +1396,11 @@ initDuo({
   use: media => openEditor({ kind: 'booth', media }),
   // Đang chụp, đang soạn bài hay đang nhắn tin thì không bật hộp thoại chen ngang.
   idle: () => !filming && !counting && !busy && $('modal').hidden && $('backdrop').hidden && (/^(home|feed|chats)$/.test(document.body.dataset.screen) || (document.body.dataset.screen === 'booth' && $('boothEditor').hidden)),
+});
+initBell({ ...people, site, changed: paintBell }, duoHeard);
+initRecap({
+  ...people, stopCamera, home: () => enterHome(false), keepLit, progress: (title, text) => progressBar({ keep: true }, title, text),
+  use: async ({ blob, cover }) => openEditor({ kind: 'video', blob, media: await loadVideo(blob), ready: cover }),
 });
 initFeed({
   ...people, chat: openChat, pickEmoji, glanced: paintWidget,
@@ -1455,6 +1502,7 @@ $('menuSheet').onclick = async event => {
   closeSheets();
   if (action === 'theme') openSheet('themeSheet');
   if (action === 'booth') toBooth();
+  if (action === 'recap') openRecap();
   if (action === 'chats') toChats();
   if (action === 'feed') openFeed();
   if (action === 'widget') openWidget();
@@ -1462,10 +1510,15 @@ $('menuSheet').onclick = async event => {
   if (action === 'friends') openSheet('friendsSheet');
   if (action === 'qr') openSheet('qrSheet');
   if (action === 'reload') { loadAccount(); toast('Đang tải lại tài khoản…'); }
+  if (action === 'bell') openBell();
   if (action === 'update') await checkUpdate();
   if (action === 'logout') {
     const yes = await ask({ sticker: 'tho', around: ['tim', 'may', 'sao', 'bong'], title: 'Đăng xuất?', text: 'Phiên đăng nhập trên máy này sẽ bị xóa.', actions: [['Đăng xuất', true, 'primary'], ['Ở lại', false]] });
-    if (yes) { await locket.logout(); toLogin(); }
+    if (!yes) return;
+    modalState({ sticker: 'tho', around: ['tim', 'may', 'sao', 'bong'], tone: 'working', title: 'Đang đăng xuất…' });
+    await stopBell();
+    await locket.logout();
+    toLogin();
   }
 };
 

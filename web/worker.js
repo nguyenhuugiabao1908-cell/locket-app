@@ -1,8 +1,9 @@
 // Máy chủ của bản web: chuyển tiếp yêu cầu tới Locket, ghi ai đã đăng, khóa web, trang quản trị.
 // Mật khẩu, token, ảnh, video, caption và tin nhắn chỉ đi qua, không được lưu hay ghi ra nhật ký.
-// Riêng ảnh Chụp chung phải nằm tạm ở đây để hai người đưa cho nhau, xem duo.js.
+// Riêng ảnh Chụp chung phải nằm tạm ở đây để hai người đưa cho nhau, xem duo.js; ai bật báo ra màn hình khóa thì giữ thêm địa chỉ nhận thông báo, xem push.js.
 import { DurableObject } from 'cloudflare:workers';
 import { duo } from './duo.js';
+import { push } from './push.js';
 export { Duo } from './duo.js';
 
 const FIRESTORE = '/v1/projects/locket-4252a/databases/(default)/documents/';
@@ -205,7 +206,8 @@ export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
-    if (/^\/api\/duo(\/|$)/.test(url.pathname)) return duo(request, env, url, { json, fail, gate, mailKey, tooMany });
+    const helpers = { json, fail, gate, mailKey, tooMany, later: work => context.waitUntil(work) };
+    if (/^\/api\/duo(\/|$)/.test(url.pathname)) return duo(request, env, url, helpers);
     // Chỉ nhận lời gọi từ chính trang này.
     const origin = request.headers.get('origin');
     const site = request.headers.get('sec-fetch-site');
@@ -213,6 +215,7 @@ export default {
     try {
       if (url.pathname === '/api/status') return json((await gate(env)).lock);
       if (url.pathname === '/api/relay' && request.method === 'POST') return await relay(request, env, context);
+      if (url.pathname.startsWith('/api/push/')) return await push(request, env, url, helpers);
       if (url.pathname.startsWith('/api/admin/')) return await admin(request, env, url.pathname.slice(11));
     } catch (_) { return fail('Máy chủ gặp lỗi. Thử lại sau.', 500); }
     return fail('Không có mục này.', 404);

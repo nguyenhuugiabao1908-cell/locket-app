@@ -1,6 +1,7 @@
 // Bản web của phần native: cùng tên hàm với NativePlugin.swift, nên giao diện dùng chung không cần biết đang chạy ở đâu.
 import { watchLock, showLock } from './lock.js';
 import { cropBlob, startWriter } from './video.js';
+import { bell } from './push.js';
 
 const HASH = '__HASH__', BUILD = Number('__BUILD__');
 const encode = value => btoa(String.fromCharCode(...new TextEncoder().encode(value)));
@@ -148,7 +149,7 @@ const Native = {
     if (writer) { writers.delete(id); await writer.cancel(); }
   },
   writerFrame: ({ id, data }) => { const writer = writers.get(id); return writer ? writer.add(data) : Promise.reject(new Error('Không tìm thấy video')); },
-  writerStart, writerFinish, cropVideo, share, updateCheck, updateApply,
+  writerStart, writerFinish, cropVideo, share, updateCheck, updateApply, ...bell,
   async updateReady() { return { build: BUILD }; },
 };
 window.Capacitor = { Plugins: { Native } };

@@ -1,9 +1,10 @@
 """Kiểm tra bản web với máy chủ thật (wrangler dev) và Locket giả.
 Cần chạy trước: node tests/web-upstream.mjs 9401
-và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TEST_LOCK_FILE:http://127.0.0.1:9401/_khoa --var TEST_KEYS:http://127.0.0.1:9401/_keys --var ADMIN_PASSWORD:quan-tri-thu"""
+và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TEST_LOCK_FILE:http://127.0.0.1:9401/_khoa --var TEST_KEYS:http://127.0.0.1:9401/_keys --var TEST_PUSH:http://127.0.0.1:9401 --var ADMIN_PASSWORD:quan-tri-thu
+Phần báo ra màn hình khóa cần thêm thư viện cryptography của Python, và node tests/bao.mjs kiểm tra cách khóa nội dung với ví dụ của chuẩn."""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import anh, bai, chung, khung, nhac, quay, run, tienich
+sys.path.insert(0,str(Path(__file__).parent)); import anh, bai, bao, chung, khung, nhac, nhinlai, quay, run, tienich
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -118,13 +119,15 @@ async def main():
         await a.click('#lockButton'); await a.wait_for_function('()=>document.getElementById("lockTitle").textContent==="Trang đang mở"'); await page.click('#webLock button'); await page.wait_for_selector('#webLock',state='detached'); await page.wait_for_selector('#home:not([hidden])'); check(True,'mở khóa thì dùng lại được')
         # mất mạng vẫn mở được giao diện
         await page.wait_for_function('()=>navigator.serviceWorker.controller'); await ctx.set_offline(True); await page.reload(); await page.wait_for_selector('#home:not([hidden])'); check(True,'mất mạng vẫn mở được giao diện'); await ctx.set_offline(False)
-        r=await a.evaluate('(async()=>{const r=[];for(let i=0;i<8;i++)r.push((await fetch("/api/admin/login",{method:"POST",body:JSON.stringify({password:"do"+i})})).status);return r})()'); check(r[-1]==429 and 403 in r,f'dò mật khẩu quản trị bị chặn {r}')
         z=await b.new_context(**{**opt,'user_agent':IPHONE+' Zalo/24'}); zp=await z.new_page(); await zp.goto(URL); await zp.click('.install-card'); check('Mở bằng Safari' in await zp.text_content('#installSteps') and await zp.locator('#installCopy').is_visible(),'mở trong Zalo thì nhắc sang Safari')
         # iPhone báo hụt chiều cao khi mở từ màn hình chính
         for hut in (False,True):
             h=await b.new_context(**{**opt,'viewport':{'width':393,'height':798 if hut else 852}}); await h.add_init_script('Object.defineProperty(Navigator.prototype,"standalone",{get:()=>true});Object.defineProperty(Screen.prototype,"height",{get:()=>852})'); hp=await h.new_page(); hp.on('pageerror',lambda e:errors.append(str(e))); await hp.route('**/css/app.css*',thick); await hp.goto(URL); await hp.wait_for_selector('#login:not([hidden])'); await hp.click('#email'); await hp.evaluate('document.activeElement.blur()'); await hp.wait_for_timeout(700)
             r=await hp.evaluate('[document.documentElement.classList.contains("short"),getComputedStyle(document.documentElement).getPropertyValue("--bottom").trim()]'); check(r==([True,'0px'] if hut else [False,'34px']),f"{'báo hụt chiều cao: nền hòa vào dải dưới' if hut else 'chiều cao đúng thì để nguyên'} {r}")
         await chung.web(b,opt,check,errors)
+        await bao.web(b,opt,check,errors)
+        r=await a.evaluate('(async()=>{const r=[];for(let i=0;i<8;i++)r.push((await fetch("/api/admin/login",{method:"POST",body:JSON.stringify({password:"do"+i})})).status);return r})()'); check(r[-1]==429 and 403 in r,f'dò mật khẩu quản trị bị chặn {r}')
+        await nhinlai.web(page,up,shot,check,press,title,probe,lambda: sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1])
         w=await b.new_context(viewport={'width':1280,'height':800}); wp=await w.new_page(); await bai.media(wp,{},[]); await wp.goto(URL); await wp.wait_for_selector('#login:not([hidden])'); await shot('web-may-tinh',wp)
         await wp.fill('#email','baonguyen@example.com'); await wp.fill('#password','dung-mat-khau'); await wp.click('#loginButton'); await wp.wait_for_selector('#home:not([hidden])'); await wp.wait_for_function('()=>document.querySelectorAll("#peekShots canvas.ready").length===3'); await wp.click('#feedOpen'); await wp.wait_for_timeout(1300); got=[]
         for i in (0,3):
@@ -133,4 +136,4 @@ async def main():
             f=await d.value; head=open(await f.path(),'rb').read(); got.append([f.suggested_filename.split('.')[-1],head[:2]==b'\xff\xd8',head[4:8]==b'ftyp',len(head)]); await wp.wait_for_timeout(300)
         check(got[0][:3]==['jpg',True,False] and got[1]==['mp4',False,True,3000012] and 'Đã tải về máy' in await wp.text_content('#toast'),f'máy tính, Android: tải thẳng ảnh và video xuống {got}'); await shot('web-pc-bai',wp)
         print('JS errors:',errors[:8]); await b.close()
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())

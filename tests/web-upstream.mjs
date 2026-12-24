@@ -1,7 +1,7 @@
 // Locket giả cho bản web: node tests/web-upstream.mjs <cổng>. Worker gọi tới /<tên máy chủ>/<đường dẫn>.
 import { createServer } from 'node:http';
 import { createSign, generateKeyPairSync } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const log = [], flags = {}; let count = 0;
 const part = data => Buffer.from(JSON.stringify(data)).toString('base64url');
 // Phiên đăng nhập ký thật như Google, để máy chủ kiểm tra được chữ ký khi Chụp chung.
@@ -21,6 +21,9 @@ const store = (name, kind = 'img') => `https://firebasestorage.googleapis.com/v0
 const posts = Array.from({ length: 40 }, (_, i) => ({ name: `projects/locket-4252a/databases/locket/documents/history/uid-me/entries/b${i}`, fields: {
   canonical_uid: value(`b${i}`), user: value(i === 5 ? 'uid-me' : `uid-${i % 3}`), date: { timestampValue: new Date(Date.now() - i * 5400_000 - 60_000).toISOString() }, thumbnail_url: value(store(`b${i}.webp`)),
   ...(i === 3 && { video_url: value(store('b3.mp4', 'video')) }), caption: value(i % 2 ? '' : `Bài số ${i}`) } }));
+// Một năm bài của chính mình, chỉ có khi bật flags.nam: để thử màn Nhìn lại.
+const YEAR = new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear(), first = +new Date(YEAR, 0, 1), late = Math.min(Date.now(), +new Date(YEAR + 1, 0, 1));
+const year = Array.from({ length: 36 }, (_, i) => ({ name: `projects/locket-4252a/databases/locket/documents/history/uid-me/entries/n${i}`, fields: { canonical_uid: value(`n${i}`), user: value('uid-me'), date: { timestampValue: new Date(late - (i + 0.5) * (late - first) / 36).toISOString() }, thumbnail_url: value(store(`n${i}.webp`)), caption: value(i % 4 ? '' : `Khoảnh khắc ${i}`) } }));
 createServer(async (request, response) => {
   const chunks = []; for await (const chunk of request) chunks.push(chunk);
   const body = Buffer.concat(chunks), url = new URL(request.url, 'http://x');
@@ -31,6 +34,8 @@ createServer(async (request, response) => {
   if (host === '_keys') return send({ keys: [{ ...pair.publicKey.export({ format: 'jwk' }), use: 'sig', alg: 'RS256', kid: 'khoa-thu' }] }, 200, { 'cache-control': 'public, max-age=20000' });
   if (host === '_token') { const uid = url.searchParams.get('uid'), kind = url.searchParams.get('gia'); return send({ token: kind ? FORGED[kind](uid) : token(uid) }); }
   if (host === '_khoa') return send({ khoa: Boolean(flags.khoa), loiNhan: 'Nghỉ Tết nha' });
+  // Nơi phát thông báo giả: ghi lại nguyên gói tin để phần thử mở ra xem. flags.push: mã trả lời của từng địa chỉ.
+  if (/^(web\.push\.apple\.com|fcm\.googleapis\.com)$/.test(host)) { log.push({ host, path, method: request.method, headers: request.headers, raw: body.toString('base64') }); await new Promise(r => setTimeout(r, flags.slowPush || 0)); return send({}, flags.push?.[path] || 201); }
   log.push({ host, path, search: url.search, method: request.method, headers: request.headers, size: body.length, body: body.length < 3000 ? body.toString() : '' });
   if (path.endsWith(':signInWithPassword')) { const b = JSON.parse(body); return b.password === 'dung-mat-khau' ? send({ localId: uidOf(b.email), email: b.email, idToken: token(uidOf(b.email)), refreshToken: `R1.${uidOf(b.email)}`, expiresIn: '3600' }) : send({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, 400); }
   if (host === 'securetoken.googleapis.com') { const uid = /R\d\.([\w-]+)/.exec(body.toString())?.[1] || 'uid-me'; return send({ id_token: token(uid), refresh_token: `R2.${uid}`, expires_in: '3600', user_id: uid }); }
@@ -42,7 +47,7 @@ createServer(async (request, response) => {
   if (path === '/fetchUserV2') { const uid = JSON.parse(body).data.user_uid; return send({ result: { data: uid === 'uid-me' ? { uid, first_name: 'Bảo', last_name: 'Nguyễn' } : { uid, first_name: `Bạn ${uid.slice(-1)}` }, status: 200 } }); }
   if (path.includes('/databases/locket/documents/history/uid-me')) {
     if (path.endsWith('/entries')) return send({ documents: posts.slice(0, Number(url.searchParams.get('pageSize'))) });
-    const q = JSON.parse(body).structuredQuery, who = q.where?.fieldFilter.value.stringValue, list = posts.filter(p => !who || p.fields.user.stringValue === who);
+    const q = JSON.parse(body).structuredQuery, who = q.where?.fieldFilter.value.stringValue, list = flags.nam && who === 'uid-me' ? year : posts.filter(p => !who || p.fields.user.stringValue === who);
     const after = q.startAt ? list.findIndex(p => p.name === q.startAt.values[1].referenceValue) + 1 : 0;
     return send(list.slice(after, after + q.limit).map(document => ({ document })));
   }
@@ -56,6 +61,7 @@ createServer(async (request, response) => {
   if (host === 'firestore.googleapis.com') return send(path.endsWith('/friends') ? { documents: [0, 1, 2].map(i => ({ name: `x/friends/uid-${i}`, fields: { uid: value(`uid-${i}`) } })) } : { documents: [] });
   if (host === 'firebasestorage.googleapis.com') {
     if (request.method === 'GET' && path.includes('locket-video')) return send(Buffer.concat([Buffer.from('\0\0\0\x18ftypmp42'), Buffer.alloc(3_000_000, 7)]), 200, { 'content-type': 'video/mp4' });
+    if (request.method === 'GET' && flags.nam) return send(readFileSync(`/tmp/bai/${/%2Fn(\d+)/.exec(path)?.[1] % 8 || 0}.jpg`), 200, { 'content-type': 'image/jpeg' });
     if (request.method === 'GET') return send(png, 200, { 'content-type': 'image/png' });
     if (!url.searchParams.has('upload_id')) return flags.uploadFails ? send({}, 403) : send({}, 200, { 'x-goog-upload-url': `https://${host}${path}?uploadType=resumable&upload_id=${++count}` });
     writeFileSync(`/tmp/webtest/gui-${count}.${path.includes('locket-video') ? 'mp4' : 'webp'}`, body); return send({ downloadTokens: `T${count}` });

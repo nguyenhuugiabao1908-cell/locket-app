@@ -464,7 +464,7 @@ export class Locket {
   async feedLatest(from) {
     const { data } = await this.api('getLatestMomentV2', LATEST, 20);
     const items = (Array.isArray(data) ? data : []).map(row => momentOf(row || {}, '', null)).filter(post => post && (!from || post.user === from));
-    return { items: items.sort((a, b) => (a.at < b.at ? 1 : -1)), next: null };
+    return { items: items.sort((a, b) => (a.at < b.at ? 1 : -1)), next: null, short: true };
   }
 
   /** Chuỗi ngày đăng liên tiếp: { count, day: '20261223' là ngày đăng gần nhất } hoặc null. */

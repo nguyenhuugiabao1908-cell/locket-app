@@ -14,7 +14,7 @@ const list = folder => readdirSync(folder, { recursive: true, withFileTypes: tru
 rmSync(dist, { recursive: true, force: true });
 cpSync(join(root, 'www'), dist, { recursive: true });
 mkdirSync(join(dist, 'admin'), { recursive: true });
-for (const [from, to] of [['native.js', 'js/native.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
+for (const [from, to] of [['native.js', 'js/native.js'], ['push.js', 'js/push.js'], ['lock.js', 'js/lock.js'], ['install.js', 'js/install.js'], ['fit.js', 'js/fit.js'], ['web.css', 'css/web.css'], ['sw.js', 'sw.js'], ['manifest.webmanifest', 'manifest.webmanifest'],
   ['icons', 'icons'], ['admin/index.html', 'admin/index.html'], ['admin/admin.js', 'admin/admin.js'], ['admin/admin.css', 'admin/admin.css']]) cpSync(join(client, from), join(dist, to), { recursive: true });
 
 /* ---------- Trang chính ---------- */
@@ -58,7 +58,7 @@ const digest = createHash('sha256');
 for (const path of files) digest.update(path).update(readFileSync(join(dist, path)));
 const hash = digest.digest('hex').slice(0, 12);
 write('js/native.js', text('js/native.js').replace('__HASH__', hash).replace('__BUILD__', build));
-const later = /^(booth|admin|icons)\/|^mini\/[a-z]+\.webp$|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\.|ten\.)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
+const later = /^(booth|admin|icons)\/|^mini\/[a-z]+\.webp$|mediabunny|^(sw\.js|version\.json|web\.json)$|^img\/(login|kc\.|ten\.|dan)|OFL|LICENSE/; // tải khi cần, khỏi tốn mạng lúc mở lần đầu
 const core = ['/', ...files.filter(path => path !== 'index.html' && !later.test(path)).map(path => `/${path}`)];
 write('sw.js', text('sw.js').replace('__HASH__', hash).replace('__CORE__', JSON.stringify(core)));
 const size = core.slice(1).reduce((sum, path) => sum + statSync(join(dist, path)).size, 0);

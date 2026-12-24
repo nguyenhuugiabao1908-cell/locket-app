@@ -129,11 +129,14 @@ async def main():
             if not only or name in only:
                 await page.set_content(f'<style>*{{margin:0}}svg{{display:block}}</style>{svg}')
                 im = Image.open(io.BytesIO(await page.screenshot(omit_background=True)))
-                im.resize((1000, 1000), Image.LANCZOS).save(OUT / f'{name}.webp', quality=84, method=6, alpha_quality=96); im.resize((300, 300), Image.LANCZOS).save(OUT / f'{name}-n.webp', quality=82, method=6, alpha_quality=94)
+                im.resize((1000, 1000), Image.LANCZOS).save(OUT / f'{name}.webp', quality=84, method=6, alpha_quality=96)
             row = {'id': name, 'name': label, 'win': [round(v/S, 4) for v in win], 'inset': [round(v/S, 4) for v in inset], 'hash': hashlib.sha256((OUT / f'{name}.webp').read_bytes()).hexdigest()[:12]}
             if name == 'polaroid': row['foot'] = [round(v/S, 4) for v in (136, 868, 640, 128)]
             rows.append(row)
         await b.close()
+    small = Image.new('RGBA', (4*300, math.ceil(len(rows)/4)*300)) # hình nhỏ cho bảng chọn, xếp theo thứ tự trong khung.json
+    for i, row in enumerate(rows): small.paste(Image.open(OUT / f"{row['id']}.webp").convert('RGBA').resize((300, 300), Image.LANCZOS), ((i % 4)*300, (i//4)*300))
+    small.save(OUT / 'nho.webp', quality=82, method=6, alpha_quality=94)
     (OUT / 'khung.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print({f.name: f.stat().st_size//1024 for f in sorted(OUT.iterdir())})
 if __name__ == '__main__': asyncio.run(main())
