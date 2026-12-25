@@ -1,0 +1,45 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>ThuHoi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ThuHoi">
+<link rel="apple-touch-icon" href="/icon.png">
+<style>html,body{margin:0;height:100%;background:#17111f;color:#fbf6ff;font:13px/1.4 -apple-system}
+pre{position:absolute;inset:70px 12px auto;white-space:pre-wrap}
+/* thước đo: vạch mỗi 10 điểm, số mỗi 50 điểm */
+#ruler i{position:fixed;left:0;height:1px;background:#fff;width:14px}#ruler b{position:fixed;left:18px;font:9px/1 -apple-system;transform:translateY(-4px)}
+.in{position:fixed;left:0;right:0;height:1px;background:#0f8}</style></head><body><div id="ruler"></div><pre id="out"></pre><video id="v" muted playsinline style="position:fixed;right:10px;bottom:60px;width:110px"></video>
+<script>
+const out = document.getElementById('out'), from = performance.now(), run = Math.random().toString(36).slice(2, 6);
+const say = text => { const line = `${run} ${String(Math.round(performance.now() - from)).padStart(6)} ${text}`; out.textContent += line + '\n'; navigator.sendBeacon('/log', line); };
+for (let y = 0; y < innerHeight; y += 10) { const i = document.createElement('i'); i.style.top = y + 'px'; if (y % 50 === 0) { i.style.width = '30px'; const b = document.createElement('b'); b.style.cssText = `top:${y}px;left:34px`; b.textContent = y; document.getElementById('ruler').append(b); } document.getElementById('ruler').append(i); }
+for (const name of ['blur', 'focus', 'pagehide', 'pageshow', 'resize']) addEventListener(name, () => say('· ' + name));
+document.addEventListener('visibilitychange', () => say('· visibility ' + document.visibilityState));
+let had = document.hasFocus(), last = performance.now();
+setInterval(() => { if (document.hasFocus() !== had) { had = !had; say('· hasFocus ' + had); } }, 50);
+const beat = now => { if (now - last > 120) say('· rAF hụt ' + Math.round(now - last)); last = now; requestAnimationFrame(beat); }; requestAnimationFrame(beat);
+const state = async name => { try { return (await navigator.permissions.query({ name })).state; } catch (error) { return 'lỗi ' + error.name; } };
+const labels = async () => (await navigator.mediaDevices.enumerateDevices()).map(d => `${d.kind[0]}:${d.label ? d.label.slice(0, 14) : '-'}`).join(',');
+async function ask(name, want) {
+  say(`${name} trước: ${await state(name)} [${await labels()}]`);
+  const at = performance.now(), request = navigator.mediaDevices.getUserMedia(want);
+  setTimeout(async () => say(`${name} sau 150ms: ${await state(name)}`), 150);
+  setTimeout(async () => say(`${name} sau 900ms: ${await state(name)} focus=${document.hasFocus()} active=${navigator.userActivation?.isActive}`), 900);
+  let stream = null;
+  try { stream = await request; say(`${name} ĐƯỢC sau ${Math.round(performance.now() - at)}ms`); } catch (error) { say(`${name} KHÔNG: ${error.name} sau ${Math.round(performance.now() - at)}ms`); }
+  say(`${name} xong: ${await state(name)} [${await labels()}]`);
+  return stream;
+}
+(async () => {
+  say(`UA ${navigator.userAgent}`);
+  say(`standalone=${navigator.standalone} secure=${isSecureContext} lang=${navigator.language} inner=${innerWidth}x${innerHeight} screen=${screen.width}x${screen.height}`);
+  const inset = document.createElement('div'); inset.style.cssText = 'position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)'; document.body.append(inset); const box = inset.getBoundingClientRect(); say(`safe ${box.top} ${box.bottom}`);
+  const camera = await ask('camera', { video: { facingMode: 'user', width: { ideal: 1440 }, height: { ideal: 1440 } }, audio: false });
+  if (camera) { const v = document.getElementById('v'); v.srcObject = camera; v.play(); }
+  await new Promise(done => setTimeout(done, 1500));
+  const mic = await ask('microphone', { audio: true });
+  // xin lại ngay trong cùng lượt mở
+  camera?.getTracks().forEach(t => t.stop());
+  await new Promise(done => setTimeout(done, 1200));
+  await ask('camera', { video: { facingMode: 'environment' }, audio: false });
+  say('HẾT');
+})();
+</script></body></html>

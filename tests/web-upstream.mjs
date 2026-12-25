@@ -76,9 +76,11 @@ createServer(async (request, response) => {
     const me = path.split('/').at(-2), mine = talks.filter(t => t.sender === me || t.receiver === me), last = new Map(mine.map(t => [talkOf(t.sender, t.receiver), t]));
     return send({ documents: [...last].map(([id, t]) => ({ name: `x/conversations/${id}`, fields: { members: value([t.sender, t.receiver]), unread_count: value(t.receiver === me ? 1 : 0), latest_message: { mapValue: { fields: { body: value(t.text), sender: value(t.sender), created_at: { timestampValue: t.at } } } } } })) });
   }
+  const tally = /\/conversations\/(c-[\w-]+):runAggregationQuery$/.exec(path)?.[1];
+  if (tally) return send([{ result: { aggregateFields: { n: { integerValue: String(talks.filter(t => talkOf(t.sender, t.receiver) === tally).length) } } } }]);
   if (/\/conversations\/c-[\w-]+\/messages$/.test(path)) { const id = path.split('/').at(-2); return send({ documents: talks.filter(t => talkOf(t.sender, t.receiver) === id).reverse().map(t => ({ name: `x/messages/${t.id}`, createTime: t.at, fields: { body: value(t.text), sender: value(t.sender), client_token: value(t.token || ''), created_at: { timestampValue: t.at } } })) }); }
   const listOf = /\/users\/([\w-]+)\/(friends|incoming_friend_requests|outgoing_friend_requests)$/.exec(path);
-  if (listOf?.[2] === 'friends') return send({ documents: (bonds[listOf[1]] || bonds['uid-me']).map(uid => ({ name: `x/friends/${uid}`, fields: { uid: value(uid) } })) });
+  if (listOf?.[2] === 'friends') return send({ documents: (bonds[listOf[1]] || bonds['uid-me']).map(uid => ({ name: `x/friends/${uid}`, createTime: '2026-06-01T03:00:00.123456Z', fields: { uid: value(uid) } })) });
   if (listOf) { const mine = listOf[2].startsWith('in') ? 'to' : 'from'; return send({ documents: asks.filter(ask => ask[mine] === listOf[1]).map(ask => ({ name: `x/${listOf[2]}/${ask[mine === 'to' ? 'from' : 'to']}`, createTime: ask.at, fields: { requesting_user: value(ask.from), requested_user: value(ask.to), created_at: { timestampValue: ask.at } } })) }); }
   if (host === 'firestore.googleapis.com') return send({ documents: [] });
   if (host === 'firebasestorage.googleapis.com') {

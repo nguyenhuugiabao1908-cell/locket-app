@@ -1,6 +1,6 @@
 import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chuoi, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -76,6 +76,7 @@ async def main():
         await xoa.run(page,m,shot,check,wait_title,press)
         await chung.app(page,m,shot,check,wait_title,press)
         await ban.run(page,m,shot,check,wait_title,press)
+        await chuoi.run(page,m,shot,check,wait_title,press)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')

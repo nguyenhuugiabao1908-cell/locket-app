@@ -62,6 +62,20 @@ export function since(date) {
   if (minutes < 60) return `${minutes} phút trước`;
   return dayOf(date) === 'Hôm nay' ? `${Math.floor(minutes / 60)} giờ trước` : `${dayOf(date)} ${clock(date)}`;
 }
+/** Hàng nào không đổi thì giữ nguyên nút cũ: vẽ lại hết thì đang bấm dở sẽ bị hụt, ảnh cũng nháy. keep(tên, [những gì đang hiện], cách dựng). */
+export function keeper() {
+  const kept = new Map();
+  return {
+    forget: () => kept.clear(),
+    keep(key, sign, make) {
+      const old = kept.get(key);
+      if (old && old.sign.length === sign.length && old.sign.every((value, i) => value === sign[i])) return old.node;
+      const node = make();
+      kept.set(key, { sign, node });
+      return node;
+    },
+  };
+}
 /** Xếp các nút con đúng thứ tự mà không gỡ những nút đang nằm đúng chỗ, để ảnh và video không bị nháy. */
 export function arrange(parent, nodes) {
   const keep = new Set(nodes);

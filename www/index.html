@@ -264,7 +264,7 @@
 </section>
 <section id="chat" class="screen" hidden>
   <div id="chatBack2" aria-hidden="true"></div>
-  <header class="topbar"><button class="round" id="chatBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><div class="chat-who"><span id="chatFace"></span><strong id="chatName"></strong></div><button class="round" id="chatLook" aria-label="Tùy chỉnh khung tin nhắn"><svg><use href="#i-palette"/></svg></button></header>
+  <header class="topbar"><button class="round" id="chatBack" aria-label="Quay lại"><svg><use href="#i-back"/></svg></button><button type="button" class="chat-who" id="chatWho" aria-label="Chuỗi ngày và kỷ niệm"><span id="chatFace"></span><strong id="chatName"></strong><span id="chatStreak"></span></button><button class="round" id="chatLook" aria-label="Tùy chỉnh khung tin nhắn"><svg><use href="#i-palette"/></svg></button></header>
   <div class="thread" id="chatThread">
     <button class="soft" id="chatMore" hidden>Xem tin cũ hơn</button>
     <p class="hint center-text" id="chatEmpty" role="status"></p>
@@ -500,6 +500,9 @@
     <button type="button" class="tap-go" id="tapGo"></button>
     <div class="music-tools"><button type="button" class="soft" id="tapAgain">Làm lại</button><button type="button" class="soft" id="tapEven">Chia đều 3 giây/câu</button></div>
   </div>
+</aside>
+<aside class="sheet tall" id="pairSheet" hidden>
+  <div class="grabber"></div><div id="pairBody"></div>
 </aside>
 <aside class="sheet tall" id="friendsSheet" hidden>
   <i class="grabber"></i>

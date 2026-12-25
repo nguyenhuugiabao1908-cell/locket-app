@@ -1,0 +1,17 @@
+name: Thu WebKit
+on:
+  push:
+    branches: [anh-thu]
+jobs:
+  thu:
+    name: Thu WebKit
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Man Ban be
+        run: |
+          python3 -m http.server 8799 --bind 127.0.0.1 -d www > /dev/null 2>&1 &
+          sleep 1
+          swiftc tests/webkit-bai.swift -o /tmp/bai && /tmp/bai || true
+          swiftc thu/ban.swift -o /tmp/ban && /tmp/ban

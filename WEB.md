@@ -51,6 +51,7 @@ Mỗi người dùng Locket có một trang công khai `locket.cam/<tên>`. Trì
 - Gói miễn phí của Cloudflare: 100.000 lượt gọi mỗi ngày cho cả trang. Xem bài của bạn bè tốn ít: 24 bài mới hết 1 lượt lấy danh sách, cộng 1 lượt báo đã xem cho mỗi bài. Thả cảm xúc, trả lời, lưu ảnh hay video về máy: mỗi lần 1 lượt. Xem ai đã ghé bài của mình: 2 lượt mỗi bài. Mở Menu: 1 lượt để lấy chuỗi ngày, tối đa 10 phút một lần. Ảnh và video của bài tải thẳng từ kho của Locket, không đi qua máy chủ.
 - Chụp chung: một tấm hết khoảng 10–15 lượt. Lúc đang mở trang thì cứ 12 giây hỏi một lần xem có lời mời không, để yên quá 3 phút thì 90 giây một lần; ẩn trang thì thôi hỏi. Mười người mỗi người mở trang một tiếng hết khoảng 3.000 lượt.
 - Lời mời kết bạn: 2 lượt mỗi lần mở trang, và khi quay lại trang sau vài phút. Đồng ý, xóa, thu hồi: mỗi lần 1 lượt; tìm một người: khoảng 4 lượt.
+- Chuỗi ngày nhắn tin: cứ 200 tin hết 1 lượt, và chỉ đọc phần chưa đếm. Lần đầu mở thẻ của một người thì đọc hết cuộc trò chuyện đó (5.000 tin là 25 lượt), sau này mỗi lần mở thẻ thêm 1 lượt để đối chiếu.
 - Nhìn lại: cứ 60 bài hết 1 lượt để lấy danh sách, thêm 1 lượt cho mỗi ảnh được chọn vào phim (tối đa 40). Báo ra màn hình khóa: mỗi máy 2 lượt mỗi ngày.
 - Ghép nhạc, hiệu ứng, trang trí, làm phim và cắt video cần iPhone iOS 16.4 trở lên hoặc Chrome mới trên Android.
 - Không dùng được trong trình duyệt của Zalo, Messenger; phải mở bằng Safari hoặc Chrome.

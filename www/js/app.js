@@ -18,7 +18,8 @@ import { initBooth, openBooth, resetBooth } from './booth.js';
 import { initDuo, startDuo, resetDuo, openInvite, inviteIn, spotInvite, paintDuoCard, paintBell, duoHeard, site } from './duo.js';
 import { initBell, openBell, startBell, stopBell } from './bell.js';
 import { initRecap, openRecap, resetRecap } from './recap.js';
-import { initChat, startChat, resetChat, openChats, openChat } from './chat.js';
+import { initChat, startChat, resetChat, openChats, openChat, talks, listed } from './chat.js';
+import { initStreak, startStreak, resetStreak } from './streak.js';
 import { initPeople, resetPeople, peopleChanged, profileOf, watchPeople } from './people.js';
 import { initFriends, resetFriends, openFriends, loadAsks } from './friends.js';
 import { initFeed, startFeed, resetFeed, openFeed, feedStale, feedForget, feedGlance, erasePost } from './feed.js';
@@ -123,6 +124,7 @@ function toLogin(message) {
   resetDuo();
   resetRecap();
   resetChat();
+  resetStreak();
   resetFeed();
   resetPeople();
   resetSendTo();
@@ -188,11 +190,11 @@ async function loadAccount() {
     if (current()) { account.avatar = avatar; paintAccount(); peopleChanged(); }
   });
   const friends = (async () => {
-    const ids = await locket.friendIds();
+    const rows = await locket.friendRows(), ids = rows.map(row => row.uid);
     if (!current()) return;
     account.count = ids.length;
     account.waiting = false;
-    account.friends = ids.map(uid => ({ uid, name: null, avatar: null, loaded: false }));
+    account.friends = rows.map(({ uid, since }) => ({ uid, since, name: null, avatar: null, loaded: false }));
     paintAccount();
     peopleChanged();
     const put = (uid, fields) => { if (current()) putFriend(uid, fields); };
@@ -358,7 +360,7 @@ function enterHome(reload = true) {
   paintHistoryCount();
   paintMode();
   startCamera();
-  if (reload) { account = emptyAccount(); loadAccount(); startChat(); startFeed(); startWidget(); startDuo(); startBell(); }
+  if (reload) { account = emptyAccount(); loadAccount(); startStreak(); startChat(); startFeed(); startWidget(); startDuo(); startBell(); }
 }
 
 /* ---------- Chọn tệp ---------- */
@@ -1411,10 +1413,11 @@ initFeed({
 initWidget({ ...people, glance: feedGlance, openFeed: () => { if (/^(home|feed|chats?)$/.test(document.body.dataset.screen) && !filming && !counting && !busy) openFeed(); } });
 watchPeople(paintWidget);
 initSendTo({ actor: () => locket.session?.uid || '', friends: () => account.friends, waiting: () => account.waiting, done: () => { style.target = 'some'; paintStyle(); } });
+initStreak({ locket, talks, listed, friend: uid => account.friends.find(friend => friend.uid === uid), chat: uid => { stopCamera(); openChat(uid); } });
 initFriends({
   ...people, account: () => account, feed: openFeed, chat: uid => { stopCamera(); openChat(uid); },
   join({ uid, name, first, username, picture, avatar }) {
-    if (!account.friends.some(friend => friend.uid === uid)) setFriends([{ uid, name, first, username, picture, avatar, loaded: true }, ...account.friends]);
+    if (!account.friends.some(friend => friend.uid === uid)) setFriends([{ uid, since: new Date().toISOString(), name, first, username, picture, avatar, loaded: true }, ...account.friends]);
     if (picture && !avatar) locket.image(picture).then(image => putFriend(uid, { avatar: image })).catch(() => {});
     feedStale();
   },

@@ -1,7 +1,7 @@
 {
- "build": 25,
+ "build": 26,
  "minNative": 2,
- "notes": "Kết bạn ngay trong app: xem, đồng ý hoặc xóa lời mời, tìm người bằng tên hay link, thu hồi lời mời đã gửi, xóa bạn. Màn Bạn bè có ô tìm kiếm và hiện số khi có người mới mời.",
+ "notes": "Chuỗi ngày nhắn tin: ngày nào cả hai cùng nhắn thì ngọn lửa thêm một ngày, có 8 mốc từ 15 tới 1.000 ngày. Bấm vào tên trong cuộc trò chuyện để xem tổng số tin nhắn, số ngày kết bạn và chuỗi dài nhất.",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -280,8 +280,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 76113,
-   "sha256": "c521984a950ec267d955bbb37ca27415aa6649d6acd01d5d72e90e3129838253"
+   "size": 80314,
+   "sha256": "79ce031197f8555353999f6d196f0de39f6c31e55f899e587be8e294ad2c5204"
   },
   {
    "path": "css/duo.css",
@@ -474,6 +474,11 @@
    "sha256": "52e9fe71cea34e71c7f5245e2fb3d34f438789fa8fdbdfccb4d35ed1823b39cf"
   },
   {
+   "path": "img/lua.webp",
+   "size": 148936,
+   "sha256": "1faf2a64741028ce462114ec503e5d6e6668df40806d1d309a9bc219daab7a96"
+  },
+  {
    "path": "img/nd/axo.webp",
    "size": 6850,
    "sha256": "ad1e9f14b83166b811f7ffc56dc63a049090a30a7dfea5381404bdd181bfd56b"
@@ -650,13 +655,13 @@
   },
   {
    "path": "index.html",
-   "size": 63693,
-   "sha256": "70b40362e4e78ea257f1dc75f80a37607faeeb972c2ad460d7ba5eb163c372ba"
+   "size": 63911,
+   "sha256": "8697045693ae755838022d6cbafa2caf90084f191932509c856a64b8bf97d24e"
   },
   {
    "path": "js/app.js",
-   "size": 86144,
-   "sha256": "4503ec0bb45fe117a66234452963731d617835152e4d93622e2a45abb173f7b2"
+   "size": 86500,
+   "sha256": "64ce5de0a3f428b5b210e816196ad9b804f21d47f0dd37681987126f6188d769"
   },
   {
    "path": "js/audience.js",
@@ -715,8 +720,8 @@
   },
   {
    "path": "js/chat.js",
-   "size": 16887,
-   "sha256": "01bf98d2b9bc6a814d4e9f96f17582f737ab0d17cfca703505049607cb400d39"
+   "size": 18162,
+   "sha256": "44cdf487702bf290e12c031725225bfeaae4eeadc1efe92bb0fe658aa71ae67e"
   },
   {
    "path": "js/chatlook.js",
@@ -755,8 +760,8 @@
   },
   {
    "path": "js/friends.js",
-   "size": 27879,
-   "sha256": "ce1ec4b4289a152da0941f5a7569c1bcf151c9dc5080ea233e6bdbfef9138844"
+   "size": 27766,
+   "sha256": "984a4e38ec437707d42b5fba05164d888d7b8a63a92ac1c9b3b4aa94073bb532"
   },
   {
    "path": "js/kcmap.js",
@@ -765,8 +770,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 40662,
-   "sha256": "25d1964d18d7f0478ab5726595a97540c9e85bd1f24a62e807fdeff5916c3a27"
+   "size": 43703,
+   "sha256": "a75e70f6673b4759a62a34d1c795ff60ab86a66786dc9e68c0204cda9c13226b"
   },
   {
    "path": "js/looks.js",
@@ -879,6 +884,11 @@
    "sha256": "c3fe316270521b3a8a4a6d7636243e2e1302bfc0c12501d8277a4034bf8ed60e"
   },
   {
+   "path": "js/streak.js",
+   "size": 23655,
+   "sha256": "f0da4ee763674f064e6b8ee355a3f60dfaa77b48ee16013bbb715d9a852980c3"
+  },
+  {
    "path": "js/tenmap.js",
    "size": 1705,
    "sha256": "f0db0797291e7ca4c22c3641b4d7d25bb207ff792b5270aaca4e260b2ad59177"
@@ -890,8 +900,8 @@
   },
   {
    "path": "js/ui.js",
-   "size": 7568,
-   "sha256": "8896df96d80670c71158e8a7acd0f797c58a1e1eeffe24aa3c1a3c9c5b3d88cb"
+   "size": 8130,
+   "sha256": "b61dfa8b6ebf26f6372e05f53dd3a313feed9332738abc62bd86180525079167"
   },
   {
    "path": "js/video.js",
@@ -981,7 +991,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "9e7df0455630f4e77075f07d28e7ae9cc20a1515910cf0b0b5b7c4b5eac7498a"
+   "sha256": "ed5fad15040ab3ea9b4ccd7d81d9d866a0362898e830a767fe7d8e9abcf92198"
   }
  ]
 }

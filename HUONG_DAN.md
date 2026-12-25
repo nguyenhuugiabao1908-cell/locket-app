@@ -81,6 +81,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 | Lịch sử đăng theo ngày, xóa từng lượt hoặc xóa tất cả | Nút Lịch sử |
 | PhotoBooth: chụp từng ô (khung ngắm phủ sẵn đúng phần khung che lên ảnh), xác nhận từng ảnh, rồi căn chỉnh lại | Nút Booth → chọn khung |
 | Nhắn tin: danh sách, gửi tin, thả cảm xúc, thu hồi | Nút Tin nhắn, **Nhắn tin** trong Bạn bè, hoặc bấm **Nhắn…** dưới bài của họ rồi chọn **Trò chuyện** |
+| **Chuỗi ngày nhắn tin**, tổng số tin nhắn, số ngày kết bạn; 8 mốc có huy hiệu | Ngọn lửa cạnh tên trong Tin nhắn; bấm tên ở đầu cuộc trò chuyện, hoặc Bạn bè → bấm một người → **Chuỗi ngày và kỷ niệm** |
 | Khung tin nhắn, màu, cỡ chữ, hình nền từng người | Tin nhắn → mở cuộc trò chuyện → nút bảng màu |
 | Khung của tôi: thêm khung PNG riêng | Booth, kéo xuống cuối |
 | 15 phông chữ caption | Tab Chữ, hàng dưới cùng |
@@ -161,6 +162,16 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Tìm không ra mà có mã: `(403)` là điện thoại không đọc được trang của Locket, `L403` là máy chủ của bản web cũng không đọc được. Chụp lại để người sửa code xem.
 - Trên máy chỉ ghi mốc lời mời mới nhất đã xem, không lưu tên hay ảnh của ai.
 
+## Chuỗi ngày nhắn tin
+
+- Ngày nào **cả hai** đều nhắn ít nhất một tin (kể cả trả lời bài hay thả một emoji vào khung chat) thì chuỗi thêm một ngày. Ngày tính từ 0 giờ đến 24 giờ theo giờ của điện thoại.
+- Hôm nay chưa đủ hai bên thì ngọn lửa mờ đi, chuỗi vẫn giữ con số tới hôm qua. Qua 0 giờ mà vẫn chưa đủ thì đứt.
+- Các mốc: 15, 30, 50, 100, 200, 365, 500 và 1.000 ngày. Tới mốc thì ngọn lửa đổi kiểu và app chúc mừng một lần. Huy hiệu đã đạt vẫn sáng dù sau đó chuỗi bị đứt.
+- Chuỗi tính từ tin nhắn đang có trên Locket, nên những ngày nhắn trước khi có chức năng này cũng được tính. Tin đã thu hồi thì không tính.
+- **Tổng số tin nhắn**: lần đầu mở thẻ của một người, app đọc hết cuộc trò chuyện để đếm (chỉ hỏi ai gửi và lúc nào, không tải nội dung), sau đó chỉ đếm tin mới. Nếu Locket không trả hết tin cũ thì con số sẽ thấp hơn thực tế.
+- **Số ngày kết bạn** lấy từ ngày Locket ghi hai người là bạn bè. Xóa rồi kết bạn lại thì tính từ lần sau.
+- Đây là chuỗi riêng của app này; app Locket thật không hiện. Trên máy chỉ lưu số tin mỗi ngày, không lưu nội dung hay tên ai.
+
 ## Bài của bạn bè
 
 - Chỉ thấy những bài Locket cho tài khoản của bạn xem. Bài đăng "chỉ mình tôi" của người khác, bài gửi riêng cho người khác và bài đã xóa thì không có.
@@ -200,6 +211,7 @@ Khi không muốn cho ai dùng nữa: mở repo trên GitHub → tab **Actions**
 - Khung caption: hình nằm chung trong `www/img/kc.webp`, vẽ bằng `python3 tools/kc.py` (hình mềm ở `tools/mem.py`); cách vẽ và chuyển động ở `www/js/capframes.js`, `www/js/capsoft.js`, `www/js/caple.js`. Hiệu ứng ở `www/js/motion.js`, `www/js/softfx.js`. Đổi hình hoặc chuyển động thì chạy `python3 tests/khung.py` để làm lại bản mẫu cho bài kiểm tra WebKit.
 - Chụp chung: giao diện `www/js/duo.js`, vẽ tấm ghép và tên `www/js/plates.js`, hình trang trí tên `python3 tools/ten.py` (ra `www/img/ten.webp`), máy chủ `web/duo.js`. Địa chỉ máy chủ ghi ở đầu `duo.js` và trong dòng `Content-Security-Policy` của `www/index.html`; đổi tên trang web thì sửa cả hai chỗ.
 - Kết bạn: giao diện `www/js/friends.js`, lời gọi tới Locket ở mục Kết bạn của `www/js/locket.js`, máy chủ `web/find.js` (đổi tên người dùng thành mã mời). Kiểm tra: `tests/ban.py`.
+- Chuỗi ngày: `www/js/streak.js` (cách tính, sổ đếm, thẻ kỷ niệm), đọc tin ở `walk()` và `tally()` trong `www/js/locket.js`. Ngọn lửa và huy hiệu: `python3 tools/lua.py`; đổi mốc thì sửa `MARKS` và vẽ lại cho khớp thứ tự. Kiểm tra: `node tests/chuoi.mjs` (cách tính) và `tests/chuoi.py`.
 - Sticker: `python3 tools/dan.py` vẽ ra `www/img/dan*.webp` và danh sách `www/js/stickmap.js`; cách dán, xoay và các loại bút ở `www/js/stick.js`. Nhìn lại: gom bài và giao diện ở `www/js/recap.js`, vẽ từng cảnh ở `www/js/film.js` (xem thử và video dùng chung một hàm vẽ).
 - Báo ra màn hình khóa: giao diện `www/js/bell.js`, phần trình duyệt `web/client/push.js` và `web/client/sw.js`, máy chủ `web/push.js`.
 - Bong bóng chỉ chỗ tắt câu hỏi camera: `web/client/permit.js`, chỉ có ở bản web. Kiểm tra: `tests/hoi.py` (chạy cùng `tests/web.py`) và `tests/webkit-hoi.swift` (WebKit thật).
