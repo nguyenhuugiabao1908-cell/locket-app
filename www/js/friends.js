@@ -1,10 +1,11 @@
 // Màn Bạn bè: danh sách, lời mời kết bạn, thêm bạn bằng tên người dùng hoặc link, xóa bạn.
 // Trên máy chỉ lưu mốc lời mời mới nhất đã xem và việc Locket có nhận lời mời gửi từ đây không; không lưu tên ai.
-import { $, el, arrange, ask, burst, modalState, openSheet, stickerImage, toast } from './ui.js';
+import { $, el, arrange, ask, burst, keeper, modalState, openSheet, stickerImage, toast } from './ui.js';
 import { face, person, profileOf, watchPeople } from './people.js';
 import { bare } from './sendto.js';
 import { direct } from './bridge.js';
 import { site } from './duo.js';
+import { friendDays, openPair } from './streak.js';
 
 const SEEN = 'asks.v1', SHUT = 'asks.shut';
 const FRESH = 20_000, NEWS_EVERY = 180_000;
@@ -171,14 +172,15 @@ async function clearAll() {
 
 /* ---------- Thẻ của một người bạn ---------- */
 async function openCard(who) {
-  const name = nameOf(who), mine = run;
+  const name = nameOf(who), mine = run, days = friendDays(who.uid);
   const choice = await ask({
-    face: face(who, 'face huge'), around: ['tim', 'sao', 'may', 'no'], title: name, text: tagOf(who) || 'Bạn bè trên Locket', grid: true,
-    actions: [['Xem bài', 'feed', 'primary'], ['Nhắn tin', 'chat', 'primary'], ['Xóa bạn', 'part', 'soft danger'], ['Đóng', '']],
+    face: face(who, 'face huge'), around: ['tim', 'sao', 'may', 'no'], title: name, text: [tagOf(who), days === null ? '' : days ? `bạn bè ${days} ngày` : 'vừa kết bạn hôm nay'].filter(Boolean).join(' · ') || 'Bạn bè trên Locket', grid: true,
+    actions: [['Xem bài', 'feed', 'primary'], ['Nhắn tin', 'chat', 'primary'], ['Chuỗi ngày và kỷ niệm', 'pair', 'soft wide'], ['Xóa bạn', 'part', 'soft danger'], ['Đóng', '']],
   });
   if (mine !== run) return;
   if (choice === 'feed') env.feed(who.uid);
   if (choice === 'chat') env.chat(who.uid);
+  if (choice === 'pair') openPair(who.uid);
   if (choice === 'part') part(who);
 }
 async function part(who) {
@@ -272,15 +274,7 @@ async function invite() {
 }
 
 /* ---------- Vẽ ---------- */
-const kept = new Map();
-/** Hàng nào không đổi thì giữ nguyên nút cũ: tên và ảnh về dồn dập mà vẽ lại hết thì đang bấm dở sẽ bị hụt, ảnh cũng nháy. */
-function keep(key, sign, make) {
-  const old = kept.get(key);
-  if (old && old.sign.length === sign.length && old.sign.every((value, i) => value === sign[i])) return old.node;
-  const node = make();
-  kept.set(key, { sign, node });
-  return node;
-}
+const { keep, forget } = keeper();
 const looksOf = who => [who.name, who.username, who.avatar, who.loaded];
 const empty = (sticker, title, text, ...more) => el('div', { className: 'empty' }, stickerImage(sticker), el('strong', { textContent: title }), el('p', { textContent: text }), ...more);
 /** Ảnh, tên, thời gian (nếu có) nằm cạnh tên, và một dòng nhỏ bên dưới. */
@@ -393,7 +387,7 @@ function choose(next) {
 /** Mở màn Bạn bè. Có lời mời chưa xem thì mở thẳng thẻ Lời mời. */
 export function openFriends() {
   Object.assign(asks, { welcome: [], more: PAGE });
-  kept.clear();
+  forget();
   $('friendSearch').value = '';
   openSheet('friendsSheet');
   choose(news() ? 'asks' : 'list');
@@ -406,7 +400,7 @@ export function resetFriends() {
   asks = blank();
   found = null;
   busy.clear();
-  kept.clear();
+  forget();
   $('findInput').value = $('friendSearch').value = '';
   for (const id of ['friendsList', 'askList', 'findResult']) $(id).replaceChildren();
   paintTally();

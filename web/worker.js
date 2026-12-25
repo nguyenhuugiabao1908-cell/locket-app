@@ -10,12 +10,14 @@ export { Duo } from './duo.js';
 const FIRESTORE = '/v1/projects/locket-4252a/databases/(default)/documents/';
 /** Danh sách bài mà một tài khoản được xem: đọc theo trang (GET) hoặc truy vấn có lọc (POST). Ảnh và video thì trình duyệt tải thẳng, không qua đây. */
 const HISTORY = /^\/v1\/projects\/locket-4252a\/databases\/locket\/documents\/history\/[\w-]{1,128}(\/entries|:runQuery)$/;
+/** Đếm số tin nhắn trong một cuộc trò chuyện: Firestore chỉ trả về con số. */
+const COUNT = /^\/v1\/projects\/locket-4252a\/databases\/\(default\)\/documents\/conversations\/[\w-]{1,128}:runAggregationQuery$/;
 /** Chỉ những địa chỉ app cần. Ngoài danh sách này thì từ chối, để không ai mượn máy chủ làm việc khác. */
 const ROUTES = {
   'identitytoolkit.googleapis.com': { methods: ['POST'], path: /^\/v1\/accounts:(signInWithPassword|lookup)$/ },
   'securetoken.googleapis.com': { methods: ['POST'], path: /^\/v1\/token$/ },
   'api.locketcamera.com': { methods: ['POST'], path: /^\/(fetchUserV2|postMomentV2|sendChatMessageV2|markAsRead|deleteChatMessage|sendChatMessageReaction|removeChatMessageReaction|getLatestMomentV2|markMomentAsViewed|deleteMomentV2|reactToMoment|getMomentViews|acceptFriendRequest|deleteFriendRequest|removeFriend|sendFriendRequest|fetchUserForInviteToken)$/ },
-  'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
+  'firestore.googleapis.com': { methods: ['GET', 'POST'], path: { test: (path, method) => (method === 'POST' ? HISTORY.exec(path)?.[1] === ':runQuery' || COUNT.test(decodeURIComponent(path)) : HISTORY.exec(path)?.[1] === '/entries' || decodeURIComponent(path).startsWith(FIRESTORE)) } },
   'firebasestorage.googleapis.com': { methods: ['GET', 'POST', 'PUT'], path: /^\/v0\/b\/locket-(img|video)\/o(\/|$)/ },
 };
 const SEND = new Set(['authorization', 'content-type', 'accept', 'user-agent', 'x-ios-bundle-identifier', 'x-goog-upload-protocol', 'x-goog-upload-command',

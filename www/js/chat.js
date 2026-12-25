@@ -1,7 +1,8 @@
 // Nhắn tin với bạn bè Locket. Tin nhắn chỉ nằm trong bộ nhớ lúc mở app, không lưu xuống máy.
 import { applyLook, initLook } from './chatlook.js';
-import { $, el, show, openSheet, closeSheets, toast, ask, clock, dayOf } from './ui.js';
+import { $, el, arrange, keeper, show, openSheet, closeSheets, toast, ask, clock, dayOf } from './ui.js';
 import { person, face, watchPeople } from './people.js';
+import { cheer, flameChip, heard, keepUp, openPair, watchStreak, withdrawn } from './streak.js';
 
 const REACTIONS = ['💛', '💖', '🥰', '😂', '🔥', '💋', '🫶', '❤️', '😍', '💕'];
 const INVISIBLE = /^[\s\u200b\u200c\u200d\ufeff]*$/;
@@ -30,6 +31,9 @@ function repaint() {
   if (visible('chats')) paintList();
   if (visible('chat')) paintHead();
 }
+/** Những cuộc trò chuyện đã tải. listed: danh sách đã về ít nhất một lần. */
+export const talks = () => conversations;
+export const listed = () => loadedList;
 
 function handle(error, quiet) {
   if (error?.kind === 'auth') { env.expired(); return; }
@@ -45,22 +49,24 @@ function paintBadge() {
   }
 }
 
+const { keep, forget } = keeper();
 function paintList() {
   const row = (who, conversation) => {
     const last = conversation?.last;
     const preview = !last ? 'Bấm để bắt đầu trò chuyện'
       : `${last.sender === env.locket.session.uid ? 'Bạn: ' : ''}${env.inviteIn(last.text) ? '📸 Lời mời chụp chung' : clean(last.text) || '📷 Khoảnh khắc'}`;
-    return el('button', { type: 'button', className: `talk${conversation?.unread ? ' unread' : ''}`, onclick: () => openChat(who.uid) },
-      face(who), el('span', { className: 'talk-text' }, el('strong', { textContent: who.name || 'Đang tải…' }), el('small', { textContent: preview })),
-      el('time', { textContent: ago(last?.at) }), ...(conversation?.unread ? [el('b', { className: 'dot' })] : []));
+    const when = ago(last?.at), chip = conversation && flameChip(who.uid);
+    return keep(conversation?.id || who.uid, [who.name, who.avatar, preview, when, conversation?.unread, chip?.textContent, chip?.className], () => el('button', { type: 'button', className: `talk${conversation?.unread ? ' unread' : ''}`, onclick: () => openChat(who.uid) },
+      face(who), el('span', { className: 'talk-text' }, el('span', { className: 'talk-name' }, el('strong', { textContent: who.name || 'Đang tải…' }), ...(chip ? [chip] : [])), el('small', { textContent: preview })),
+      el('time', { textContent: when }), ...(conversation?.unread ? [el('b', { className: 'dot' })] : [])));
   };
   const wanted = $('chatSearch').value.trim().toLocaleLowerCase('vi');
   const match = who => !wanted || (who.name || '').toLocaleLowerCase('vi').includes(wanted);
   const talking = conversations.map(c => [person(c.peer), c]).filter(([who]) => match(who));
   const known = new Set(conversations.map(c => c.peer));
   const rest = env.friends().filter(f => f.uid && !known.has(f.uid) && match(f));
-  $('chatList').replaceChildren(...talking.map(([who, c]) => row({ ...who, uid: c.peer }, c)));
-  $('chatOthers').replaceChildren(...rest.map(who => row(who)));
+  arrange($('chatList'), talking.map(([who, c]) => row({ ...who, uid: c.peer }, c)));
+  arrange($('chatOthers'), rest.map(who => row(who)));
   $('chatOthersTitle').hidden = !rest.length;
   $('chatsState').hidden = Boolean(talking.length || rest.length) && loadedList;
   $('chatsState').textContent = loadedList ? 'Không tìm thấy ai.' : 'Đang tải tin nhắn…';
@@ -74,6 +80,7 @@ async function refreshList(quiet = true) {
     conversations = next;
     loadedList = true;
     env.spotted?.(conversations);
+    keepUp();
     // Đang mở cuộc trò chuyện nào thì coi như đã đọc.
     if (open && visible('chat')) for (const c of conversations) if (c.peer === open.peer) c.unread = false;
     paintBadge();
@@ -117,7 +124,10 @@ function momentPhoto(url) {
 function paintHead() {
   const who = person(open.peer);
   $('chatName').textContent = who.name || 'Đang tải…';
+  $('chatWho').ariaLabel = `Chuỗi ngày và kỷ niệm với ${who.name || 'người này'}`;
   $('chatFace').replaceChildren(face(who));
+  const chip = flameChip(open.peer);
+  $('chatStreak').replaceChildren(...(chip ? [chip] : []));
 }
 
 /** back: nơi quay về khi bấm nút lùi; không có thì về danh sách trò chuyện. */
@@ -206,10 +216,11 @@ async function refreshThread(quiet = true) {
     const ids = new Set(page.items.map(m => m.id));
     thread.messages = thread.messages.filter(m => (page.next ? m.at < from : false) || ids.has(m.id));
     merge(page.items);
+    heard(thread.id, page.items, !page.next);
     if (!thread.loaded) thread.older = page.next;
     const first = !thread.loaded;
     thread.loaded = true;
-    if (visible('chat')) paintThread(first || undefined);
+    if (visible('chat')) { paintThread(first || undefined); cheer(thread.peer); }
     const last = thread.messages.at(-1);
     const conversation = conversations.find(c => c.peer === thread.peer);
     if (last && last.sender === thread.peer && (last.id !== newest && (conversation?.unread || !first))) {
@@ -256,6 +267,7 @@ async function deliver(message) {
   if (thread !== open) return;
   paintThread(true);
   refreshThread();
+  if (thread.id && !conversations.some(c => c.id === thread.id)) refreshList(); // vừa nhắn câu đầu tiên với người này
 }
 
 function sendText(raw) {
@@ -305,6 +317,7 @@ async function recall() {
   try {
     await env.locket.deleteMessage(thread.id, message.id);
     thread.messages = thread.messages.filter(m => m.id !== message.id);
+    withdrawn(thread.id, message);
     if (thread === open) paintThread();
   } catch (error) { handle(error); }
 }
@@ -339,6 +352,7 @@ export function resetChat() {
   photos.clear();
   open = picked = null;
   loadedList = false;
+  forget();
   for (const id of ['chatList', 'chatOthers', 'chatRows']) $(id).replaceChildren();
   $('chatInput').value = $('chatSearch').value = '';
   paintBadge();
@@ -346,6 +360,7 @@ export function resetChat() {
 export function initChat(handlers) {
   env = handlers;
   watchPeople(repaint);
+  watchStreak(repaint);
   initLook();
   $('chatLook').onclick = () => openSheet('lookSheet');
   $('lookDone').onclick = closeSheets;
@@ -354,6 +369,8 @@ export function initChat(handlers) {
   $('chatSearch').oninput = paintList;
   $('chatMore').onclick = loadOlder;
   $('chatInput').oninput = growInput;
+  $('chatInput').onblur = () => setTimeout(() => { if (open && visible('chat')) cheer(open.peer); }, 350); // gõ xong mới chúc mừng mốc
+  $('chatWho').onclick = () => { if (open) openPair(open.peer); };
   // Giữ bàn phím mở khi bấm nút gửi.
   $('chatSend').onpointerdown = event => event.preventDefault();
   $('chatSend').onclick = () => { sendText($('chatInput').value); $('chatInput').value = ''; growInput(); };

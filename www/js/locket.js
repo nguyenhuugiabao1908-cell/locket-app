@@ -277,9 +277,13 @@ export class Locket {
     return profile;
   }
 
-  async friendIds() {
+  /** Mã của mọi người bạn. */
+  async friendIds() { return (await this.friendRows()).map(row => row.uid); }
+
+  /** [{ uid, since }]. since: lúc Locket ghi hai người là bạn bè, rỗng khi không rõ. */
+  async friendRows() {
     const base = `${FIRESTORE}/users/${encodeURIComponent(this.session.uid)}/friends`;
-    const ids = new Set();
+    const rows = new Map();
     let page = '';
     for (let i = 0; i < 20; i++) {
       const response = await send({
@@ -291,10 +295,10 @@ export class Locket {
       if (response.status !== 200 || failed(data)) throw new LocketError('rejected', 'Chưa tải được danh sách bạn bè.');
       for (const doc of data.documents || []) {
         const id = String(doc.name || '').split('/').pop();
-        if (id) ids.add(id);
+        if (id) rows.set(id, { uid: id, since: isoTime(doc.createTime) || '' });
       }
       page = data.nextPageToken;
-      if (!page) return [...ids];
+      if (!page) return [...rows.values()];
     }
     throw new LocketError('response', 'Danh sách bạn bè chưa tải hết.');
   }
@@ -443,6 +447,49 @@ export class Locket {
       };
     });
     return { items: items.reverse(), next: more };
+  }
+
+  /**
+   * Đi ngược một cuộc trò chuyện từ tin mới nhất để đếm: chỉ hỏi người gửi và giờ gửi, không tải nội dung.
+   * onPage nhận [{ id, at, mine }] (at là mili giây, mới nhất ở đầu); trả về true thì dừng. Trả về true khi đã tới tin đầu tiên.
+   */
+  async walk(conversation, onPage) {
+    const path = ['conversations', conversation, 'messages'], fields = '&mask.fieldPaths=sender&mask.fieldPaths=created_at', me = this.session.uid;
+    const rowsOf = data => (data.documents || []).map(doc => { const row = plain(doc.fields); return { id: String(doc.name).split('/').pop(), at: Date.parse(isoTime(row.created_at) || doc.createTime), mine: row.sender === me }; }).filter(row => row.at > 0);
+    let page = '';
+    for (let turn = 0; turn < 2000 && !this.unsorted; turn++) {
+      let data;
+      if (turn > 8) await new Promise(resolve => setTimeout(resolve, 150)); // nhắn tin nhiều nghìn tin thì đọc thong thả, đừng dồn dập
+      try { data = await this.firestore(path, `?pageSize=200&orderBy=${encodeURIComponent('created_at desc')}${fields}${page && `&pageToken=${encodeURIComponent(page)}`}`); } catch (error) {
+        if (turn || ![400, 403].includes(error.status)) throw error;
+        break; // máy chủ không cho xếp theo giờ: tải hết rồi tự xếp
+      }
+      page = data.nextPageToken || '';
+      const rows = rowsOf(data);
+      if (rows.length && onPage(rows)) return !page;
+      if (!page) return true;
+    }
+    if (page) return false;
+    const rows = [];
+    for (let turn = 0; turn < 2000; turn++) {
+      const data = await this.firestore(path, `?pageSize=200${page && `&pageToken=${encodeURIComponent(page)}`}`);
+      rows.push(...rowsOf(data));
+      page = data.nextPageToken || '';
+      if (!page) break;
+    }
+    if (rows.length) onPage(rows.sort((a, b) => b.at - a.at));
+    return !page;
+  }
+
+  /** Số tin đang có trong cuộc trò chuyện, do Firestore đếm sẵn. null khi máy chủ không cho đếm kiểu này. */
+  async tally(conversation) {
+    const response = await send({
+      url: `${FIRESTORE}/conversations/${encodeURIComponent(conversation)}:runAggregationQuery`, method: 'POST', timeout: 15,
+      headers: { Authorization: `Bearer ${await this.token()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'messages' }] }, aggregations: [{ alias: 'n', count: {} }] } }),
+    });
+    const data = response.status === 200 ? parse(response) : null, count = Number((Array.isArray(data) ? data[0] : data)?.result?.aggregateFields?.n?.integerValue);
+    return Number.isInteger(count) ? count : null;
   }
 
   /** clientToken giữ nguyên khi gửi lại, để máy chủ nhận ra cùng một tin. moment: mã bài đang được trả lời, nếu có. */

@@ -1,6 +1,6 @@
 import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chuoi, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -76,6 +76,7 @@ async def main():
         await xoa.run(page,m,shot,check,wait_title,press)
         await chung.app(page,m,shot,check,wait_title,press)
         await ban.run(page,m,shot,check,wait_title,press)
+        await chuoi.run(page,m,shot,check,wait_title,press)
         await quay.run(page,shot,check); await page.wait_for_timeout(3300)
         await page.click('#menuOpen'); await shot('menu')
         check(await page.text_content('#accountName')=='Bảo','tên hồ sơ'); check(await page.text_content('#accountEmail')=='ngu••••@example.com','email che bớt')
@@ -131,7 +132,7 @@ async def main():
         await page.click('#chatBack'); await m('__mock.flags.noOrder=true'); await page.click('#chatList .talk >> nth=0'); await page.wait_for_function('()=>document.getElementById("chatRows").textContent.includes("Tin vừa tới")'); check(await m('(()=>{const t=document.getElementById("chatRows").textContent;return t.indexOf("Tin cũ số 3")<t.indexOf("Hôm nay đi đâu")&&t.indexOf("Hôm nay đi đâu")<t.indexOf("Tin vừa tới")})()'),'máy chủ không cho sắp xếp vẫn đúng thứ tự')
         await page.click('#chatBack'); await page.click('#chatOthers .talk:has-text("Trường")'); await page.wait_for_function('()=>document.getElementById("chatEmpty").textContent.includes("Gửi lời chào")')
         await page.fill('#chatInput','Chào Trường'); await page.click('#chatSend'); await page.wait_for_function('()=>__mock.chats.c3&&!document.querySelector(".msg.sending")'); check(await m('__mock.chats.c3.peer')=='uid-2','nhắn cho người chưa từng trò chuyện')
-        await page.click('#chatBack'); await page.click('#chatsClose'); await page.wait_for_selector('#home:not([hidden])')
+        await page.click('#chatBack'); await page.click('#chatsClose'); await page.wait_for_selector('#home:not([hidden])'); await chuoi.unordered(page,m,check)
         # chụp
         await page.click('#shutter'); await page.wait_for_selector('#editor:not([hidden])'); await shot('editor-capture')
         await page.click('#editorClose'); await page.wait_for_selector('#home:not([hidden])')

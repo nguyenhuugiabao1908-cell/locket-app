@@ -130,11 +130,15 @@
           const at = Number(url.searchParams.get('pageToken') || 0), size = Number(url.searchParams.get('pageSize')), rows = bonds[side];
           return json({ ...(rows.length && { documents: rows.slice(at, at + size).map(row => ({ name: `x/users/uid-me/${parts[2]}/${row.uid}`, createTime: row.at, fields: fieldsOf({ requesting_user: side === 'incoming' ? row.uid : 'uid-me', requested_user: side === 'incoming' ? 'uid-me' : row.uid, created_at: row.at, share_history_eligible: true }) })) }), ...(at + size < rows.length && { nextPageToken: String(at + size) }) });
         }
-        if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
+        if (/^conversations$/.test(parts[0]) && parts[1].endsWith(':runAggregationQuery')) return flags.tallyFails ? json({ error: {} }, flags.tallyFails) : json([{ result: { aggregateFields: { n: { integerValue: String(chats[parts[1].split(':')[0]].messages.length + (flags.tallyMore || 0)) } } }, readTime: past(0) }]);
+        if (parts[2] === 'conversations') return json({ documents: Object.entries(chats).filter(([, c]) => c.messages.length).map(([id, c]) => { const last = c.messages.at(-1); return { name: 'x/conversations/' + id, fields: fieldsOf({ members: ['uid-me', c.peer], unread_count: c.unread, is_read: !c.unread, other_last_read_at: c.seen, latest_message: { body: last.body, sender: last.sender, created_at: last.created_at } }) }; }) });
         if (parts[0] === 'conversations' && parts[2] === 'messages') {
+          const mask = url.searchParams.getAll('mask.fieldPaths');
+          if (mask.length && flags.slowWalk) await new Promise(r => setTimeout(r, flags.slowWalk));
+          if (mask.length && flags.walkFails) return json({ error: {} }, flags.walkFails);
           if (flags.noOrder && url.searchParams.has('orderBy')) return json({ error: { code: 403 } }, 403);
           const all = [...chats[parts[1]].messages].reverse(), from = Number(url.searchParams.get('pageToken') || 0), size = Number(url.searchParams.get('pageSize'));
-          return json({ documents: all.slice(from, from + size).map(({ id, ...m }) => ({ name: 'x/messages/' + id, fields: fieldsOf(m) })), ...(from + size < all.length && { nextPageToken: String(from + size) }) });
+          return json({ documents: all.slice(from, from + size).map(({ id, ...m }) => ({ name: 'x/messages/' + id, fields: fieldsOf(mask.length ? Object.fromEntries(mask.map(k => [k, m[k]])) : m) })), ...(from + size < all.length && { nextPageToken: String(from + size) }) });
         }
       }
       if (url.hostname === 'api.locketcamera.com' && /ChatMessage|markAsRead/.test(url.pathname)) {
@@ -153,7 +157,7 @@
         if (what === 'removeChatMessageReaction') c.messages.find(m => m.id === d.message_id).reactions = [];
         return json({ result: { status: 200, data: {} } });
       }
-      if (url.hostname === 'firestore.googleapis.com') return json({ documents: bonds.friends.map(uid => ({ name: 'x/friends/' + uid })) });
+      if (url.hostname === 'firestore.googleapis.com') return json({ documents: bonds.friends.map((uid, i) => ({ name: 'x/friends/' + uid, createTime: past(bonds.since?.[uid] ?? 1440 * (40 + i * 61)) })) });
       if (url.hostname === 'firebasestorage.googleapis.com') {
         if (o.method === 'GET') await new Promise(r => setTimeout(r, flags.slowFile || 0));
         if (o.method === 'GET' && flags.fileGone) return { status: 404, headers: {}, data: '' };
