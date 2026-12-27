@@ -1,7 +1,7 @@
 {
- "build": 26,
+ "build": 27,
  "minNative": 2,
- "notes": "Chuỗi ngày nhắn tin: ngày nào cả hai cùng nhắn thì ngọn lửa thêm một ngày, có 8 mốc từ 15 tới 1.000 ngày. Bấm vào tên trong cuộc trò chuyện để xem tổng số tin nhắn, số ngày kết bạn và chuỗi dài nhất.",
+ "notes": "Đăng bài mà mạng chập chờn thì app tự tìm bài trên Locket rồi báo rõ đã tới hay chưa, khỏi phải mở Locket kiểm tra",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -660,8 +660,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 86500,
-   "sha256": "64ce5de0a3f428b5b210e816196ad9b804f21d47f0dd37681987126f6188d769"
+   "size": 87540,
+   "sha256": "53380274804302fc0f3d386189300890eeb9a72a66ae598d3ad5f397882315a6"
   },
   {
    "path": "js/audience.js",
@@ -770,8 +770,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 43703,
-   "sha256": "a75e70f6673b4759a62a34d1c795ff60ab86a66786dc9e68c0204cda9c13226b"
+   "size": 45402,
+   "sha256": "bdff25f30ed55e2d93c818dd3d4d30562210af4644f3ac62717f7a0194b570fe"
   },
   {
    "path": "js/looks.js",
@@ -991,7 +991,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "ed5fad15040ab3ea9b4ccd7d81d9d866a0362898e830a767fe7d8e9abcf92198"
+   "sha256": "f439f44a46d1aec03a139209f9e7b2d5ca3d172d22191d5e56173e6d73dd5039"
   }
  ]
 }

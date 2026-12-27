@@ -33,12 +33,18 @@ async function request({ url, method = 'GET', headers = {}, body, bodyBase64, fi
       },
       body: method === 'GET' ? undefined : payload,
     });
-    if (response.status === 423) { showLock(await response.json()); throw new Error('Trang đang bị khóa'); }
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Máy chủ không phản hồi');
+    if (response.status === 423) { showLock(await response.json()); throw Object.assign(new Error('Trang đang bị khóa'), { trace: 'W423', unsent: true, say: 'Trang đang bị khóa.' }); }
+    if (!response.ok) { // 4xx: máy chủ của trang này từ chối ngay nên chưa có gì gửi tới Locket; 5xx thì không chắc
+      const text = (await response.json().catch(() => ({}))).error;
+      throw Object.assign(new Error(text || 'Máy chủ không phản hồi'), { trace: `W${response.status}`, unsent: response.status < 500, say: text });
+    }
     const blob = await response.blob();
     const data = binary ? await toBase64(blob) : await blob.text();
     if (url.endsWith('/fetchUserV2')) rememberName(headers, body, data);
     return { status: Number(response.headers.get('x-kk-status')), headers: JSON.parse(decode(response.headers.get('x-kk-headers'))), data };
+  } catch (error) {
+    if (!error.trace) error.trace = stop.signal.aborted ? 'T' : navigator.onLine === false ? 'M0' : 'M'; // T: chờ quá lâu, M: đường truyền bị ngắt
+    throw error;
   } finally { clearTimeout(timer); }
 }
 function rememberName(headers, body, data) {

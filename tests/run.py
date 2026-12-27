@@ -1,6 +1,6 @@
 import asyncio, base64, json, re, subprocess, sys, io, time
 from playwright.async_api import async_playwright
-sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import anh, bai, ban, bao, chuoi, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).parent)); import lac, anh, bai, ban, bao, chuoi, chung, dan, khung, mau, nhac, nhinlai, quay, tienich, xoa
 from PIL import Image, ImageDraw
 
 ROOT=__import__('pathlib').Path(__file__).resolve().parent.parent
@@ -197,10 +197,7 @@ async def main():
         await nhac.run(page,m,shot,check,press,wait_title)
         # lỗi
         await m('__mock.flags.uploadFails=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await shot('error'); await press('Đóng')
-        await m('__mock.flags.uploadFails=false; __mock.flags.postNoId=true'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); await press('Đã hiểu')
-        await m('__mock.flags.postNoId=false; __mock.flags.postRejects=400'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Ôi, chưa gửi được rồi!'); await press('Đóng')
-        await m('__mock.flags.postRejects=502'); await page.click('#send'); await press('Đăng ngay'); await wait_title('Chưa chắc đã gửi'); check(True,'lỗi 5xx sau khi gửi thì báo chưa chắc'); await press('Đã hiểu')
-        await m('__mock.flags.postRejects=false')
+        await m('__mock.flags.uploadFails=false'); await lac.run(page,m,check,press,wait_title)
         await page.click('#editorClose')
         # bàn phím: khung ảnh thu lại, ô caption không bị che
         await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])')

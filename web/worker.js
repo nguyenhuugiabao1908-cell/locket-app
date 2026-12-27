@@ -84,7 +84,6 @@ function hideEmail(email) {
 
 async function relay(request, env, context) {
   const ip = request.headers.get('cf-connecting-ip') || 'local';
-  if (tooMany(`all:${ip}`, 600, 60_000)) return fail('Quá nhiều yêu cầu, chờ một phút nhé.', 429);
   const { lock, mails, uids } = await gate(env);
   if (lock.locked) return json(lock, 423);
 
@@ -95,6 +94,9 @@ async function relay(request, env, context) {
   } catch (_) { return fail('Yêu cầu không hợp lệ.', 400); }
   const route = target.protocol === 'https:' && !target.port && !target.username && ROUTES[target.hostname];
   if (!route || !route.methods.includes(order.method) || !route.path.test(target.pathname, order.method)) return fail('Địa chỉ không được phép.', 403);
+  // Đăng bài tính riêng, để những việc chạy ngầm như đếm tin nhắn không chiếm mất lượt.
+  const posting = target.pathname === '/postMomentV2' || target.hostname === 'firebasestorage.googleapis.com';
+  if (tooMany(`${posting ? 'dang' : 'all'}:${ip}`, posting ? 240 : 600, 60_000)) return fail('Quá nhiều yêu cầu, chờ một phút nhé.', 429);
   if (target.pathname.endsWith(':signInWithPassword') && tooMany(`login:${ip}`, 20, 10 * 60_000)) return fail('Đăng nhập quá nhiều lần, chờ 10 phút nhé.', 429);
 
   const headers = new Headers();

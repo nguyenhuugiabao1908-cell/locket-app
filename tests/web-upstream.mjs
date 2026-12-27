@@ -90,6 +90,8 @@ createServer(async (request, response) => {
     if (!url.searchParams.has('upload_id')) return flags.uploadFails ? send({}, 403) : send({}, 200, { 'x-goog-upload-url': `https://${host}${path}?uploadType=resumable&upload_id=${++count}` });
     writeFileSync(`/tmp/webtest/gui-${count}.${path.includes('locket-video') ? 'mp4' : 'webp'}`, body); return send({ downloadTokens: `T${count}` });
   }
+  if (!flags.luu) while (posts[0].name.startsWith('x/entries/luu')) posts.shift();
+  if (path === '/postMomentV2' && flags.luu) posts.unshift({ name: `x/entries/luu${posts.length}`, fields: { canonical_uid: value(`luu${posts.length}`), user: value('uid-me'), date: { timestampValue: new Date().toISOString() }, thumbnail_url: value(JSON.parse(body).data.thumbnail_url) } });
   if (path === '/postMomentV2') return flags.rejects ? send({ error: { message: 'x' } }, 400) : send({ result: { data: { canonical_uid: 'moment-1' }, status: 200 } });
   return send({ result: { data: {}, status: 200 } });
 }).listen(Number(process.argv[2]), '127.0.0.1');

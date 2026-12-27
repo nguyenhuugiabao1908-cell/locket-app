@@ -4,7 +4,7 @@ và: wrangler dev --port 8787 --var TEST_UPSTREAM:http://127.0.0.1:9401 --var TE
 Phần báo ra màn hình khóa cần thêm thư viện cryptography của Python, và node tests/bao.mjs kiểm tra cách khóa nội dung với ví dụ của chuẩn."""
 import asyncio, glob, json, os, subprocess, sys, urllib.request
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent)); import anh, bai, ban, bao, chung, chuoi, hoi, khung, nhac, nhinlai, quay, run, tienich
+sys.path.insert(0,str(Path(__file__).parent)); import lac, anh, bai, ban, bao, chung, chuoi, hoi, khung, nhac, nhinlai, quay, run, tienich
 from playwright.async_api import async_playwright
 URL='http://localhost:8787'; TMP='/tmp/webtest'
 def up(path,body=None):
@@ -94,15 +94,15 @@ async def main():
         # quay ngay trên web rồi đăng
         await page.wait_for_function('()=>document.getElementById("camera").videoWidth>0'); await quay.hold(page,3200); await page.mouse.up(); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Đăng thành công rồi nè! 💖')
         v=probe(sorted(glob.glob(TMP+'/gui-*.mp4'),key=os.path.getmtime)[-1]); check(v['codec']=='h264' and v['w']==v['h']==1080 and 2.3<v['sec']<3.6 and v['frames']/v['sec']>10,f"quay rồi đăng: {v['w']}px, {v['sec']:.1f} giây, {v['frames']/v['sec']:.0f} hình/giây"); await press('Tuyệt vời')
-        up('_flags',{'rejects':True}); await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Ôi, chưa gửi được rồi!'); await press('Đóng'); up('_flags',{'rejects':False}); await page.click('#editorClose')
+        up('_flags',{'rejects':True}); await page.set_input_files('#imageInput','/tmp/wide.jpg'); await page.wait_for_selector('#editor:not([hidden])'); await page.click('#send'); await press('Đăng ngay'); await title('Ôi, chưa gửi được rồi!'); await press('Đóng'); up('_flags',{'rejects':False}); await lac.web(page,up,check,press,title); await page.click('#editorClose')
         # cập nhật
         await page.click('#menuOpen'); await page.click('[data-menu=update]'); await title('Đang là bản mới nhất'); check(True,'kiểm tra cập nhật'); await press('Đóng')
         # quản trị
         actx=await b.new_context(**opt); a=await actx.new_page(); a.on('pageerror',lambda e:errors.append('admin '+str(e))); a.on('console',lambda x: x.type=='error' and 'Failed to load' not in x.text and errors.append('admin '+x.text))
         await a.goto(URL+'/admin'); await a.wait_for_selector('#login:not([hidden])'); await a.fill('#password','sai'); await a.click('#login button'); await a.wait_for_function('()=>document.getElementById("notice").textContent.includes("không đúng")'); await shot('web-admin-login',a)
         await a.fill('#password','quan-tri-thu'); await a.click('#login button'); await a.wait_for_selector('.person'); await shot('web-admin',a)
-        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='10' and await a.locator('.post').count()==10,'quản trị thấy ai đã đăng, email được che bớt')
-        o=[await x.text_content() for x in await a.locator('.post').all()]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'Video' in o[3] and 'Video' in o[5] and 'vài bạn được chọn' in o[5] and 'Ảnh' in o[6] and 'tất cả bạn bè' in o[6] and 'Video' in o[7] and 'Ảnh' in o[9] and 'chỉ mình họ' in o[9],'từng lượt: loại, người nhận, kết quả')
+        t=await a.text_content('.person'); check('Bảo Nguyễn' in t and 'bao•••@example.com' in t and 'baonguyen@' not in t and await a.text_content('#numAll')=='12' and await a.locator('.post').count()==12,'quản trị thấy ai đã đăng, email được che bớt')
+        o=[await x.text_content() for x in await a.locator('.post').all()]; check(all('Ảnh' in x and 'Locket từ chối' not in x for x in o[:2]),'bài mất câu trả lời vẫn được ghi là đã đăng'); o=o[2:]; check('Locket từ chối' in o[0] and 'Video' in o[1] and 'Video' in o[3] and 'Video' in o[5] and 'vài bạn được chọn' in o[5] and 'Ảnh' in o[6] and 'tất cả bạn bè' in o[6] and 'Video' in o[7] and 'Ảnh' in o[9] and 'chỉ mình họ' in o[9],'từng lượt: loại, người nhận, kết quả')
         d=await a.evaluate('fetch("/api/admin/posts?before=0&uid=").then(r=>r.text())'); check('Chào từ' not in d and 'Con Mèo' not in d and 'locket-img' not in d and 'uid-1' not in d,'nhật ký không có caption, đường dẫn ảnh hay tên bạn được chọn')
         await a.click('.person .open'); await a.wait_for_function('()=>document.getElementById("postsTitle").textContent==="Bài của Bảo Nguyễn"')
         # chặn theo email, rồi chặn ngay trong danh sách người đã đăng

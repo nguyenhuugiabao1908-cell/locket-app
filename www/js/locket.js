@@ -42,7 +42,9 @@ async function send(options) {
   try {
     response = await call('request', options);
   } catch (error) {
-    throw new LocketError('network', 'Không kết nối được. Kiểm tra mạng rồi thử lại.');
+    // trace: mã ngắn cho biết hỏng ở đâu; unsent: chắc chắn chưa gửi gì tới Locket (xem web/client/native.js)
+    const { trace = '', unsent = false, say } = error || {};
+    throw Object.assign(new LocketError('network', (unsent && say) || 'Không kết nối được. Kiểm tra mạng rồi thử lại.'), { trace, unsent });
   }
   const headers = {};
   for (const [key, value] of Object.entries(response.headers || {})) headers[key.toLowerCase()] = value;
@@ -134,6 +136,9 @@ export class Locket {
     this.remember = false;
     this.refreshing = null;
     this.feedWay = {};         // đường lấy bài đã chạy được: { all, one }
+    this.sent = null;          // bài vừa gửi: { key, at }, để tìm lại khi không nhận được câu trả lời
+    this.posted = new Set();   // mã những bài đã biết là đăng xong
+    this.posting = false;      // đang đăng: việc đọc tin nhắn chạy ngầm phải nhường đường
     this.authors = new Set();  // những người đã thấy có bài
   }
 
@@ -459,7 +464,8 @@ export class Locket {
     let page = '';
     for (let turn = 0; turn < 2000 && !this.unsorted; turn++) {
       let data;
-      if (turn > 8) await new Promise(resolve => setTimeout(resolve, 150)); // nhắn tin nhiều nghìn tin thì đọc thong thả, đừng dồn dập
+      if (turn > 2) await new Promise(resolve => setTimeout(resolve, 250)); // nhắn tin nhiều nghìn tin thì đọc thong thả, đừng dồn dập
+      while (this.posting) await new Promise(resolve => setTimeout(resolve, 500));
       try { data = await this.firestore(path, `?pageSize=200&orderBy=${encodeURIComponent('created_at desc')}${fields}${page && `&pageToken=${encodeURIComponent(page)}`}`); } catch (error) {
         if (turn || ![400, 403].includes(error.status)) throw error;
         break; // máy chủ không cho xếp theo giờ: tải hết rồi tự xếp
@@ -729,7 +735,11 @@ export class Locket {
    * onStage('upload' | 'post') cho biết đã tới đâu; sau 'post' thì không được tự gửi lại.
    * Trả về { id, everyone }: everyone là Locket ghi bài này gửi cho tất cả bạn bè.
    */
-  async post({ thumbnail, video, caption, icon, colors, textColor, to }, onStage) {
+  async post(job, onStage) {
+    this.posting = true;
+    try { return await this.deliver(job, onStage); } finally { this.posting = false; }
+  }
+  async deliver({ thumbnail, video, caption, icon, colors, textColor, to }, onStage) {
     onStage?.('upload');
     const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
     const videoUrl = video ? await this.upload('video', video, video.size) : null;
@@ -741,10 +751,23 @@ export class Locket {
       recipients: Array.isArray(to) ? to : [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
     };
     if (videoUrl) payload.video_url = videoUrl;
+    await this.token(); // làm mới phiên trước, để nếu hỏng thì biết chắc là chưa gửi
+    this.sent = { key: /%2F(\w{20})\.webp/.exec(thumbnailUrl)?.[1] || '', at: Date.now() };
     onStage?.('post');
     const result = await this.api('postMomentV2', payload, 45);
     const data = result.data ?? result;
     if (!data || typeof data !== 'object' || failed(data)) throw new LocketError('rejected', 'Locket từ chối bài đăng.');
-    return { id: data.canonical_uid || data.id || null, everyone: data.sent_to_all === true };
+    const id = data.canonical_uid || data.id || null;
+    if (id) this.posted.add(id);
+    return { id, everyone: data.sent_to_all === true };
+  }
+
+  /** Không rõ bài vừa gửi đã tới chưa thì tìm nó trong các bài của mình. Trả về mã bài; null là đã xem kỹ mà không thấy; undefined là không xem được. */
+  async landed() {
+    const { key, at } = this.sent, page = await this.moments({ from: this.session.uid, size: 6 });
+    const mine = page.items.filter(post => post.user === this.session.uid && !this.posted.has(post.id));
+    const found = mine.find(post => key && post.photo?.includes(key)) || mine.find(post => Date.parse(post.at) >= at - 20_000);
+    if (found) this.posted.add(found.id);
+    return found ? found.id : page.short ? undefined : null;
   }
 }
