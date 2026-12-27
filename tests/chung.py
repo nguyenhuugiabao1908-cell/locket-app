@@ -165,7 +165,7 @@ async def app(page,m,shot,check,wait_title,press):
 # ---------- web ----------
 async def web(b,opt,check,errors):
     """Hai người, hai máy, máy chủ thật: mời, nhận lời, chụp, cả hai cùng có tấm ghép; rồi mở bằng link khi chưa đăng nhập."""
-    server(check); log=lambda: json.loads(ask('GET','/_log',base=UP)[2])
+    server(check); log=lambda: json.loads(ask('GET','/_log',base=UP)[2]); first=len(log())
     async def device(size=(393,852)):
         c=await b.new_context(**{**opt,'viewport':{'width':size[0],'height':size[1]}},permissions=['camera','microphone']); p=await c.new_page(); p.set_default_timeout(20000); p.on('pageerror',lambda e:errors.append('chung '+str(e))); p.on('console',lambda x: x.type in('error','warning') and 'Failed to load resource' not in x.text and 'willReadFrequently' not in x.text and errors.append('chung '+x.text)); await p.route('**/*firebasestorage*/**',lambda r:r.abort()); return c,p
     async def login(p,mail,url=URL): await p.goto(url); await p.wait_for_selector('#login:not([hidden])'); hello=await p.is_visible('#duoHello'); await p.fill('#email',mail); await p.fill('#password','dung-mat-khau'); await p.click('#loginButton'); await p.wait_for_selector('#home:not([hidden])'); return hello
@@ -179,7 +179,7 @@ async def web(b,opt,check,errors):
     await press(f,'Chấp nhận'); await step(f,'camera'); await f.wait_for_function('()=>document.getElementById("duoVideo").videoWidth>0'); await a.wait_for_function('()=>document.getElementById("duoSteps").textContent.includes("Bạn 1 đã nhận lời")',timeout=15000); await f.click('#duoShutter'); await step(f,'adjust'); await f.click('#duoLooks [data-look=dentrang]'); await f.click('#duoMain'); await step(f,'done'); await step(a,'done'); await f.wait_for_timeout(1300)
     get=lambda p,x,y: p.evaluate(PIX+f'([{x},{y}])'); same=[(await get(a,x,y),await get(f,x,y)) for x,y in ((280,460),(800,460),(540,400),(800,1010))]; grey=same[1][0]; check(all(near(p,q,8) for p,q in same) and max(grey[:3])-min(grey[:3])<10 and same[0][0][1]>90,f'chụp chung web: hai máy ra cùng một tấm, ảnh 2 đen trắng như người kia đã chỉnh {grey[:3]}'); await shot(a,'chungweb-a'); await shot(f,'chungweb-f')
     check(mine(me)==mine(friend)==[] and ask('GET',f"/api/duo/{room['id']}/shot/host",me)[0]==404,'chụp chung web: cả hai xem xong, máy chủ đã xóa ảnh')
-    data=json.dumps(log()); check('chung.kho' not in data and all('image/jpeg' not in json.dumps(x['headers']) for x in log()),'chụp chung web: ảnh chụp chung không đi qua Locket')
+    data=json.dumps(log()); check('chung.kho' not in data and all('image/jpeg' not in json.dumps(x['headers']) for x in log()[first:]),'chụp chung web: ảnh chụp chung không đi qua Locket')
     # mở bằng link lúc chưa đăng nhập; tài khoản khác mở cùng link đó thì không thấy gì
     await cb.close(); await a.click('#duoClose'); await a.wait_for_selector('#home:not([hidden])'); await send(a,'Bạn 1','b','tet'); room=mine(me)[0]; link=f"{URL}/?moi={room['id']}"
     cc,g=await device(); check(await login(g,'ban2@example.com',link),'chụp chung web: mở link khi chưa đăng nhập thì được nhắc đăng nhập'); await title(g,'Lời mời không còn nữa'); check('tài khoản Locket khác' in await g.text_content('#modalText'),'chụp chung web: tài khoản khác mở link thì không thấy ảnh'); await cc.close()

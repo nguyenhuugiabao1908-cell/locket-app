@@ -144,7 +144,7 @@ export class Locket {
     this.remember = false;
     this.refreshing = null;
     this.feedWay = {};         // đường lấy bài đã chạy được: { all, one }
-    this.sent = null;          // bài vừa gửi: { key, at }, để tìm lại khi không nhận được câu trả lời
+    this.sent = null;          // bài vừa gửi: xem deliver(), để tìm lại khi không nhận được câu trả lời
     this.posted = new Set();   // mã những bài đã biết là đăng xong
     this.posting = false;      // đang đăng: việc đọc tin nhắn chạy ngầm phải nhường đường
     this.authors = new Set();  // những người đã thấy có bài
@@ -695,8 +695,8 @@ export class Locket {
     const token = await this.token();
     const uid = this.session.uid;
     const video = kind === 'video';
-    const contentType = video ? 'video/mp4' : 'image/webp';
-    const path = `users/${uid}/moments/${video ? 'videos' : 'thumbnails'}/${randomId(20)}.${video ? 'mp4' : 'webp'}`;
+    const [contentType, tail] = video ? ['video/mp4', 'mp4'] : kind === 'jpeg' ? ['image/jpeg', 'jpg'] : ['image/webp', 'webp'];
+    const path = `users/${uid}/moments/${video ? 'videos' : 'thumbnails'}/${randomId(20)}.${tail}`;
     const encoded = encodeURIComponent(path);
     const base = video ? VIDEO_URL : IMG_URL;
     const start = await send({
@@ -722,9 +722,13 @@ export class Locket {
       ...(source.fileId ? { fileId: source.fileId } : { bodyBase64: source.base64 }),
     });
     if (done.status !== 200) throw new LocketError('rejected', `Tải lên thất bại (${done.status}).`);
-    let download = crypto.randomUUID();
-    try { download = JSON.parse(done.data).downloadTokens?.split(',')[0] || download; } catch (_) { /* giữ mã tạm */ }
-    return `${base}/${encoded}?alt=media&token=${download}`;
+    let download = crypto.randomUUID(), md5 = '';
+    try {
+      const saved = JSON.parse(done.data);
+      download = saved.downloadTokens?.split(',')[0] || download;
+      md5 = Array.from(atob(saved.md5Hash || ''), c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+    } catch (_) { /* giữ mã tạm */ }
+    return { url: `${base}/${encoded}?alt=media&token=${download}`, md5 };
   }
 
   static overlay({ caption, icon, colors, textColor }) {
@@ -747,27 +751,57 @@ export class Locket {
     this.posting = true;
     try { return await this.deliver(job, onStage); } finally { this.posting = false; }
   }
-  async deliver({ thumbnail, video, caption, icon, colors, textColor, to }, onStage) {
+  /**
+   * Cách soạn bài. Từ 27/12/2026 máy chủ của Locket hay hỏng (502) khi nhận video soạn theo cách cũ, nên mỗi lần gửi lại thử một cách, cách sau gồm cả cách trước:
+   * A như cũ, B mã md5 thật của tệp và có trường caption, C video nhẹ cỡ 720, D ảnh bìa JPEG. Cách nào được thì lần sau dùng luôn.
+   */
+  static ways(video) {
+    if (!video) return ['A'];
+    let known = null;
+    try { known = localStorage.getItem('kc.cach-video'); } catch (_) { /* không nhớ được thì thử từ đầu */ }
+    return [...new Set([known, 'A', 'B', 'C', 'D'].filter(way => /^[A-D]$/.test(way || '')))];
+  }
+  async deliver(job, onStage) {
     onStage?.('upload');
-    const thumbnailUrl = await this.upload('image', thumbnail, thumbnail.size);
-    const videoUrl = video ? await this.upload('video', video, video.size) : null;
-    const overlays = caption
-      ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
-      : [];
-    const payload = {
-      thumbnail_url: thumbnailUrl, overlays, sent_to_self_only: to === 'self', sent_to_all: to === 'friends',
-      recipients: Array.isArray(to) ? to : [], md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}`,
-    };
-    if (videoUrl) payload.video_url = videoUrl;
+    this.sent = { job, way: Locket.ways(job.video)[0], files: {}, keys: [], at: Date.now(), md5: `${randomHex(32)}_${Math.floor(Date.now() / 1000)}` };
+    const payload = await this.shape(this.sent.way).catch(error => {
+      if (this.sent.way === 'A' || error.kind === 'auth') throw error;
+      return this.shape(this.sent.way = 'A');
+    });
     await this.token(); // làm mới phiên trước, để nếu hỏng thì biết chắc là chưa gửi
-    this.sent = { key: /%2F(\w{20})\.webp/.exec(thumbnailUrl)?.[1] || '', at: Date.now(), payload };
+    this.sent.at = Date.now();
     onStage?.('post');
     return this.publish(payload);
   }
-  /** Gửi lại đúng bài vừa rồi: ảnh, video đã nằm trên Locket nên không phải tải lên lần nữa. Chỉ gọi sau khi landed() nói là chưa có bài. */
-  async again() {
+  async shape(way) {
+    const { job, files, keys } = this.sent, { thumbnail, video, caption, icon, colors, textColor, to } = job;
+    const light = video && way >= 'C', jpeg = video && way === 'D';
+    const put = async (name, kind, make) => {
+      if (!files[name]) { const source = await make(); files[name] = await this.upload(kind, source, source.size); }
+      return files[name];
+    };
+    const cover = await put(jpeg ? 'jpg' : 'webp', jpeg ? 'jpeg' : 'image', () => (jpeg ? job.jpeg() : thumbnail));
+    const key = /%2F(\w{20})\.(?:webp|jpg)/.exec(cover.url)?.[1];
+    if (key && !keys.includes(key)) keys.push(key);
+    const clip = video ? await put(light ? 'light' : 'clip', 'video', () => (light ? job.light() : video)) : null;
+    const overlays = caption
+      ? [Locket.overlay({ caption, icon: icon || null, colors: colors.map(c => c.toUpperCase()), textColor: textColor.toUpperCase() })]
+      : [];
+    return {
+      thumbnail_url: cover.url, overlays, sent_to_self_only: to === 'self', sent_to_all: to === 'friends',
+      recipients: Array.isArray(to) ? to : [], md5: (way >= 'B' && clip?.md5) || this.sent.md5,
+      ...(clip && { video_url: clip.url }), ...(way >= 'B' && { caption: caption || '' }),
+    };
+  }
+  /** Gửi lại bài vừa rồi; turn: lần gửi lại thứ mấy, video thì mỗi lần một cách. Tệp đã nằm trên Locket thì không tải lên lần nữa. Chỉ gọi sau khi landed() nói là chưa có bài. */
+  async again(turn = 0) {
     this.posting = true;
-    try { return await this.publish(this.sent.payload, { again: true }); } finally { this.posting = false; }
+    try {
+      const ways = Locket.ways(this.sent.job.video), way = this.sent.way = ways[turn % ways.length];
+      let payload;
+      try { payload = await this.shape(way); } catch (error) { throw Object.assign(error, { skipped: true }); } // chưa gửi gì: bỏ qua cách này
+      return await this.publish(payload, { again: true });
+    } finally { this.posting = false; }
   }
   async publish(payload, extra) {
     const result = await this.api('postMomentV2', payload, 45, extra);
@@ -775,16 +809,17 @@ export class Locket {
     if (!data || typeof data !== 'object' || failed(data)) throw new LocketError('rejected', 'Locket từ chối bài đăng.');
     const id = data.canonical_uid || data.id || null;
     if (id) this.posted.add(id);
+    if (id && payload.video_url) try { localStorage.setItem('kc.cach-video', this.sent.way); } catch (_) { /* không nhớ được thì lần sau thử lại từ đầu */ }
     return { id, everyone: data.sent_to_all === true };
   }
 
   /** Không rõ bài vừa gửi đã tới chưa thì tìm nó trong các bài của mình. Trả về mã bài; null là đã xem kỹ mà không thấy; undefined là không xem được. */
   async landed() {
-    const { key, at } = this.sent, page = await this.moments({ from: this.session.uid, size: 6 });
+    const { keys, at } = this.sent, page = await this.moments({ from: this.session.uid, size: 6 });
     const mine = page.items.filter(post => post.user === this.session.uid && !this.posted.has(post.id));
     // Ảnh mang tên tệp mình đặt thì so đúng tên; chỉ khi Locket đã đổi tên tệp mới đoán theo giờ đăng.
-    const named = post => /thumbnails%2F\w{20}\.webp/.test(post.photo || '');
-    const found = mine.find(post => key && post.photo?.includes(key)) || mine.find(post => !named(post) && Date.parse(post.at) >= at - 5000);
+    const named = post => /thumbnails%2F\w{20}\.(webp|jpg)/.test(post.photo || '');
+    const found = mine.find(post => keys.some(key => post.photo?.includes(key))) || mine.find(post => !named(post) && Date.parse(post.at) >= at - 5000);
     if (found) this.posted.add(found.id);
     return found ? found.id : page.short ? undefined : null;
   }

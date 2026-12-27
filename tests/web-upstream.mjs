@@ -1,4 +1,5 @@
 // Locket giả cho bản web: node tests/web-upstream.mjs <cổng>. Worker gọi tới /<tên máy chủ>/<đường dẫn>.
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -88,7 +89,7 @@ createServer(async (request, response) => {
     if (request.method === 'GET' && flags.nam) return send(readFileSync(`/tmp/bai/${/%2Fn(\d+)/.exec(path)?.[1] % 8 || 0}.jpg`), 200, { 'content-type': 'image/jpeg' });
     if (request.method === 'GET') return send(png, 200, { 'content-type': 'image/png' });
     if (!url.searchParams.has('upload_id')) return flags.uploadFails ? send({}, 403) : send({}, 200, { 'x-goog-upload-url': `https://${host}${path}?uploadType=resumable&upload_id=${++count}` });
-    writeFileSync(`/tmp/webtest/gui-${count}.${path.includes('locket-video') ? 'mp4' : 'webp'}`, body); return send({ downloadTokens: `T${count}` });
+    writeFileSync(`/tmp/webtest/gui-${count}.${path.includes('locket-video') ? 'mp4' : 'webp'}`, body); return send({ downloadTokens: `T${count}`, md5Hash: createHash('md5').update(body).digest('base64') });
   }
   if (!flags.luu) while (posts[0].name.startsWith('x/entries/luu')) posts.shift();
   if (path === '/postMomentV2' && flags.luu && !flags.hong) posts.unshift({ name: `x/entries/luu${posts.length}`, fields: { canonical_uid: value(`luu${posts.length}`), user: value('uid-me'), date: { timestampValue: new Date().toISOString() }, thumbnail_url: value(JSON.parse(body).data.thumbnail_url) } });

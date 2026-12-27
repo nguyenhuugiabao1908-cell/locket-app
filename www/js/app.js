@@ -1037,7 +1037,7 @@ async function webpFromJpeg(blob) {
 
 /** keep: đang làm tệp để lưu về máy, nên không hiện các bước gửi đi. */
 const studio = (title, text, value, keep = false) => modalState({ stage: 'photo', tone: 'working', pals: true, title, text, progress: value, step: keep ? null : 0 });
-const RESEND = [2, 4, 8, 15, 20]; // giây chờ trước mỗi lần tự gửi lại khi máy chủ Locket lỗi
+const RESEND = [2, 3, 4, 10, 15]; // giây chờ trước mỗi lần tự gửi lại khi máy chủ Locket lỗi
 const FLYING = { stage: 'flight', tone: 'working', pals: true, title: 'Đang gửi khoảnh khắc của bạn tới Locket…' };
 
 /** Tiến độ của việc dựng video: có nút Hủy và thời gian còn lại. from: lúc bắt đầu làm thật, để ước lượng cho đúng. */
@@ -1156,6 +1156,21 @@ async function prepareMotion(job, temps) {
   cover.draw(job.music ? job.music.clip.cues[0].end * (job.music.options.text === 'fade' || job.music.options.text === 'slide' ? 0.5 : 0.78) : 1);
   return { thumbnail: await encodeWebp(cover.canvas), video: { fileId: video.id, size: video.size }, caption: '', icon: '' };
 }
+
+/** Bản dự phòng của một video, chỉ làm khi Locket không nhận bản chính: video nhẹ cỡ 720 và ảnh bìa JPEG. */
+const spare = ({ thumbnail, video }, temps) => ({
+  async light() {
+    const made = await call('cropVideo', { id: video.fileId, zoom: 1, x: 0.5, y: 0.5, maxBytes: Math.min(2_400_000, Math.round(video.size * 0.7)), side: 720 });
+    temps.push(made.id);
+    return { fileId: made.id, size: made.size };
+  },
+  async jpeg() {
+    const { element, width, height } = await loadImage(new Blob([base64ToBytes(thumbnail.base64)], { type: 'image/webp' })), canvas = canvasOf(width, height);
+    canvas.getContext('2d').drawImage(element, 0, 0);
+    const base64 = canvasBase64(canvas);
+    return { base64, size: base64ToBytes(base64).length };
+  },
+});
 
 /** Ảnh hoàn chỉnh, caption in thẳng lên ảnh. */
 async function pictureOf(job) {
@@ -1318,15 +1333,19 @@ async function send() {
   const actor = locket.session.uid;
   const entry = history.start(actor, moving(job) || job.kind === 'video' ? 'video' : 'image', job.style.target, audience.crowd);
   paintHistoryCount();
-  let stage = 'prepare';
+  let stage = 'prepare', size = 0, clock = 0;
+  const trail = []; // từng lần gửi hỏng: cách soạn, mã lỗi, mất mấy giây
+  const trace = error => trail.push(`${locket.sent?.way || ''}${error.trace || error.status || error.kind || '?'}/${Math.round((performance.now() - clock) / 1000)}s`);
   let outcome, failure, posted = null, leaked = false;
   try {
     const files = await prepare(job, temps);
+    size = files.video?.size || 0;
     const { id, everyone } = await locket.post({
-      ...files, colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, to: audience.to,
+      ...files, ...(files.video && spare(files, temps)), colors: [job.style.colorA, job.style.colorB], textColor: job.style.textColor, to: audience.to,
     }, next => {
       if ($('modal').dataset.stage !== 'flight') { modalState({ ...FLYING, step: 1 }); flight.start(); }
       stage = next;
+      clock = performance.now();
       const uploading = next === 'upload';
       modalState({ ...FLYING, text: uploading ? 'Đang tải lên, đừng đóng app nhé 💗' : 'Sắp tới nơi rồi, đang gửi đi ✨', step: uploading ? 1 : 2 });
       flight.to(uploading ? 0.6 : 0.9);
@@ -1336,6 +1355,7 @@ async function send() {
     leaked = everyone && job.style.target === 'some';
   } catch (error) {
     failure = error;
+    if (stage === 'post') trace(error);
     outcome = stage === 'prepare' ? 'invalid_media' : stage === 'upload' || error.unsent || error.kind === 'auth' ? 'not_sent'
       : error.kind === 'rejected' && !(error.status >= 500) ? 'rejected' : 'unknown';
   }
@@ -1350,7 +1370,7 @@ async function send() {
   // Không nhận được câu trả lời rõ ràng thì tự tìm bài trên Locket. Máy chủ Locket báo lỗi mà bài chưa có thì tự gửi lại, mỗi lần đều tìm trước để không đăng trùng.
   let looked = false, tries = 1, stopped = false;
   const sleep = time => new Promise(resolve => setTimeout(resolve, time));
-  const faulty = () => failure?.status >= 500 || /^W5/.test(failure?.trace || '');
+  const faulty = () => tries > 1 || failure?.status >= 500 || /^W5/.test(failure?.trace || '');
   while (outcome === 'unknown') {
     modalState({ ...FLYING, text: 'Locket chưa trả lời rõ, để mình xem bài tới nơi chưa…', step: 2 });
     const again = faulty() && tries <= RESEND.length && !stopped;
@@ -1370,14 +1390,17 @@ async function send() {
     if (stopped) break;
     modalState({ ...FLYING, text: `Đang gửi lại lần ${tries}/${RESEND.length} ✨`, step: 2 });
     tries++;
+    clock = performance.now();
     try {
-      const { id, everyone } = await locket.again();
+      const { id, everyone } = await locket.again(tries - 1);
       failure = null;
       if (id) { posted = id; outcome = 'confirmed'; leaked = everyone && job.style.target === 'some'; }
     } catch (error) {
+      if (error.skipped && error.kind !== 'auth') { trail.push(`${locket.sent.way}–`); continue; }
       failure = error;
+      trace(error);
       if (error.unsent || error.kind === 'auth') outcome = 'not_sent';
-      else if (error.kind === 'rejected' && !(error.status >= 500)) outcome = 'rejected';
+      else if (error.kind === 'rejected' && !(error.status >= 500) && !size) outcome = 'rejected'; // video thì còn cách soạn khác để thử
     }
   }
   history.finish(entry, outcome);
@@ -1393,7 +1416,7 @@ async function send() {
       if (await takeBack(posted)) return draft?.kind === 'video' && draft.media.element.play().catch(() => {});
     } else burst();
     for (;;) {
-      const next = await ask({ stage: 'flight', tone: 'success', pals: true, title: 'Đăng thành công rồi nè! 💖', text: 'Khoảnh khắc của bạn đã tới Locket. Mở Locket để xem nhé! ✨', note: 'Máy chủ Locket đã xác nhận.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Lưu về máy', 'save'], ['Đăng lại kiểu khác', true]] });
+      const next = await ask({ stage: 'flight', tone: 'success', pals: true, title: 'Đăng thành công rồi nè! 💖', text: 'Khoảnh khắc của bạn đã tới Locket. Mở Locket để xem nhé! ✨', note: trail.length ? `Máy chủ Locket đã xác nhận. Mã: ${trail.join(' ')} → ${locket.sent.way}` : 'Máy chủ Locket đã xác nhận.', actions: [['Tuyệt vời 💗', false, 'primary'], ['Lưu về máy', 'save'], ['Đăng lại kiểu khác', true]] });
       if (!next) return enterHome(false);
       if (next === true) break;
       await keepCopy();
@@ -1404,7 +1427,7 @@ async function send() {
       icon: '🤔', sticker: uncertain ? '' : 'mua', tone: uncertain ? 'unknown' : 'error', pals: true,
       title: looked && faulty() ? 'Máy chủ Locket đang lỗi' : looked ? 'Chưa thấy bài trên Locket' : uncertain ? 'Chưa chắc đã gửi' : 'Ôi, chưa gửi được rồi!',
       text: looked && faulty() ? `${tries > 1 ? `Mình đã gửi ${tries} lần mà Locket vẫn chưa nhận.` : 'Locket chưa nhận bài này.'} Bài chưa lên, bạn đợi vài phút rồi bấm Gửi lại nhé.` : looked ? 'Lúc đăng không nhận được trả lời rõ ràng. Mình đã xem lại mấy lần mà chưa thấy bài, bạn gửi lại được nhé.' : uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : 'Bài của bạn vẫn còn đây, thử lại nhé 💫',
-      note: uncertain ? `Mã: ${failure ? [failure.trace || failure.status || failure.kind || '?', failure.detail].filter(Boolean).join(' · ') : 'không có mã bài'}` : (failure?.message || 'Thử lại sau nhé.'),
+      note: uncertain ? `Mã: ${failure ? [trail.join(' '), failure.detail, size && `video ${(size / 1e6).toFixed(1)} MB`].filter(Boolean).join(' · ') : 'không có mã bài'}` : (failure?.message || 'Thử lại sau nhé.'),
       actions: looked ? [['Gửi lại', true, 'primary'], ['Để sau', false]] : uncertain ? [['Đã hiểu', false, 'primary'], ['Tôi đã kiểm tra, gửi lại', true]] : [['Thử lại', true, 'primary'], ['Đóng', false]],
     });
     if (retry) return send();

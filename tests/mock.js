@@ -167,7 +167,7 @@
           if (flags.uploadFails) return json({}, 403);
           return { status: 200, headers: { 'X-Goog-Upload-URL': url.origin + url.pathname + '?uploadType=resumable&upload_id=' + (++counter) }, data: '' };
         }
-        return json({ downloadTokens: 'TOKEN' + counter });
+        return json({ downloadTokens: 'TOKEN' + counter, md5Hash: btoa('0123456789abcdef') });
       }
       if (url.pathname.endsWith('/postMomentV2')) {
         await new Promise(r => setTimeout(r, flags.slowPost || 0));

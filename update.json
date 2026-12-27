@@ -1,7 +1,7 @@
 {
- "build": 28,
+ "build": 29,
  "minNative": 2,
- "notes": "Máy chủ Locket lỗi lúc đăng thì app tự gửi lại tới khi được, mỗi lần đều kiểm tra trước để không đăng trùng",
+ "notes": "Locket lỗi khi nhận video thì app tự đổi cách gửi, cách nào đăng được thì nhớ để lần sau dùng luôn",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -660,8 +660,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 89277,
-   "sha256": "1fca2ef6064d8b56bc9efcc17e5243455b6823fcffa245eaf6c5aca540999a6c"
+   "size": 90835,
+   "sha256": "04da134a6a8da3914bbb4f5812e7dfd682872814627c98a6ad5e33148980d8a7"
   },
   {
    "path": "js/audience.js",
@@ -770,8 +770,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 46641,
-   "sha256": "9d12f4ea8db2b419cf739edb4d88a14a3f0f16e5fab2bf63e90e4d5aa66dd73d"
+   "size": 48901,
+   "sha256": "5cc077f5ef626f6494140f9c1a0fe7417930f4e94fa40ec41f4aeb56b81dbc5a"
   },
   {
    "path": "js/looks.js",
@@ -905,8 +905,8 @@
   },
   {
    "path": "js/video.js",
-   "size": 7347,
-   "sha256": "ef86dac78a89ecbdcb4c246cccbf256df714c6fbd06a5aff5adfd6f82ecb20ad"
+   "size": 7380,
+   "sha256": "50e685318f0775c9fd78dbc78555ece97135e80da7007be191eb610f25d3523a"
   },
   {
    "path": "js/widget.js",
@@ -991,7 +991,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "da3b048a1dbb519d1b9ccc8c09dea7d08289fc416ed6ee92c5b241b859e6c1df"
+   "sha256": "be19f8467b573d350585485b76348ef0ee23152acc6d7ab7444328db140b5e65"
   }
  ]
 }

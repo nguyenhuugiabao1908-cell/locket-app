@@ -43,7 +43,7 @@ export async function startWriter({ fps, seconds, maxBytes, most = 6_000_000 }) 
  * stamp(ctx, cạnh, giây, put): tự vẽ từng khung hình; put(ctx) đặt hình gốc đã cắt vuông lên canvas nào cũng được.
  * least: cạnh nhỏ nhất của video làm ra, để hình và chữ in lên một video cỡ nhỏ vẫn nét. stopped(): trả về true thì dừng ngay.
  */
-export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, most = 6_000_000, least = 0, onProgress, stamp, stopped }) {
+export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, most = 6_000_000, least = 0, side: cap = 1080, onProgress, stamp, stopped }) {
   need();
   const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, CanvasSink, MP4, QTFF, WEBM, canEncodeAudio } = await kit();
   const open = source => new Input({ source: new BlobSource(source), formats: [MP4, QTFF, WEBM] });
@@ -66,7 +66,7 @@ export async function cropBlob(blob, { zoom = 1, x = 0.5, y = 0.5, maxBytes, mos
     if (bitrate < 120_000) throw new Error('Video quá dài để nén dưới 6 MB. Hãy cắt ngắn trước.');
 
     for (let attempt = 0; attempt < 3; attempt++, bitrate *= 0.7) {
-      const largest = bitrate < 350_000 ? 480 : bitrate < 700_000 ? 720 : 1080;
+      const largest = Math.min(cap, bitrate < 350_000 ? 480 : bitrate < 700_000 ? 720 : 1080);
       const target = Math.floor(Math.min(largest, Math.max(side, least)) / 2) * 2;
       const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
       const rate = (await track.computePacketStats(100)).averagePacketRate;
