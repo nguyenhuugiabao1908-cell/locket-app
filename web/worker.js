@@ -146,7 +146,7 @@ function postRow(request, headers, body, status, answer) {
   try { name = decode(request.headers.get('x-kk-name') || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 60); } catch (_) { /* không có tên */ }
   const moment = result.data?.canonical_uid || result.data?.id, sender = senderOf(headers.get('authorization') || '');
   return {
-    uid: sender.uid, email: sender.email, name,
+    uid: sender.uid, email: sender.email, name, again: request.headers.get('x-kk-again') === '1',
     media: data.video_url ? 'video' : 'image', target: data.sent_to_self_only ? 'self' : data.sent_to_all === false ? 'some' : 'friends',
     outcome: status === 200 && moment ? 'confirmed' : status >= 500 || status === 200 ? 'unknown' : 'rejected',
   };
@@ -241,7 +241,10 @@ export class Book extends DurableObject {
   get(key, fallback) { const row = this.sql.exec('SELECT value FROM settings WHERE key = ?', key).toArray()[0]; return row ? JSON.parse(row.value) : fallback; }
   set(key, value) { this.sql.exec('INSERT OR REPLACE INTO settings VALUES (?, ?)', key, JSON.stringify(value)); }
 
-  add({ uid, name, email, media, target, outcome }) {
+  add({ uid, name, email, media, target, outcome, again }) {
+    // web tự gửi lại một bài mà Locket chưa nhận: vẫn là một lượt, chỉ cập nhật kết quả
+    const before = again && uid && this.sql.exec('SELECT id, outcome FROM posts WHERE uid = ? AND at > ? ORDER BY id DESC LIMIT 1', uid, Date.now() - 5 * 60_000).toArray()[0];
+    if (before?.outcome === 'unknown') { this.sql.exec('UPDATE posts SET outcome = ?, at = ? WHERE id = ?', outcome, Date.now(), before.id); return; }
     const { id } = this.sql.exec('INSERT INTO posts (at, uid, name, email, media, target, outcome) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id', Date.now(), uid, name, email, media, target, outcome).one();
     if (id % 200 === 0) this.sql.exec('DELETE FROM posts WHERE id <= ?', id - 10000);
   }

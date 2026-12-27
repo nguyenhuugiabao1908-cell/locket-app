@@ -172,6 +172,7 @@
       if (url.pathname.endsWith('/postMomentV2')) {
         await new Promise(r => setTimeout(r, flags.slowPost || 0));
         if (flags.postLands) feed.unshift(post('moi' + log.length, 'uid-me', 0, { thumbnail_url: JSON.parse(o.body).data.thumbnail_url }));
+        if (flags.postFailTimes) { flags.postFailTimes--; return json({ error: { message: 'x' } }, 502); }
         if (flags.postRejects) return json({ error: { message: 'x' } }, flags.postRejects);
         if (flags.postNoId) return json({ result: { data: {} } });
         return json({ result: { data: { canonical_uid: 'moment-1', ...(flags.postEveryone && { sent_to_all: true }) }, status: 200 } });

@@ -1037,6 +1037,7 @@ async function webpFromJpeg(blob) {
 
 /** keep: đang làm tệp để lưu về máy, nên không hiện các bước gửi đi. */
 const studio = (title, text, value, keep = false) => modalState({ stage: 'photo', tone: 'working', pals: true, title, text, progress: value, step: keep ? null : 0 });
+const RESEND = [2, 4, 8, 15, 20]; // giây chờ trước mỗi lần tự gửi lại khi máy chủ Locket lỗi
 const FLYING = { stage: 'flight', tone: 'working', pals: true, title: 'Đang gửi khoảnh khắc của bạn tới Locket…' };
 
 /** Tiến độ của việc dựng video: có nút Hủy và thời gian còn lại. from: lúc bắt đầu làm thật, để ước lượng cho đúng. */
@@ -1346,17 +1347,37 @@ async function send() {
     busy = false;
     return toast('Đã hủy, bài của bạn vẫn còn đây.');
   }
-  // Đứt mạng ngay lúc đăng thì bài có thể đã tới nơi: tự tìm trên Locket, khỏi bắt người dùng đi kiểm tra.
-  let looked = false;
-  if (outcome === 'unknown') {
+  // Không nhận được câu trả lời rõ ràng thì tự tìm bài trên Locket. Máy chủ Locket báo lỗi mà bài chưa có thì tự gửi lại, mỗi lần đều tìm trước để không đăng trùng.
+  let looked = false, tries = 1, stopped = false;
+  const sleep = time => new Promise(resolve => setTimeout(resolve, time));
+  const faulty = () => failure?.status >= 500 || /^W5/.test(failure?.trace || '');
+  while (outcome === 'unknown') {
     modalState({ ...FLYING, text: 'Locket chưa trả lời rõ, để mình xem bài tới nơi chưa…', step: 2 });
-    for (const pause of [1200, 3000, 5000]) {
-      await new Promise(resolve => setTimeout(resolve, pause));
+    const again = faulty() && tries <= RESEND.length && !stopped;
+    for (const pause of again ? [1200, 3000] : [1200, 3000, 5000]) {
+      await sleep(pause);
       try {
         const found = await locket.landed();
         looked = found === null;
         if (found) { posted = found; outcome = 'confirmed'; break; }
       } catch (_) { looked = false; }
+    }
+    if (outcome === 'confirmed' || !looked || !again) break;
+    for (let left = RESEND[tries - 1]; left > 0 && !stopped; left--) {
+      modalState({ ...FLYING, title: 'Máy chủ Locket đang lỗi, mình tự gửi lại nhé', text: `Gửi lại lần ${tries}/${RESEND.length} sau ${left} giây. Đừng đóng app nha 💗`, step: 2, cancel: () => { stopped = true; } });
+      for (let i = 0; i < 5 && !stopped; i++) await sleep(200);
+    }
+    if (stopped) break;
+    modalState({ ...FLYING, text: `Đang gửi lại lần ${tries}/${RESEND.length} ✨`, step: 2 });
+    tries++;
+    try {
+      const { id, everyone } = await locket.again();
+      failure = null;
+      if (id) { posted = id; outcome = 'confirmed'; leaked = everyone && job.style.target === 'some'; }
+    } catch (error) {
+      failure = error;
+      if (error.unsent || error.kind === 'auth') outcome = 'not_sent';
+      else if (error.kind === 'rejected' && !(error.status >= 500)) outcome = 'rejected';
     }
   }
   history.finish(entry, outcome);
@@ -1381,9 +1402,9 @@ async function send() {
     const uncertain = outcome === 'unknown';
     const retry = await ask({
       icon: '🤔', sticker: uncertain ? '' : 'mua', tone: uncertain ? 'unknown' : 'error', pals: true,
-      title: looked ? 'Chưa thấy bài trên Locket' : uncertain ? 'Chưa chắc đã gửi' : 'Ôi, chưa gửi được rồi!',
-      text: looked ? 'Lúc đăng không nhận được trả lời rõ ràng. Mình đã xem lại mấy lần mà chưa thấy bài, bạn gửi lại được nhé.' : uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : 'Bài của bạn vẫn còn đây, thử lại nhé 💫',
-      note: uncertain ? `Mã: ${failure ? failure.trace || failure.status || failure.kind || '?' : 'không có mã bài'}` : (failure?.message || 'Thử lại sau nhé.'),
+      title: looked && faulty() ? 'Máy chủ Locket đang lỗi' : looked ? 'Chưa thấy bài trên Locket' : uncertain ? 'Chưa chắc đã gửi' : 'Ôi, chưa gửi được rồi!',
+      text: looked && faulty() ? `${tries > 1 ? `Mình đã gửi ${tries} lần mà Locket vẫn chưa nhận.` : 'Locket chưa nhận bài này.'} Bài chưa lên, bạn đợi vài phút rồi bấm Gửi lại nhé.` : looked ? 'Lúc đăng không nhận được trả lời rõ ràng. Mình đã xem lại mấy lần mà chưa thấy bài, bạn gửi lại được nhé.' : uncertain ? 'Hãy mở Locket kiểm tra trước khi thử lại, để không đăng trùng.' : 'Bài của bạn vẫn còn đây, thử lại nhé 💫',
+      note: uncertain ? `Mã: ${failure ? [failure.trace || failure.status || failure.kind || '?', failure.detail].filter(Boolean).join(' · ') : 'không có mã bài'}` : (failure?.message || 'Thử lại sau nhé.'),
       actions: looked ? [['Gửi lại', true, 'primary'], ['Để sau', false]] : uncertain ? [['Đã hiểu', false, 'primary'], ['Tôi đã kiểm tra, gửi lại', true]] : [['Thử lại', true, 'primary'], ['Đóng', false]],
     });
     if (retry) return send();

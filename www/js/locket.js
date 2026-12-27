@@ -63,6 +63,14 @@ const any = value => (Array.isArray(value) ? value.length > 0 : Boolean(value));
 const failed = value => Boolean(any(value?.error) || any(value?.errors) || value?.success === false
   || (Number.isInteger(value?.status) && value.status >= 400));
 
+/** Lời giải thích ngắn trong câu trả lời lỗi, để chụp màn hình là biết vì sao. */
+function reasonOf(text) {
+  let words = String(text ?? '');
+  try { const { error } = JSON.parse(words); words = [error?.status, error?.message || (typeof error === 'string' ? error : '')].filter(Boolean).join(' '); }
+  catch (_) { words = words.replace(/<(style|script)[^]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' '); }
+  return words.replace(/https?:\S+/g, '').replace(/\s+/g, ' ').trim().slice(0, 70);
+}
+
 /** Đổi kiểu dữ liệu của Firestore sang giá trị thường. */
 function plain(fields) {
   const value = v => {
@@ -244,15 +252,15 @@ export class Locket {
     };
   }
 
-  async api(endpoint, payload = {}, timeout = 30) {
+  async api(endpoint, payload = {}, timeout = 30, extra = {}) {
     const token = await this.token();
     const response = await send({
       url: `${API}/${endpoint}`, method: 'POST', timeout,
       headers: this.headers({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=utf-8' }),
-      body: JSON.stringify({ data: { ...payload, analytics: this.analytics } }),
+      body: JSON.stringify({ data: { ...payload, analytics: this.analytics } }), ...extra,
     });
     if (response.status === 401) throw new LocketError('auth', 'Phiên đã hết hạn. Hãy đăng nhập lại.', 401);
-    if (response.status < 200 || response.status >= 300) throw new LocketError('rejected', `Máy chủ Locket báo lỗi (${response.status}).`, response.status);
+    if (response.status < 200 || response.status >= 300) throw Object.assign(new LocketError('rejected', `Máy chủ Locket báo lỗi (${response.status}).`, response.status), { detail: reasonOf(response.data) });
     const data = parse(response);
     const result = data.result ?? data;
     if (!result || typeof result !== 'object') throw new LocketError('response', 'Máy chủ trả dữ liệu lạ.');
@@ -752,9 +760,17 @@ export class Locket {
     };
     if (videoUrl) payload.video_url = videoUrl;
     await this.token(); // làm mới phiên trước, để nếu hỏng thì biết chắc là chưa gửi
-    this.sent = { key: /%2F(\w{20})\.webp/.exec(thumbnailUrl)?.[1] || '', at: Date.now() };
+    this.sent = { key: /%2F(\w{20})\.webp/.exec(thumbnailUrl)?.[1] || '', at: Date.now(), payload };
     onStage?.('post');
-    const result = await this.api('postMomentV2', payload, 45);
+    return this.publish(payload);
+  }
+  /** Gửi lại đúng bài vừa rồi: ảnh, video đã nằm trên Locket nên không phải tải lên lần nữa. Chỉ gọi sau khi landed() nói là chưa có bài. */
+  async again() {
+    this.posting = true;
+    try { return await this.publish(this.sent.payload, { again: true }); } finally { this.posting = false; }
+  }
+  async publish(payload, extra) {
+    const result = await this.api('postMomentV2', payload, 45, extra);
     const data = result.data ?? result;
     if (!data || typeof data !== 'object' || failed(data)) throw new LocketError('rejected', 'Locket từ chối bài đăng.');
     const id = data.canonical_uid || data.id || null;
@@ -766,7 +782,9 @@ export class Locket {
   async landed() {
     const { key, at } = this.sent, page = await this.moments({ from: this.session.uid, size: 6 });
     const mine = page.items.filter(post => post.user === this.session.uid && !this.posted.has(post.id));
-    const found = mine.find(post => key && post.photo?.includes(key)) || mine.find(post => Date.parse(post.at) >= at - 20_000);
+    // Ảnh mang tên tệp mình đặt thì so đúng tên; chỉ khi Locket đã đổi tên tệp mới đoán theo giờ đăng.
+    const named = post => /thumbnails%2F\w{20}\.webp/.test(post.photo || '');
+    const found = mine.find(post => key && post.photo?.includes(key)) || mine.find(post => !named(post) && Date.parse(post.at) >= at - 5000);
     if (found) this.posted.add(found.id);
     return found ? found.id : page.short ? undefined : null;
   }

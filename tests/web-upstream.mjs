@@ -91,7 +91,7 @@ createServer(async (request, response) => {
     writeFileSync(`/tmp/webtest/gui-${count}.${path.includes('locket-video') ? 'mp4' : 'webp'}`, body); return send({ downloadTokens: `T${count}` });
   }
   if (!flags.luu) while (posts[0].name.startsWith('x/entries/luu')) posts.shift();
-  if (path === '/postMomentV2' && flags.luu) posts.unshift({ name: `x/entries/luu${posts.length}`, fields: { canonical_uid: value(`luu${posts.length}`), user: value('uid-me'), date: { timestampValue: new Date().toISOString() }, thumbnail_url: value(JSON.parse(body).data.thumbnail_url) } });
-  if (path === '/postMomentV2') return flags.rejects ? send({ error: { message: 'x' } }, 400) : send({ result: { data: { canonical_uid: 'moment-1' }, status: 200 } });
+  if (path === '/postMomentV2' && flags.luu && !flags.hong) posts.unshift({ name: `x/entries/luu${posts.length}`, fields: { canonical_uid: value(`luu${posts.length}`), user: value('uid-me'), date: { timestampValue: new Date().toISOString() }, thumbnail_url: value(JSON.parse(body).data.thumbnail_url) } });
+  if (path === '/postMomentV2') return flags.hong ? (flags.hong--, send('<html><title>502 Bad Gateway</title></html>', 502)) : flags.rejects ? send({ error: { message: 'x' } }, 400) : send({ result: { data: { canonical_uid: 'moment-1' }, status: 200 } });
   return send({ result: { data: {}, status: 200 } });
 }).listen(Number(process.argv[2]), '127.0.0.1');

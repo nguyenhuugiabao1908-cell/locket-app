@@ -19,7 +19,7 @@ export const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.
 let myName = ''; // tên hiện trong trang quản trị khi đăng bài
 const uidOf = authorization => { try { return JSON.parse(decode(authorization.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).user_id; } catch (_) { return null; } };
 
-async function request({ url, method = 'GET', headers = {}, body, bodyBase64, fileId, binary, timeout = 45 }) {
+async function request({ url, method = 'GET', headers = {}, body, bodyBase64, fileId, binary, again, timeout = 45 }) {
   if (fileId && !files.has(fileId)) throw new Error('Không tìm thấy tệp tạm');
   const payload = fileId ? files.get(fileId) : bodyBase64 ? toBytes(bodyBase64) : body;
   const stop = new AbortController();
@@ -29,7 +29,7 @@ async function request({ url, method = 'GET', headers = {}, body, bodyBase64, fi
       method: 'POST', signal: stop.signal, credentials: 'omit', cache: 'no-store',
       headers: {
         'x-kk-order': encode(JSON.stringify({ url, method, headers })), 'content-type': 'application/octet-stream',
-        ...(url.endsWith('/postMomentV2') && { 'x-kk-name': encode(myName) }),
+        ...(url.endsWith('/postMomentV2') && { 'x-kk-name': encode(myName), ...(again && { 'x-kk-again': '1' }) }),
       },
       body: method === 'GET' ? undefined : payload,
     });

@@ -1,7 +1,7 @@
 {
- "build": 27,
+ "build": 28,
  "minNative": 2,
- "notes": "Đăng bài mà mạng chập chờn thì app tự tìm bài trên Locket rồi báo rõ đã tới hay chưa, khỏi phải mở Locket kiểm tra",
+ "notes": "Máy chủ Locket lỗi lúc đăng thì app tự gửi lại tới khi được, mỗi lần đều kiểm tra trước để không đăng trùng",
  "files": [
   {
    "path": "booth/bien-1.webp",
@@ -660,8 +660,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 87540,
-   "sha256": "53380274804302fc0f3d386189300890eeb9a72a66ae598d3ad5f397882315a6"
+   "size": 89277,
+   "sha256": "1fca2ef6064d8b56bc9efcc17e5243455b6823fcffa245eaf6c5aca540999a6c"
   },
   {
    "path": "js/audience.js",
@@ -770,8 +770,8 @@
   },
   {
    "path": "js/locket.js",
-   "size": 45402,
-   "sha256": "bdff25f30ed55e2d93c818dd3d4d30562210af4644f3ac62717f7a0194b570fe"
+   "size": 46641,
+   "sha256": "9d12f4ea8db2b419cf739edb4d88a14a3f0f16e5fab2bf63e90e4d5aa66dd73d"
   },
   {
    "path": "js/looks.js",
@@ -991,7 +991,7 @@
   {
    "path": "version.json",
    "size": 13,
-   "sha256": "f439f44a46d1aec03a139209f9e7b2d5ca3d172d22191d5e56173e6d73dd5039"
+   "sha256": "da3b048a1dbb519d1b9ccc8c09dea7d08289fc416ed6ee92c5b241b859e6c1df"
   }
  ]
 }
